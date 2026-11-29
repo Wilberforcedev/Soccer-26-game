@@ -78,6 +78,8 @@ namespace FC2026.Core
         private GUIStyle pauseCloseStyle;
         private GUIStyle actionPrimaryStyle;
         private GUIStyle actionSecondaryStyle;
+        private GUIStyle actionChargePrimaryStyle;
+        private GUIStyle actionChargeSecondaryStyle;
         private int styleScreenWidth = -1;
         private int styleScreenHeight = -1;
 
@@ -1599,6 +1601,7 @@ namespace FC2026.Core
                 labelSmallStyle = commentaryStyle = fullTimeStyle = null;
                 teamNameStyle = clockStyle = brandStyle = scoreboardStyle = statStyle = null;
                 pauseIconStyle = pauseCloseStyle = actionPrimaryStyle = actionSecondaryStyle = null;
+                actionChargePrimaryStyle = actionChargeSecondaryStyle = null;
             }
 
             scoreStyle ??= HubTheme.Label(
@@ -2200,6 +2203,9 @@ var preferredActionSize = Mathf.Clamp(Screen.height * 0.105f, 62f, 88f);
             var actionFont = Mathf.Clamp(Mathf.RoundToInt(actionSize * 0.16f), 8, 15);
             actionPrimaryStyle ??= HubTheme.CircleButton(actionFont, true);
             actionSecondaryStyle ??= HubTheme.CircleButton(actionFont);
+            var chargeFont = Mathf.Max(8, actionFont - 2);
+            actionChargePrimaryStyle ??= HubTheme.CircleButton(chargeFont, true);
+            actionChargeSecondaryStyle ??= HubTheme.CircleButton(chargeFont);
             Rect ActionRect(int column, int row) => new Rect(
                 right - actionSize - column * (actionSize + gap),
                 bottom - actionSize - row * (actionSize + gap), actionSize, actionSize);
@@ -2217,15 +2223,17 @@ var preferredActionSize = Mathf.Clamp(Screen.height * 0.105f, 62f, 88f);
                 return;
             }
 
+            var shotCharging = userPlayer.ShotCharge01 > 0.04f;
             var shotHeld = GUI.RepeatButton(
                 ActionRect(0, 0),
-                userPlayer.ShotCharge01 > 0.04f ? $"SHOOT {Mathf.RoundToInt(userPlayer.ShotCharge01 * 100f)}%" : "SHOOT",
-                actionPrimaryStyle);
+                shotCharging ? $"SHOOT {Mathf.RoundToInt(userPlayer.ShotCharge01 * 100f)}%" : "SHOOT",
+                shotCharging ? actionChargePrimaryStyle : actionPrimaryStyle);
             userPlayer.SetMobileShotHeld(shotHeld);
+            var passCharging = userPlayer.PassHold01 > 0.03f;
             var passHeld = GUI.RepeatButton(
                 ActionRect(1, 0),
-                userPlayer.PassHold01 > 0.03f ? $"LOB {Mathf.RoundToInt(userPlayer.PassHold01 * 100f)}%" : "PASS/LOB",
-                actionSecondaryStyle);
+                passCharging ? $"LOB {Mathf.RoundToInt(userPlayer.PassHold01 * 100f)}%" : "PASS/LOB",
+                passCharging ? actionChargeSecondaryStyle : actionSecondaryStyle);
             userPlayer.SetMobilePassHeld(passHeld);
             if (GUI.Button(ActionRect(0, 1), "TACKLE", actionSecondaryStyle))
                 userPlayer.QueueTackle();

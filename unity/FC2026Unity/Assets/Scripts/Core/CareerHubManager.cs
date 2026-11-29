@@ -228,7 +228,7 @@ namespace FC2026.Core
             matchTeamStyle ??= HubTheme.Label(
                 HubTheme.ResponsiveFontSize(34f, 16, 28), HubTheme.TextColor, TextAnchor.MiddleCenter, true, true);
             matchVsStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(46f, 16, 24), HubTheme.GoldTextColor, TextAnchor.MiddleCenter, true);
+                HubTheme.ResponsiveFontSize(34f, 18, 30), HubTheme.GoldTextColor, TextAnchor.MiddleCenter, true);
             var buttonFontSize = HubTheme.ResponsiveFontSize(44f, 14, 22);
             buttonStyle ??= HubTheme.SecondaryButton(buttonFontSize);
             primaryButtonStyle ??= HubTheme.PrimaryButton(buttonFontSize);
@@ -1223,29 +1223,33 @@ namespace FC2026.Core
             GUI.Box(hero, GUIContent.none, heroCardStyle);
 
             var sideWidth = hero.width * 0.36f;
-            var crestSize = Mathf.Clamp(hero.height * 0.30f, 40f, 74f);
+            var crestSize = Mathf.Clamp(hero.height * 0.32f, 48f, 120f);
+            var nameHeight = Mathf.Clamp(hero.height * 0.2f, 28f, 44f);
+            var blockHeight = crestSize + 4f + nameHeight + 18f;
+            var blockTop = hero.y + Mathf.Max(12f,
+                (hero.yMax - 44f - hero.y - blockHeight) * 0.5f);
             var leftCrest = new Rect(hero.x + sideWidth * 0.5f - crestSize * 0.5f,
-                hero.y + hero.height * 0.12f, crestSize, crestSize);
+                blockTop, crestSize, crestSize);
             if (userClub != null)
             {
                 HubTheme.Crest(leftCrest, ToColor32(userClub.PrimaryColor), ToColor32(userClub.SecondaryColor),
-                    userClub.ShortName, HubTheme.ResponsiveFontSize(64f, 9, 14));
+                    userClub.ShortName, HubTheme.ResponsiveFontSize(56f, 10, 18));
             }
             GUI.Label(new Rect(hero.x + 6f, leftCrest.yMax + 4f, sideWidth - 12f,
-                Mathf.Clamp(hero.height * 0.22f, 28f, 46f)), userClub?.Name ?? "YOUR CLUB", matchTeamStyle);
-            GUI.Label(new Rect(hero.x + 6f, leftCrest.yMax + 4f + Mathf.Clamp(hero.height * 0.22f, 28f, 46f),
+                nameHeight), userClub?.Name ?? "YOUR CLUB", matchTeamStyle);
+            GUI.Label(new Rect(hero.x + 6f, leftCrest.yMax + 4f + nameHeight,
                 sideWidth - 12f, 18f), $"{save.formationId}  •  {save.tacticalStyle}", cardCaptionStyle);
 
             var rightCrest = new Rect(hero.xMax - sideWidth * 0.5f - crestSize * 0.5f, leftCrest.y, crestSize, crestSize);
             if (opponent != null)
             {
                 HubTheme.Crest(rightCrest, ToColor32(opponent.PrimaryColor), ToColor32(opponent.SecondaryColor),
-                    opponent.ShortName, HubTheme.ResponsiveFontSize(64f, 9, 14));
+                    opponent.ShortName, HubTheme.ResponsiveFontSize(56f, 10, 18));
             }
             GUI.Label(new Rect(hero.xMax - sideWidth + 6f, rightCrest.yMax + 4f, sideWidth - 12f,
-                Mathf.Clamp(hero.height * 0.22f, 28f, 46f)), opponent?.Name ?? "OPPONENT", matchTeamStyle);
+                nameHeight), opponent?.Name ?? "OPPONENT", matchTeamStyle);
             GUI.Label(new Rect(hero.xMax - sideWidth + 6f,
-                rightCrest.yMax + 4f + Mathf.Clamp(hero.height * 0.22f, 28f, 46f), sideWidth - 12f, 18f),
+                rightCrest.yMax + 4f + nameHeight, sideWidth - 12f, 18f),
                 opponent == null ? string.Empty : $"STRENGTH {opponent.Strength}", cardCaptionStyle);
 
             var vsRect = new Rect(hero.x + sideWidth, leftCrest.y, hero.width - sideWidth * 2f, crestSize);
@@ -1668,15 +1672,18 @@ namespace FC2026.Core
 
             var cardWidth = Mathf.Clamp(pitch.width * 0.13f, 40f, 70f);
             var cardHeight = Mathf.Clamp(pitch.height * 0.19f, 44f, 58f);
-            var insetX = cardWidth * 0.55f;
-            var insetY = cardHeight * 0.6f;
+            var edge = pitch.width * 0.045f + 2f;
+            var minX = pitch.x + edge + cardWidth * 0.5f;
+            var maxX = pitch.xMax - edge - cardWidth * 0.5f;
+            var minY = pitch.y + edge + cardHeight * 0.5f;
+            var maxY = pitch.yMax - edge - cardHeight * 0.5f;
             for (var i = 0; i < positions.Length && i < lineup.Length; i++)
             {
                 var point = positions[i];
                 var nx = Mathf.Clamp01((point.x + 30f) / 60f);
                 var ny = Mathf.Clamp01((point.z + 50f) / 62f);
-                var cx = pitch.x + insetX + nx * (pitch.width - insetX * 2f);
-                var cy = pitch.yMax - insetY - ny * (pitch.height - insetY * 2f);
+                var cx = Mathf.Lerp(minX, maxX, nx);
+                var cy = Mathf.Lerp(maxY, minY, ny);
                 DrawPitchPlayer(new Rect(cx - cardWidth * 0.5f, cy - cardHeight * 0.5f, cardWidth, cardHeight),
                     lineup[i], primary);
             }
