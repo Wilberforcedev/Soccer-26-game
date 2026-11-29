@@ -73,6 +73,7 @@ namespace FC2026.Core
         private GUIStyle clockStyle;
         private GUIStyle brandStyle;
         private GUIStyle scoreboardStyle;
+        private GUIStyle statStyle;
         private GUIStyle pauseIconStyle;
         private GUIStyle pauseCloseStyle;
         private GUIStyle actionPrimaryStyle;
@@ -1507,7 +1508,7 @@ namespace FC2026.Core
 
             var ai = player.AddComponent<SimpleFootballAI>();
             ai.Configure(start, attackDirection, role, role == PlayerRole.Goalkeeper ? 0.9f : profile.Pace);
-            ai.SetDifficultyPreset(player.TeamId == 1
+            ai.SetDifficultyPreset(controller.TeamId == 1
                 ? MatchDifficultyPreset.Standard
                 : selectedDifficulty);
             ai.enabled = !user;
@@ -1596,7 +1597,7 @@ namespace FC2026.Core
                 scoreStyle = helpStyle = goalStyle = null;
                 buttonStyle = primaryButtonStyle = flowButtonStyle = panelStyle = null;
                 labelSmallStyle = commentaryStyle = fullTimeStyle = null;
-                teamNameStyle = clockStyle = brandStyle = scoreboardStyle = null;
+                teamNameStyle = clockStyle = brandStyle = scoreboardStyle = statStyle = null;
                 pauseIconStyle = pauseCloseStyle = actionPrimaryStyle = actionSecondaryStyle = null;
             }
 
@@ -1625,6 +1626,9 @@ namespace FC2026.Core
             brandStyle ??= HubTheme.Label(
                 HubTheme.ResponsiveFontSize(64f, 10, 16), HubTheme.AccentTextColor, TextAnchor.MiddleCenter, true);
             scoreboardStyle ??= HubTheme.Card();
+            statStyle ??= HubTheme.Label(
+                HubTheme.ResponsiveFontSize(90f, 9, 13), HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter, true);
+            statStyle.clipping = TextClipping.Ellipsis;
             pauseIconStyle ??= HubTheme.CircleButton(HubTheme.ResponsiveFontSize(46f, 13, 20));
             pauseCloseStyle ??= HubTheme.CircleButton(HubTheme.ResponsiveFontSize(52f, 12, 18));
 
@@ -1865,7 +1869,7 @@ namespace FC2026.Core
                 fullTimeStyle ??= CreatePanelStyle();
                 var panel = HubTheme.CenteredPanel(
                     Mathf.Min(Screen.width * 0.68f, 620f),
-                    Mathf.Min(Mathf.Max(Screen.height * 0.5f, 360f), 400f),
+                    Mathf.Min(Mathf.Max(Screen.height * 0.5f, 408f), 440f),
                     12f);
                 GUI.Box(panel, string.Empty, panelStyle);
                 GUI.Label(new Rect(panel.x + 12f, panel.y + 10f, panel.width - 24f, 20f), "SOCCER 27",
@@ -1878,11 +1882,11 @@ namespace FC2026.Core
                 GUI.Label(new Rect(panel.x + 12f, panel.y + 164f, panel.width - 24f, 18f),
                     $"{CurrentMinute():00}'", clockStyle);
                 DrawMatchStats(panel, panel.y + 184f);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 260f, panel.width - 24f, 16f),
+                GUI.Label(new Rect(panel.x + 12f, panel.y + 272f, panel.width - 24f, 16f),
                     "SECOND-HALF TEAM TACTICS", brandStyle);
                 var tacticGap = 6f;
                 var tacticWidth = (panel.width - 36f - tacticGap * 2f) / 3f;
-                var tacticY = panel.y + 278f;
+                var tacticY = panel.y + 290f;
                 var tacticHeight = 32f;
                 if (GUI.Button(new Rect(panel.x + 18f, tacticY, tacticWidth, tacticHeight),
                     selectedTactic == MatchTacticPreset.Balanced ? "BALANCED ✓" : "BALANCED", buttonStyle))
@@ -1903,8 +1907,8 @@ namespace FC2026.Core
                 fullTimeStyle ??= CreatePanelStyle();
                 var panel = HubTheme.CenteredPanel(
                     Mathf.Min(Screen.width * 0.7f, 680f),
-                    Mathf.Min(Mathf.Max(Screen.height * 0.36f, cupShootoutPending ? 392f : 352f),
-                        cupShootoutPending ? 400f : 360f),
+                    Mathf.Min(Mathf.Max(Screen.height * 0.36f, cupShootoutPending ? 396f : 368f),
+                        cupShootoutPending ? 412f : 384f),
                     12f);
                 GUI.Box(panel, string.Empty, panelStyle);
                 GUI.Label(new Rect(panel.x + 12f, panel.y + 12f, panel.width - 24f, 20f), "SOCCER 27",
@@ -1945,22 +1949,23 @@ namespace FC2026.Core
             var contentWidth = panel.width - 36f;
             var sideWidth = contentWidth * 0.25f;
             var metricWidth = contentWidth - sideWidth * 2f;
-            DrawMatchStatRow(contentX, top + 14f, sideWidth, metricWidth,
+            var rowY = top + 18f;
+            DrawMatchStatRow(contentX, rowY, sideWidth, metricWidth,
                 $"{homePossessionPercent}%", "POSSESSION", $"{awayPossessionPercent}%");
-            DrawMatchStatRow(contentX, top + 28f, sideWidth, metricWidth,
+            DrawMatchStatRow(contentX, rowY + 16f, sideWidth, metricWidth,
                 homeShots.ToString(), "SHOTS", awayShots.ToString());
-            DrawMatchStatRow(contentX, top + 42f, sideWidth, metricWidth,
+            DrawMatchStatRow(contentX, rowY + 32f, sideWidth, metricWidth,
                 homeShotsOnTarget.ToString(), "ON TARGET", awayShotsOnTarget.ToString());
-            DrawMatchStatRow(contentX, top + 56f, sideWidth, metricWidth,
+            DrawMatchStatRow(contentX, rowY + 48f, sideWidth, metricWidth,
                 homeTacklesWon.ToString(), "TACKLES WON", awayTacklesWon.ToString());
         }
 
         private void DrawMatchStatRow(float x, float y, float sideWidth, float metricWidth,
             string homeValue, string metric, string awayValue)
         {
-            GUI.Label(new Rect(x, y, sideWidth, 14f), homeValue, labelSmallStyle);
-            GUI.Label(new Rect(x + sideWidth, y, metricWidth, 14f), metric, labelSmallStyle);
-            GUI.Label(new Rect(x + sideWidth + metricWidth, y, sideWidth, 14f), awayValue, labelSmallStyle);
+            GUI.Label(new Rect(x, y, sideWidth, 14f), homeValue, statStyle);
+            GUI.Label(new Rect(x + sideWidth, y, metricWidth, 14f), metric, statStyle);
+            GUI.Label(new Rect(x + sideWidth + metricWidth, y, sideWidth, 14f), awayValue, statStyle);
         }
 
         private void DrawModalScore(Rect area, float crestSize)
