@@ -628,7 +628,7 @@ namespace FC2026.Core
 
             if (Mathf.Abs(position.z) > PitchLength * 0.5f + 0.3f)
             {
-                var side = Mathf.Sign(position.z);
+                var side = Mathf.Sign(position.z) >= 0f ? 1 : -1;
                 var defendingDirection = -side;
                 if (lastDirection == defendingDirection)
                 {
@@ -1903,7 +1903,8 @@ namespace FC2026.Core
                 fullTimeStyle ??= CreatePanelStyle();
                 var panel = HubTheme.CenteredPanel(
                     Mathf.Min(Screen.width * 0.7f, 680f),
-                    Mathf.Min(Mathf.Max(Screen.height * 0.52f, 360f), 440f),
+                    Mathf.Min(Mathf.Max(Screen.height * 0.36f, cupShootoutPending ? 392f : 352f),
+                        cupShootoutPending ? 400f : 360f),
                     12f);
                 GUI.Box(panel, string.Empty, panelStyle);
                 GUI.Label(new Rect(panel.x + 12f, panel.y + 12f, panel.width - 24f, 20f), "SOCCER 27",
@@ -2186,7 +2187,7 @@ namespace FC2026.Core
 
             var right = safeRight - 24f;
             var bottom = safeBottom - 24f;
-            var preferredActionSize = Mathf.Clamp(Screen.height * 0.105f, 62f, 88f);
+var preferredActionSize = Mathf.Clamp(Screen.height * 0.105f, 62f, 88f);
             var availableControlHeight = Mathf.Max(0f, safeBottom - 24f - safeTop - 18f);
             var actionSize = Mathf.Clamp(
                 Mathf.Min(preferredActionSize, availableControlHeight / 6.5f), 42f, 88f);

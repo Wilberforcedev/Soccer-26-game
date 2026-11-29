@@ -255,9 +255,9 @@ namespace FC2026.Core
                 fontSize = fontSize,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
-                wordWrap = true,
+                wordWrap = false,
                 border = new RectOffset(0, 0, 0, 0),
-                padding = new RectOffset(8, 8, 4, 4)
+                padding = new RectOffset(4, 4, 2, 2)
             };
             var fill = primary ? PrimaryBottom : CardBottom;
             var edge = primary ? PrimaryEdge : C(0x2E, 0x7F, 0xA8);
