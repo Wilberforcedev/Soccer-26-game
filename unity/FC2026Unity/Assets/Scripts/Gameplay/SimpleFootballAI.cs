@@ -876,6 +876,10 @@ namespace FC2026.Gameplay
 
             // AI players lose pace as stamina falls, matching user-controlled movement.
             var stamina = controller != null ? controller.Stamina01 : 1f;
+            // Agility affects how quickly CPU players turn and accelerate toward a target.
+            if (controller != null)
+                acceleration *= Mathf.Lerp(0.84f, 1.16f, controller.AgilityStat);
+
             // Apply match tuning without changing the serialized base speed across configurations.
             var tacticalMultiplier = 1f;
             var ball = BallController.Instance;

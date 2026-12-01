@@ -209,7 +209,9 @@ namespace FC2026.Gameplay
             if (horizontalSpeed < 8f || transform.position.y > 0.65f || incoming.y > 3.2f)
                 return false;
 
-            var controlSkill = Mathf.Clamp01(player.PassingStat * 0.55f + player.PhysicalStat * 0.45f);
+            var controlSkill = Mathf.Clamp01(player.DribblingStat * 0.65f +
+                                             player.PassingStat * 0.2f +
+                                             player.BalanceStat * 0.15f);
             var nearestOpponent = float.PositiveInfinity;
             foreach (var candidate in FootballPlayerController.All)
             {

@@ -261,6 +261,10 @@ namespace FC2026.World
                 var passing = Clamp(overall + PassingOffset(position) + random.Range(-6, 7), 34, 96);
                 var defending = Clamp(overall + DefendingOffset(position) + random.Range(-6, 7), 28, 96);
                 var physical = Clamp(overall + PhysicalOffset(position) + random.Range(-4, 5), 40, 96);
+                var playerKey = clubId + "-p" + i;
+                var balance = Clamp((physical * 2 + defending) / 3 + WorldHash.Index(playerKey + "|balance", 9) - 4, 40, 96);
+                var agility = Clamp((pace * 2 + passing) / 3 + WorldHash.Index(playerKey + "|agility", 9) - 4, 40, 96);
+                var dribbling = Clamp((pace + passing + shooting) / 3 + WorldHash.Index(playerKey + "|dribbling", 9) - 4, 40, 96);
                 var skinTone = PickSkinTone(style, random);
                 var faceVariant = skinTone >= 3 ? 1 : skinTone >= 2 ? 0 : 2;
 
@@ -278,6 +282,9 @@ namespace FC2026.World
                     Passing = passing,
                     Defending = defending,
                     Physical = physical,
+                    Balance = balance,
+                    Agility = agility,
+                    Dribbling = dribbling,
                     HeightCm = HeightFor(position, random),
                     LeftFooted = random.Range(0, 4) == 0,
                     SkinTone = skinTone,

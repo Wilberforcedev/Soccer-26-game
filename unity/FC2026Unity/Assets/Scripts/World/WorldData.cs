@@ -128,6 +128,9 @@ namespace FC2026.World
         public int Passing;
         public int Defending;
         public int Physical;
+        public int Balance;
+        public int Agility;
+        public int Dribbling;
         public int HeightCm;
         public bool LeftFooted;
         public int SkinTone;
