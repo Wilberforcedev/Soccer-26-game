@@ -12,6 +12,9 @@ namespace FC2026.Gameplay
         public float Defending { get; }
         public float Pace { get; }
         public float Physical { get; }
+        public float Balance { get; }
+        public float Agility { get; }
+        public float Dribbling { get; }
         public int SkinTone { get; }
         public int HairColor { get; }
         public int FaceVariant { get; }
@@ -25,6 +28,9 @@ namespace FC2026.Gameplay
             float defending,
             float pace,
             float physical,
+            float balance,
+            float agility,
+            float dribbling,
             int skinTone,
             int hairColor,
             int faceVariant,
@@ -37,6 +43,9 @@ namespace FC2026.Gameplay
             Defending = defending;
             Pace = pace;
             Physical = physical;
+            Balance = balance;
+            Agility = agility;
+            Dribbling = dribbling;
             SkinTone = skinTone;
             HairColor = hairColor;
             FaceVariant = faceVariant;

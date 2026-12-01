@@ -1299,6 +1299,9 @@ namespace FC2026.Core
                 defending: DefendingFor(player),
                 pace: SpeedFor(player),
                 physical: PhysicalFor(player),
+                balance: BalanceFor(player),
+                agility: AgilityFor(player),
+                dribbling: DribblingFor(player),
                 skinTone: player != null ? player.SkinTone : WorldHash.Index(playerName, 3),
                 hairColor: player != null ? player.HairColor : WorldHash.Index(playerName, 4),
                 faceVariant: player != null ? player.FaceVariant : -1,
@@ -1389,6 +1392,21 @@ namespace FC2026.Core
         private static float SpeedFor(WorldPlayer player)
         {
             return player == null ? 0.96f : 0.88f + Attribute01(player.Pace) * 0.26f;
+        }
+
+        private static float BalanceFor(WorldPlayer player)
+        {
+            return player == null ? 0.6f : Mathf.Lerp(0.32f, 0.95f, Attribute01(player.Balance));
+        }
+
+        private static float AgilityFor(WorldPlayer player)
+        {
+            return player == null ? 0.6f : Mathf.Lerp(0.32f, 0.95f, Attribute01(player.Agility));
+        }
+
+        private static float DribblingFor(WorldPlayer player)
+        {
+            return player == null ? 0.6f : Mathf.Lerp(0.32f, 0.95f, Attribute01(player.Dribbling));
         }
 
         private static float HeightScaleFor(WorldPlayer player, int index)

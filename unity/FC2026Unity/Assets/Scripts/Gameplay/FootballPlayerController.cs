@@ -76,6 +76,9 @@ namespace FC2026.Gameplay
         private float passingStat = 0.6f;
         private float defendingStat = 0.6f;
         private float physicalStat = 0.5f;
+        private float balanceStat = 0.6f;
+        private float agilityStat = 0.6f;
+        private float dribblingStat = 0.6f;
         private float paceMultiplier = 1f;
         private bool prefersLeftFoot;
         private int skinTone = -1;
@@ -92,6 +95,9 @@ namespace FC2026.Gameplay
         public float PassingStat => passingStat;
         public float DefendingStat => defendingStat;
         public float PhysicalStat => physicalStat;
+        public float BalanceStat => balanceStat;
+        public float AgilityStat => agilityStat;
+        public float DribblingStat => dribblingStat;
         public float ShotCharge01 => Mathf.Clamp01(shotChargeTime / ShotChargeDuration);
         public float PassHold01 => Mathf.Clamp01(passHoldTime / LoftPassHoldDuration);
         public float DinkHold01 => Mathf.Clamp01(dinkHoldTime / 0.65f);
@@ -140,6 +146,9 @@ namespace FC2026.Gameplay
             passingStat = Mathf.Clamp01(profile.Passing);
             defendingStat = Mathf.Clamp01(profile.Defending);
             physicalStat = Mathf.Clamp01(profile.Physical);
+            balanceStat = Mathf.Clamp01(profile.Balance);
+            agilityStat = Mathf.Clamp01(profile.Agility);
+            dribblingStat = Mathf.Clamp01(profile.Dribbling);
             paceMultiplier = Mathf.Clamp(profile.Pace, 0.88f, 1.14f);
             prefersLeftFoot = profile.LeftFooted;
             skinTone = profile.SkinTone;
@@ -387,14 +396,16 @@ namespace FC2026.Gameplay
             {
                 lastMoveDirection = desired.normalized;
                 var targetVelocity = desired * desiredSpeed;
-                var contactAcceleration = offBalanceTimer > 0f
+                var agilityFactor = Mathf.Lerp(0.84f, 1.16f, agilityStat);
+                var contactAcceleration = (offBalanceTimer > 0f
                     ? acceleration * offBalanceAccelerationFactor
-                    : acceleration;
+                    : acceleration) * agilityFactor;
                 var changed = Vector3.MoveTowards(horizontal, targetVelocity, contactAcceleration * Time.fixedDeltaTime);
                 body.linearVelocity = new Vector3(changed.x, body.linearVelocity.y, changed.z);
 
                 var look = Quaternion.LookRotation(lastMoveDirection, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, look, rotationSpeed * Time.fixedDeltaTime);
+                var turnRate = rotationSpeed * Mathf.Lerp(0.84f, 1.16f, agilityStat);
+                transform.rotation = Quaternion.Slerp(transform.rotation, look, turnRate * Time.fixedDeltaTime);
             }
             else
             {
@@ -459,19 +470,13 @@ namespace FC2026.Gameplay
             if (impactSpeed < 1.15f)
                 return;
 
-            // The match profile has physical, pace, and passing ratings rather than separate
-            // balance, agility, and dribbling ratings; use them as the current control proxy.
-            var dribbleControl = (
-                physicalStat +
-                Mathf.InverseLerp(0.88f, 1.14f, paceMultiplier) +
-                passingStat) / 3f;
             var contactStrength = Mathf.InverseLerp(1.15f, 3.8f, impactSpeed);
-            var recoveryTime = Mathf.Lerp(0.48f, 0.18f, dribbleControl) *
+            var recoveryTime = Mathf.Lerp(0.52f, 0.17f, balanceStat) *
                                Mathf.Lerp(0.65f, 1f, contactStrength);
 
             offBalanceTimer = Mathf.Max(offBalanceTimer, recoveryTime);
-            offBalanceSpeedFactor = Mathf.Lerp(0.58f, 0.9f, dribbleControl);
-            offBalanceAccelerationFactor = Mathf.Lerp(0.55f, 0.9f, dribbleControl);
+            offBalanceSpeedFactor = Mathf.Lerp(0.58f, 0.92f, balanceStat);
+            offBalanceAccelerationFactor = Mathf.Lerp(0.55f, 0.92f, balanceStat);
             var impactSide = Vector3.Dot(transform.right, collision.relativeVelocity);
             motion?.TriggerOffBalance(recoveryTime, impactSide);
         }
@@ -500,7 +505,8 @@ namespace FC2026.Gameplay
                 body.linearVelocity = new Vector3(changed.x, body.linearVelocity.y, changed.z);
 
                 var look = Quaternion.LookRotation(lastMoveDirection, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, look, rotationSpeed * Time.fixedDeltaTime);
+                var turnRate = rotationSpeed * Mathf.Lerp(0.84f, 1.16f, agilityStat);
+                transform.rotation = Quaternion.Slerp(transform.rotation, look, turnRate * Time.fixedDeltaTime);
             }
             else
             {
@@ -801,7 +807,9 @@ namespace FC2026.Gameplay
             var defenderBonus = Role == PlayerRole.Defender ? 0.12f : Role == PlayerRole.Midfielder ? 0.05f : 0f;
             var skillBonus = (defendingStat - 0.6f) * 0.24f;
             // Stronger carriers resist contact; facing the ball improves the tackler's approach.
-            var carrierResistance = (ball.Owner.PhysicalStat - 0.5f) * 0.18f;
+            var carrierResistance = (ball.Owner.PhysicalStat - 0.5f) * 0.10f +
+                                    (ball.Owner.BalanceStat - 0.5f) * 0.10f +
+                                    (ball.Owner.DribblingStat - 0.5f) * 0.08f;
             var shieldResistance = ball.Owner.IsShielding ? 0.16f : 0f;
             var chance = Mathf.Clamp(
                 Mathf.Lerp(0.36f, 0.78f, stamina) + defenderBonus + skillBonus + approachBonus -
