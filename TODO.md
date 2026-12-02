@@ -22,7 +22,7 @@
 - [x] Add on-ball shielding with slower movement and stronger resistance to tackles while held.
 - [x] Add low-driven shots for close-range and one-on-one finishing.
 - [x] Add lofted passing with a quick-tap ground pass and a hold-to-lob mobile control.
-- [x] Add a manually aimed, hold-to-charge dink pass with desktop and mobile controls.
+- [x] Add manually aimed, hold-to-charge ground and through dink passes with desktop and mobile controls.
 - [x] Add skill-weighted movement recovery and a stumble response after a carrier is bumped.
 - [x] Use balance, agility, and dribbling ratings together in stumble recovery and carried-ball response.
 - [ ] Tune shoulder-contact thresholds and dribble response through Unity playtesting.
