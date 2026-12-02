@@ -96,3 +96,9 @@ UNITY_3D.md          Unity setup and Android build guide
 ## License
 
 The repository declares Apache-2.0. Third-party names, marks, likenesses, and assets remain subject to their respective rights holders.
+
+## Development planning
+
+- [Technical Audit](TECHNICAL_AUDIT.md) — static review, risks and release gates.
+- [Development Roadmap](ROADMAP.md) — phased priorities and measurable exit criteria.
+
