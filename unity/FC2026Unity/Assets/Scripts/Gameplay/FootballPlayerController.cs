@@ -471,12 +471,14 @@ namespace FC2026.Gameplay
                 return;
 
             var contactStrength = Mathf.InverseLerp(1.15f, 3.8f, impactSpeed);
-            var recoveryTime = Mathf.Lerp(0.52f, 0.17f, balanceStat) *
+            var contactResilience = balanceStat * 0.5f + agilityStat * 0.25f + dribblingStat * 0.25f;
+            var movementCoordination = (agilityStat + dribblingStat) * 0.5f;
+            var recoveryTime = Mathf.Lerp(0.52f, 0.17f, contactResilience) *
                                Mathf.Lerp(0.65f, 1f, contactStrength);
 
             offBalanceTimer = Mathf.Max(offBalanceTimer, recoveryTime);
-            offBalanceSpeedFactor = Mathf.Lerp(0.58f, 0.92f, balanceStat);
-            offBalanceAccelerationFactor = Mathf.Lerp(0.55f, 0.92f, balanceStat);
+            offBalanceSpeedFactor = Mathf.Lerp(0.58f, 0.92f, contactResilience);
+            offBalanceAccelerationFactor = Mathf.Lerp(0.55f, 0.92f, movementCoordination);
             var impactSide = Vector3.Dot(transform.right, collision.relativeVelocity);
             motion?.TriggerOffBalance(recoveryTime, impactSide);
         }
