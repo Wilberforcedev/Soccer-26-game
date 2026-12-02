@@ -49,6 +49,7 @@ namespace FC2026.Gameplay
         private bool tackleQueued;
         private bool mobileSecondManPressHeld;
         private bool mobileShieldHeld;
+        private bool mobileJockeyHeld;
         private bool mobileCornerShieldHeld;
         private bool mobileCornerAvoidanceHeld;
         private bool passFollowArmed;
@@ -107,6 +108,16 @@ namespace FC2026.Gameplay
         public bool PassFollowArmed => passFollowArmed;
         public bool IsShielding => IsUserControlled && HasBall &&
                                    (mobileShieldHeld || Input.GetKey(KeyCode.V));
+        public bool IsJockeying
+        {
+            get
+            {
+                var ball = BallController.Instance;
+                return IsUserControlled && ball != null && ball.Owner != null &&
+                       ball.Owner.TeamId != TeamId &&
+                       (mobileJockeyHeld || Input.GetKey(KeyCode.LeftAlt));
+            }
+        }
         public bool IsGoalkeeper => Role == PlayerRole.Goalkeeper;
         public bool HasBall => BallController.Instance != null && BallController.Instance.IsOwnedBy(this);
         public Vector3 LastMoveDirection => lastMoveDirection;
@@ -229,6 +240,7 @@ namespace FC2026.Gameplay
                 mobileSprint = false;
                 mobilePassHeld = false;
                 mobileDinkHeld = false;
+                mobileJockeyHeld = false;
                 mobileSecondManPressHeld = false;
                 mobileShieldHeld = false;
                 mobileShotHeld = false;
@@ -351,6 +363,7 @@ namespace FC2026.Gameplay
 
             var move = ReadMove();
             var shielding = IsShielding;
+            var jockeying = IsJockeying;
             var desired = new Vector3(move.x, 0f, move.y);
             if (desired.sqrMagnitude > 1f)
                 desired.Normalize();
@@ -391,10 +404,13 @@ namespace FC2026.Gameplay
             var fatigueFactor = Mathf.Lerp(0.74f, 1f, stamina);
             var shieldingFactor = shielding ? 0.68f : 1f;
             // The selected player's pace rating scales their movement and sprint speed.
-            var desiredSpeed = (passFollowRunning
-                ? moveSpeed * 0.92f * paceMultiplier * fatigueFactor
-                : (sprinting ? sprintSpeed : moveSpeed) * paceMultiplier *
-                  fatigueFactor * carryFactor * shieldingFactor) *
+            var jockeySpeedFactor = Mathf.Lerp(1.06f, 1.18f, agilityStat);
+            var desiredSpeed = (jockeying
+                ? moveSpeed * jockeySpeedFactor * paceMultiplier * fatigueFactor
+                : passFollowRunning
+                    ? moveSpeed * 0.92f * paceMultiplier * fatigueFactor
+                    : (sprinting ? sprintSpeed : moveSpeed) * paceMultiplier *
+                      fatigueFactor * carryFactor * shieldingFactor) *
                                (offBalanceTimer > 0f ? offBalanceSpeedFactor : 1f);
 
             var horizontal = new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z);
@@ -405,17 +421,37 @@ namespace FC2026.Gameplay
                 var agilityFactor = Mathf.Lerp(0.84f, 1.16f, agilityStat);
                 var contactAcceleration = (offBalanceTimer > 0f
                     ? acceleration * offBalanceAccelerationFactor
-                    : acceleration) * agilityFactor;
+                    : acceleration) * agilityFactor * (jockeying ? 1.12f : 1f);
                 var changed = Vector3.MoveTowards(horizontal, targetVelocity, contactAcceleration * Time.fixedDeltaTime);
                 body.linearVelocity = new Vector3(changed.x, body.linearVelocity.y, changed.z);
 
-                var look = Quaternion.LookRotation(lastMoveDirection, Vector3.up);
-                var turnRate = rotationSpeed * Mathf.Lerp(0.84f, 1.16f, agilityStat);
+                var facingDirection = lastMoveDirection;
+                var jockeyBall = BallController.Instance;
+                if (jockeying && jockeyBall != null && jockeyBall.Owner != null)
+                {
+                    var toCarrier = Flat(jockeyBall.Position - transform.position);
+                    if (toCarrier.sqrMagnitude > 0.01f)
+                        facingDirection = toCarrier.normalized;
+                }
+                var look = Quaternion.LookRotation(facingDirection, Vector3.up);
+                var turnRate = rotationSpeed * Mathf.Lerp(0.84f, 1.16f, agilityStat) *
+                               (jockeying ? 1.35f : 1f);
                 transform.rotation = Quaternion.Slerp(transform.rotation, look, turnRate * Time.fixedDeltaTime);
             }
             else
             {
                 Decelerate(acceleration * 0.85f);
+                var ball = BallController.Instance;
+                if (jockeying && ball != null && ball.Owner != null)
+                {
+                    var toCarrier = Flat(ball.Position - transform.position);
+                    if (toCarrier.sqrMagnitude > 0.01f)
+                    {
+                        var look = Quaternion.LookRotation(toCarrier.normalized, Vector3.up);
+                        transform.rotation = Quaternion.Slerp(
+                            transform.rotation, look, rotationSpeed * 1.35f * Time.fixedDeltaTime);
+                    }
+                }
             }
 
             UpdateStamina(sprinting, horizontal.magnitude);
@@ -589,6 +625,7 @@ namespace FC2026.Gameplay
         public void SetMobileShotHeld(bool held) => mobileShotHeld = held;
         public void SetMobilePassHeld(bool held) => mobilePassHeld = held;
         public void SetMobileDinkHeld(bool held) => mobileDinkHeld = held;
+        public void SetMobileJockeyHeld(bool held) => mobileJockeyHeld = held;
         public void SetMobileSecondManPressHeld(bool held) => mobileSecondManPressHeld = held;
         public void SetMobileShieldHeld(bool held) => mobileShieldHeld = held;
 
@@ -718,6 +755,7 @@ namespace FC2026.Gameplay
             mobileShotHeld = false;
             mobileSecondManPressHeld = false;
             mobileShieldHeld = false;
+            mobileJockeyHeld = false;
             passFollowArmed = false;
             passFollowRunActive = false;
             passFollowTime = 0f;
@@ -804,7 +842,8 @@ namespace FC2026.Gameplay
             var delta = ball.Position - transform.position;
             delta.y = 0f;
             // Tackles stay grounded so players cannot win possession from a high ball.
-            if (delta.magnitude > 2.05f || ball.Position.y > MaxTackleBallHeight || ball.Owner == this)
+            var tackleReach = IsUserControlled ? 2.28f : 2.05f;
+            if (delta.magnitude > tackleReach || ball.Position.y > MaxTackleBallHeight || ball.Owner == this)
                 return false;
 
             if (ball.Owner == null)
