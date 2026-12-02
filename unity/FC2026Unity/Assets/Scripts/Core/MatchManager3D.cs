@@ -2301,19 +2301,29 @@ var preferredActionSize = Mathf.Clamp(Screen.height * 0.105f, 62f, 88f);
             var teamInPossession = BallController.Instance != null &&
                                    BallController.Instance.Owner != null &&
                                    BallController.Instance.Owner.TeamId == userPlayer.TeamId;
-            if (teamInPossession && userPlayer.HasBall)
+            if (defending)
             {
-                var dinkHeld = GUI.RepeatButton(
-                    ActionRect(0, 5),
-                    userPlayer.DinkHold01 > 0.03f ? $"DINK {Mathf.RoundToInt(userPlayer.DinkHold01 * 100f)}%" : "DINK",
-                    actionSecondaryStyle);
-                userPlayer.SetMobileDinkHeld(dinkHeld);
+                userPlayer.SetMobileDinkHeld(false);
+                var jockeyHeld = GUI.RepeatButton(ActionRect(0, 5), "JOCKEY", actionSecondaryStyle);
+                userPlayer.SetMobileJockeyHeld(jockeyHeld);
             }
             else
             {
-                userPlayer.SetMobileDinkHeld(false);
-                if (teamInPossession && GUI.Button(ActionRect(0, 5), "RUN", actionSecondaryStyle))
-                    SimpleFootballAI.TriggerCurvedRun(userPlayer);
+                userPlayer.SetMobileJockeyHeld(false);
+                if (teamInPossession && userPlayer.HasBall)
+                {
+                    var dinkHeld = GUI.RepeatButton(
+                        ActionRect(0, 5),
+                        userPlayer.DinkHold01 > 0.03f ? $"DINK {Mathf.RoundToInt(userPlayer.DinkHold01 * 100f)}%" : "DINK",
+                        actionSecondaryStyle);
+                    userPlayer.SetMobileDinkHeld(dinkHeld);
+                }
+                else
+                {
+                    userPlayer.SetMobileDinkHeld(false);
+                    if (teamInPossession && GUI.Button(ActionRect(0, 5), "RUN", actionSecondaryStyle))
+                        SimpleFootballAI.TriggerCurvedRun(userPlayer);
+                }
             }
             if (teamInPossession && userPlayer.HasBall &&
                 GUI.Button(ActionRect(1, 5), userPlayer.PassFollowArmed ? "FOLLOW ✓" : "FOLLOW",
