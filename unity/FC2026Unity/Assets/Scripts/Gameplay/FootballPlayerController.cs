@@ -369,6 +369,9 @@ namespace FC2026.Gameplay
             if (desired.sqrMagnitude > 1f)
                 desired.Normalize();
 
+            if (jockeying)
+                passFollowRunActive = false;
+
             var passFollowRunning = false;
             if (passFollowRunActive)
             {
