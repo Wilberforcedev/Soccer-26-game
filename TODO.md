@@ -24,6 +24,7 @@
 - [x] Add lofted passing with a quick-tap ground pass and a hold-to-lob mobile control.
 - [x] Add manually aimed, hold-to-charge ground and through dink passes with desktop and mobile controls.
 - [x] Add skill-weighted movement recovery and a stumble response after a carrier is bumped.
+- [x] Add manual jockey movement, faster turning, and longer user-controlled stand-tackle reach.
 - [x] Use balance, agility, and dribbling ratings together in stumble recovery and carried-ball response.
 - [ ] Tune shoulder-contact thresholds and dribble response through Unity playtesting.
 - [x] Add dedicated balance, agility, and dribbling ratings to player match profiles.
