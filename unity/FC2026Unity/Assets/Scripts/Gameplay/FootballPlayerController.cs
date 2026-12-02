@@ -32,6 +32,7 @@ namespace FC2026.Gameplay
         private bool passQueued;
         private bool loftedPassQueued;
         private bool dinkedPassQueued;
+        private bool dinkedThroughPassQueued;
         private bool dinkInputHeld;
         private bool mobileDinkHeld;
         private float dinkHoldTime;
@@ -292,7 +293,12 @@ namespace FC2026.Gameplay
             if (Input.GetKeyDown(KeyCode.R))
                 QueueLoftedPass();
             if (Input.GetKeyDown(KeyCode.Q))
-                throughBallQueued = true;
+            {
+                if (Input.GetKey(KeyCode.T) || mobileDinkHeld || dinkInputHeld)
+                    dinkedThroughPassQueued = true;
+                else
+                    throughBallQueued = true;
+            }
             if (Input.GetKeyDown(KeyCode.B))
                 QueueLowDrivenShot();
             if (Input.GetKeyDown(KeyCode.F))
@@ -425,11 +431,13 @@ namespace FC2026.Gameplay
                 passQueued = false;
                 var lofted = loftedPassQueued;
                 var dinked = dinkedPassQueued;
+                var dinkedThrough = dinked && dinkedThroughPassQueued;
                 var dinkPower = queuedDinkPower01;
                 loftedPassQueued = false;
                 dinkedPassQueued = false;
+                dinkedThroughPassQueued = false;
                 queuedDinkPower01 = 0f;
-                AttemptPass(false, lofted, dinked, dinkPower);
+                AttemptPass(dinkedThrough, lofted, dinked, dinkPower);
             }
 
             if (throughBallQueued)
@@ -663,10 +671,16 @@ namespace FC2026.Gameplay
             }
         }
 
-        public void QueuePass() { loftedPassQueued = false; dinkedPassQueued = false; queuedDinkPower01 = 0f; passQueued = true; }
-        public void QueueLoftedPass() { loftedPassQueued = true; dinkedPassQueued = false; queuedDinkPower01 = 0f; passQueued = true; }
+        public void QueuePass() { loftedPassQueued = false; dinkedPassQueued = false; dinkedThroughPassQueued = false; queuedDinkPower01 = 0f; passQueued = true; }
+        public void QueueLoftedPass() { loftedPassQueued = true; dinkedPassQueued = false; dinkedThroughPassQueued = false; queuedDinkPower01 = 0f; passQueued = true; }
         public void QueueDinkedPass() { loftedPassQueued = false; dinkedPassQueued = true; passQueued = true; }
-        public void QueueThroughBall() => throughBallQueued = true;
+        public void QueueThroughBall()
+        {
+            if (mobileDinkHeld || dinkInputHeld)
+                dinkedThroughPassQueued = true;
+            else
+                throughBallQueued = true;
+        }
         public void QueueCross() => crossQueued = true;
         public void QueueShot() { queuedShotPower01 = 0f; lowDrivenShotQueued = false; shootQueued = true; }
         public void QueueChipShot() { queuedShotPower01 = 0f; lowDrivenShotQueued = false; chipShotQueued = true; shootQueued = true; }
@@ -686,6 +700,7 @@ namespace FC2026.Gameplay
             passQueued = false;
             loftedPassQueued = false;
             dinkedPassQueued = false;
+            dinkedThroughPassQueued = false;
             dinkInputHeld = false;
             mobileDinkHeld = false;
             dinkHoldTime = 0f;
@@ -1088,7 +1103,7 @@ namespace FC2026.Gameplay
                 return false;
 
             if (dinked)
-                return AttemptManualDinkedPass(ball, dinkPower01);
+                return AttemptManualDinkedPass(ball, dinkPower01, throughBall);
 
             var target = FindPassTarget(throughBall, lofted);
             if (target == null)
@@ -1140,7 +1155,7 @@ namespace FC2026.Gameplay
             return true;
         }
 
-        private bool AttemptManualDinkedPass(BallController ball, float power01)
+        private bool AttemptManualDinkedPass(BallController ball, float power01, bool throughBall)
         {
             var aim = ReadMove();
             var direction = aim.sqrMagnitude > 0.04f
@@ -1153,7 +1168,7 @@ namespace FC2026.Gameplay
 
             var chargedPower = Mathf.Clamp01(power01);
             var speed = Mathf.Lerp(8.5f, 22f, chargedPower) *
-                        Mathf.Lerp(0.9f, 1.05f, passingStat);
+                        Mathf.Lerp(0.9f, 1.05f, passingStat) * (throughBall ? 1.08f : 1f);
             var useLeftFoot = SelectLeftFoot(ball.Position);
             var footErrorFactor = useLeftFoot == prefersLeftFoot ? 1f : 1.25f;
             var pressureDistance = NearestOpponentDistance(transform.position);
@@ -1164,10 +1179,10 @@ namespace FC2026.Gameplay
             direction = (direction + transform.right * Random.Range(-passError, passError)).normalized;
 
             // A charged manual dink travels farther while keeping a shallow arc.
-            var distance = Mathf.Lerp(7f, 26f, chargedPower);
+            var distance = Mathf.Lerp(throughBall ? 10f : 7f, throughBall ? 32f : 26f, chargedPower);
             var targetPoint = ball.Position + direction * distance;
             motion?.TriggerPass(useLeftFoot);
-            ball.Kick(direction, speed, 0.21f, transform, 0.08f);
+            ball.Kick(direction, speed, throughBall ? 0.24f : 0.21f, transform, 0.08f);
             if (IsUserControlled && passFollowArmed)
             {
                 passFollowArmed = false;
