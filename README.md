@@ -19,6 +19,7 @@ The current 3D build includes:
 - regulation-scale pitch, stadium, floodlights, and 22 physical players
 - Rigidbody football physics, passing, shooting, tackling, goalkeeper behavior, and positional AI
 - Crosses into space, timed player headers, and curved runs that respect the offside line
+- Manually aimed and charged ground and through dink passes
 - Rear challenges can draw a foul, with free kicks and penalty restarts
 - Pressure-aware clearances from CPU defenders near their own goal
 - Balance, agility, and dribbling affect stumble recovery and ball control when a carrier rides a shoulder challenge
@@ -57,6 +58,7 @@ See [UNITY_3D.md](UNITY_3D.md) for Android builds and the project details.
 - **E** — ground pass; hold briefly for a lofted pass
 - **R** — lofted pass
 - **Hold T** — charge a manual dink pass; aim with **WASD / Arrow keys**, release to pass
+- While holding **T**, press **Q** to choose a manual dinked through pass
 - **F** — cross into space from a wide attacking position
 - **Enter** — confirm corner positioning and take control of the corner taker
 - **Hold Z** — avoid opponents during corner setup; **hold V** to shield your position
@@ -73,7 +75,7 @@ See [UNITY_3D.md](UNITY_3D.md) for Android builds and the project details.
 
 ### Android
 
-Use the virtual joystick to move. The on-screen buttons provide sprint, shoot, pass, through ball, tackle, pressure, player switching, chip shot or cross, finesse shot, shielding, and low-driven shot. When carrying the ball, hold **Dink** to charge a manual low-arc pass; aim with the joystick and release to pass. Tap **Shoot** when a high loose cross is within reach to attempt a header. The **Chip** button becomes **Cross** when carrying the ball in a wide attacking position. The **Run** button sends an off-ball teammate on a limited curved run when your team has possession. When carrying the ball, tap **Follow** to make the passer continue with a curved run after the next pass. At your team’s corners, move the selected attacker into space, hold **Avoid** to move through opponents or **Shield** to hold position, then tap **Deliver** to take control of the taker. Hold **Shoot** to charge power and hold **Pass/Lob** to play a lofted pass. Tactics and CPU difficulty can be changed from the pause menu.
+Use the virtual joystick to move. The on-screen buttons provide sprint, shoot, pass, through ball, tackle, pressure, player switching, chip shot or cross, finesse shot, shielding, and low-driven shot. When carrying the ball, hold **Dink** to charge a manual low-arc pass; aim with the joystick and release to pass. While holding **Dink**, tap **Through** to choose a manual dinked through pass. Tap **Shoot** when a high loose cross is within reach to attempt a header. The **Chip** button becomes **Cross** when carrying the ball in a wide attacking position. The **Run** button sends an off-ball teammate on a limited curved run when your team has possession. When carrying the ball, tap **Follow** to make the passer continue with a curved run after the next pass. At your team’s corners, move the selected attacker into space, hold **Avoid** to move through opponents or **Shield** to hold position, then tap **Deliver** to take control of the taker. Hold **Shoot** to charge power and hold **Pass/Lob** to play a lofted pass. Tactics and CPU difficulty can be changed from the pause menu.
 
 ## Android builds
 
@@ -95,7 +97,7 @@ UNITY_3D.md          Unity setup and Android build guide
 
 ## License
 
-The repository declares Apache-2.0. Third-party names, marks, likenesses, and assets remain subject to their respective rights holders.
+This repository is licensed under the MIT License; see [LICENSE](LICENSE). Third-party libraries, real-world club names, badges, player likenesses, and trademarks remain subject to their respective rights holders.
 
 ## Development planning
 
