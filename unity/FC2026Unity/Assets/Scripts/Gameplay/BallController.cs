@@ -111,13 +111,19 @@ namespace FC2026.Gameplay
             var toTarget = target - transform.position;
             toTarget.y = 0f;
             var ownerVelocity = owner.Body != null ? owner.Body.linearVelocity : Vector3.zero;
-            var desired = new Vector3(ownerVelocity.x, 0f, ownerVelocity.z) + toTarget * 7.5f;
-            var maxDribbleSpeed = Mathf.Max(9f, new Vector2(ownerVelocity.x, ownerVelocity.z).magnitude + 2.5f);
+            var touchControl = Mathf.Clamp01(
+                owner.DribblingStat * 0.5f + owner.AgilityStat * 0.3f + owner.BalanceStat * 0.2f);
+            var springResponse = Mathf.Lerp(6.5f, 9.5f, touchControl);
+            var desired = new Vector3(ownerVelocity.x, 0f, ownerVelocity.z) + toTarget * springResponse;
+            var maxDribbleSpeed = Mathf.Max(
+                Mathf.Lerp(8f, 10f, touchControl),
+                new Vector2(ownerVelocity.x, ownerVelocity.z).magnitude + Mathf.Lerp(1.8f, 2.8f, touchControl));
             if (desired.sqrMagnitude > maxDribbleSpeed * maxDribbleSpeed)
                 desired = desired.normalized * maxDribbleSpeed;
 
             var currentHorizontal = new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z);
-            var turnResponse = ownerVelocity.magnitude > 7f ? 22f : 32f;
+            var turnResponse = (ownerVelocity.magnitude > 7f ? 22f : 32f) *
+                               Mathf.Lerp(0.78f, 1.12f, touchControl);
             var controlledHorizontal = Vector3.MoveTowards(
                 currentHorizontal, desired, turnResponse * Time.fixedDeltaTime);
             var vertical = Mathf.Min(body.linearVelocity.y, 0f);
