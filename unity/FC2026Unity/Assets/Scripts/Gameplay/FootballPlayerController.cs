@@ -250,6 +250,7 @@ namespace FC2026.Gameplay
 
             if (MatchManager3D.IsCornerPrep)
             {
+                mobileJockeyHeld = false;
                 SetCornerAvoidanceHeld(Input.GetKey(KeyCode.Z) || mobileCornerAvoidanceHeld);
                 return;
             }
@@ -399,7 +400,7 @@ namespace FC2026.Gameplay
             }
 
             var sprinting = ReadSprint() && move.sqrMagnitude > 0.02f &&
-                            stamina > 0.04f && !shielding && !passFollowRunning;
+                            stamina > 0.04f && !shielding && !jockeying && !passFollowRunning;
             var carryFactor = HasBall ? 0.93f : 1f;
             var fatigueFactor = Mathf.Lerp(0.74f, 1f, stamina);
             var shieldingFactor = shielding ? 0.68f : 1f;
