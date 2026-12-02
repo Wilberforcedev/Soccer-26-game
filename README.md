@@ -65,6 +65,7 @@ See [UNITY_3D.md](UNITY_3D.md) for Android builds and the project details.
 - **G** — trigger a curved teammate run; hold **E** and tap **G** to arm Pass & Follow
 - **Q** — through ball
 - **X** — tackle
+- **Hold Left Alt** — jockey and face the active defender toward the ball carrier
 - **C** — call a teammate to pressure the ball carrier while held
 - **V** — shield the ball while held
 - **B** — low-driven shot
@@ -75,7 +76,7 @@ See [UNITY_3D.md](UNITY_3D.md) for Android builds and the project details.
 
 ### Android
 
-Use the virtual joystick to move. The on-screen buttons provide sprint, shoot, pass, through ball, tackle, pressure, player switching, chip shot or cross, finesse shot, shielding, and low-driven shot. When carrying the ball, hold **Dink** to charge a manual low-arc pass; aim with the joystick and release to pass. While holding **Dink**, tap **Through** to choose a manual dinked through pass. Tap **Shoot** when a high loose cross is within reach to attempt a header. The **Chip** button becomes **Cross** when carrying the ball in a wide attacking position. The **Run** button sends an off-ball teammate on a limited curved run when your team has possession. When carrying the ball, tap **Follow** to make the passer continue with a curved run after the next pass. At your team’s corners, move the selected attacker into space, hold **Avoid** to move through opponents or **Shield** to hold position, then tap **Deliver** to take control of the taker. Hold **Shoot** to charge power and hold **Pass/Lob** to play a lofted pass. Tactics and CPU difficulty can be changed from the pause menu.
+Use the virtual joystick to move. The on-screen buttons provide sprint, shoot, pass, through ball, tackle, pressure, jockey, player switching, chip shot or cross, finesse shot, shielding, and low-driven shot. When defending, hold **Jockey** to face and track the ball carrier while moving. When carrying the ball, hold **Dink** to charge a manual low-arc pass; aim with the joystick and release to pass. While holding **Dink**, tap **Through** to choose a manual dinked through pass. Tap **Shoot** when a high loose cross is within reach to attempt a header. The **Chip** button becomes **Cross** when carrying the ball in a wide attacking position. The **Run** button sends an off-ball teammate on a limited curved run when your team has possession. When carrying the ball, tap **Follow** to make the passer continue with a curved run after the next pass. At your team’s corners, move the selected attacker into space, hold **Avoid** to move through opponents or **Shield** to hold position, then tap **Deliver** to take control of the taker. Hold **Shoot** to charge power and hold **Pass/Lob** to play a lofted pass. Tactics and CPU difficulty can be changed from the pause menu.
 
 ## Android builds
 
