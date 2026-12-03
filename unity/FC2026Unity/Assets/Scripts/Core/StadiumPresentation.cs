@@ -41,9 +41,11 @@ namespace FC2026.Core
                 anisoLevel = 4
             };
 
-            var dark = new Color(0.05f, 0.28f, 0.1f);
-            var light = new Color(0.085f, 0.4f, 0.16f);
-            var wear = new Color(0.12f, 0.32f, 0.13f);
+            // Brighter, richer greens keep the pitch vivid under the stadium lighting.
+            // Retain mowing stripes and subtle wear without muddying the grass.
+            var dark = new Color(0.055f, 0.42f, 0.10f);
+            var light = new Color(0.11f, 0.59f, 0.18f);
+            var wear = new Color(0.13f, 0.45f, 0.12f);
 
             for (var y = 0; y < size; y++)
             {
