@@ -1332,6 +1332,13 @@ namespace FC2026.Gameplay
             return risk;
         }
 
+        // Project a position or direction onto the pitch's horizontal plane.
+        private static Vector3 Flat(Vector3 value)
+        {
+            value.y = 0f;
+            return value;
+        }
+
         private bool CanPlayBall(BallController ball)
         {
             if (ball == null)
