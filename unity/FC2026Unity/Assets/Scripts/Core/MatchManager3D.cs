@@ -873,7 +873,9 @@ namespace FC2026.Core
                 var spot = flood.AddComponent<Light>();
                 spot.type = LightType.Spot;
                 spot.range = 125f;
-                spot.intensity = 340f;
+                // Built-in pipeline lights use a relative intensity, not lumens.
+                // Hundreds of units overexpose the pitch and wash out kit colors.
+                spot.intensity = 1.4f;
                 spot.spotAngle = 76f;
                 spot.color = new Color(0.9f, 0.95f, 1f);
                 spot.shadows = LightShadows.None;

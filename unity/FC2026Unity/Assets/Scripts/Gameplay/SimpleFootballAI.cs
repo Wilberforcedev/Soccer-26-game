@@ -359,8 +359,12 @@ namespace FC2026.Gameplay
             var shotTarget = new Vector3(shotTargetX, 0f, goalZ);
             var clearShootingLane = opponentDistance > 2.4f &&
                                     HasClearShootingLane(ballFlat, shotTarget);
-            var closeRange = distanceToGoal < 18f;
-            var longRangeOpportunity = distanceToGoal < 27f && opponentDistance > 5.5f;
+            // Use actual range and goal visibility, not just distance along the pitch.
+            // Wide carriers should look for a cross/pass rather than shoot at the side netting.
+            var shootingDistance = Vector3.Distance(ballFlat, goal);
+            var viableShotAngle = HasViableShotAngle(ballFlat, goalZ);
+            var closeRange = shootingDistance < 18f;
+            var longRangeOpportunity = shootingDistance < 27f && opponentDistance > 5.5f;
             var shotChance = Mathf.Clamp01(
                 Mathf.Lerp(0.28f, 0.72f, controller.ShootingStat) + difficultyDecisionBonus);
             var passPreference = Mathf.Clamp01(
@@ -390,7 +394,7 @@ namespace FC2026.Gameplay
 
             // Take routine close chances, but only attempt longer shots when
             // there is room and the player's shooting skill supports it.
-            if (clearShootingLane &&
+            if (viableShotAngle && clearShootingLane &&
                 (closeRange || (longRangeOpportunity && Random.value < shotChance)))
             {
                 actionTimer = Random.Range(0.45f, 0.8f);
@@ -420,6 +424,15 @@ namespace FC2026.Gameplay
                     (tryThroughBall && controller.AttemptPass(false)))
                     return;
             }
+        }
+
+        private static bool HasViableShotAngle(Vector3 ballFlat, float goalZ)
+        {
+            var depth = Mathf.Abs(goalZ - ballFlat.z);
+            var width = Mathf.Abs(ballFlat.x);
+            // Inside the posts, even a goal-line tap-in is a valid chance.
+            // Outside them, require a view no tighter than roughly 55 degrees.
+            return width <= 3.66f || depth >= (width - 3.66f) * 0.7f;
         }
 
         private bool HasAttackingRunnerInBox()
@@ -744,7 +757,12 @@ namespace FC2026.Gameplay
         private bool IsClosestToBall(Vector3 ballFlat)
         {
             var pressPlayer = FootballPlayerController.SecondaryPressPlayer;
-            if (pressPlayer != null && pressPlayer != controller)
+            var ball = BallController.Instance;
+            // A held command only replaces this team's normal presser while an
+            // opponent owns the ball. Never suppress loose-ball pursuit or the other team.
+            if (pressPlayer != null && pressPlayer != controller &&
+                pressPlayer.TeamId == controller.TeamId && ball != null &&
+                ball.Owner != null && ball.Owner.TeamId != controller.TeamId)
                 return false;
 
             var myDistance = (Flat(transform.position) - ballFlat).sqrMagnitude;
