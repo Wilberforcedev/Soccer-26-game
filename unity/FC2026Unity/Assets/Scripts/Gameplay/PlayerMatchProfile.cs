@@ -1,5 +1,58 @@
+using System;
+
 namespace FC2026.Gameplay
 {
+    [Flags]
+    public enum PlayerPlayStyle
+    {
+        None = 0,
+        Rapid = 1 << 0,
+        Technical = 1 << 1,
+        FinesseShot = 1 << 2,
+        Intercept = 1 << 3,
+        Aerial = 1 << 4,
+        PingedPass = 1 << 5
+    }
+
+    /// <summary>Assigns lightweight specialties when a player's core ratings support them.</summary>
+    public static class PlayerPlayStyles
+    {
+        public static PlayerPlayStyle FromRatings(
+            float heightScale, float shooting, float passing, float defending,
+            float physical, float agility, float dribbling, float pace)
+        {
+            var styles = PlayerPlayStyle.None;
+            if (pace >= 0.82f)
+                styles |= PlayerPlayStyle.Rapid;
+            if (agility >= 0.78f && dribbling >= 0.78f)
+                styles |= PlayerPlayStyle.Technical;
+            if (shooting >= 0.81f)
+                styles |= PlayerPlayStyle.FinesseShot;
+            if (defending >= 0.82f)
+                styles |= PlayerPlayStyle.Intercept;
+            if (physical >= 0.82f && heightScale >= 0.98f)
+                styles |= PlayerPlayStyle.Aerial;
+            if (passing >= 0.82f)
+                styles |= PlayerPlayStyle.PingedPass;
+            return styles;
+        }
+
+        public static bool Has(this PlayerPlayStyle styles, PlayerPlayStyle style) =>
+            (styles & style) != 0;
+
+        public static string ToDisplayNames(this PlayerPlayStyle styles)
+        {
+            var names = new System.Collections.Generic.List<string>();
+            if (styles.Has(PlayerPlayStyle.Rapid)) names.Add("Rapid");
+            if (styles.Has(PlayerPlayStyle.Technical)) names.Add("Technical");
+            if (styles.Has(PlayerPlayStyle.FinesseShot)) names.Add("Finesse Shot");
+            if (styles.Has(PlayerPlayStyle.Intercept)) names.Add("Intercept");
+            if (styles.Has(PlayerPlayStyle.Aerial)) names.Add("Aerial");
+            if (styles.Has(PlayerPlayStyle.PingedPass)) names.Add("Pinged Pass");
+            return string.Join(" · ", names);
+        }
+    }
+
     /// <summary>
     /// Carries a generated player's match attributes and appearance as one profile.
     /// </summary>
