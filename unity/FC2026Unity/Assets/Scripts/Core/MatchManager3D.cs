@@ -2276,11 +2276,20 @@ var preferredActionSize = Mathf.Clamp(Screen.height * 0.105f, 62f, 88f);
             var crossAvailable = userPlayer.HasBall &&
                                  Mathf.Abs(userPlayer.transform.position.x) >= 14f &&
                                  userPlayer.transform.position.z * userPlayer.TeamDirection >= 8f;
-            if (GUI.Button(ActionRect(0, 3), crossAvailable ? "CROSS" : "CHIP", actionSecondaryStyle))
+            if (crossAvailable)
             {
-                if (crossAvailable)
-                    userPlayer.QueueCross();
-                else
+                var crossHeld = GUI.RepeatButton(
+                    ActionRect(0, 3),
+                    userPlayer.CrossHold01 > 0.03f
+                        ? $"CROSS {Mathf.RoundToInt(userPlayer.CrossHold01 * 100f)}%"
+                        : "CROSS",
+                    actionSecondaryStyle);
+                userPlayer.SetMobileCrossHeld(crossHeld);
+            }
+            else
+            {
+                userPlayer.SetMobileCrossHeld(false);
+                if (GUI.Button(ActionRect(0, 3), "CHIP", actionSecondaryStyle))
                     userPlayer.QueueChipShot();
             }
             if (GUI.Button(ActionRect(1, 3), "FINESSE", actionSecondaryStyle))
