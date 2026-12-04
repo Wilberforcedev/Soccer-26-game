@@ -8,7 +8,8 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 - [ ] Open the active project in Unity 6000.3.24f1 and fix compile/import warnings or errors.
 - [ ] Capture a baseline build and screenshots of Home, Career, Squad, Transfer Market, Pause and gameplay HUD.
 - [ ] Create an active Unity Edit Mode test assembly and first tests for deterministic RNG, world simulation and save validation/migration.
-- [ ] Guard utility methods against invalid inputs (including empty-array `Pick`) and test edge cases.
+- [x] Guard deterministic random selection against null and empty arrays with a clear argument error.
+- [ ] Add tests for invalid utility inputs, including empty-array selection.
 - [ ] Add automated tests to CI before the licensed Unity build, where runner/licensing allows.
 - [ ] Add a repeatable manual smoke-test checklist for match start, possession, pass, shot, goal, restart, pause, resume and exit.
 - [ ] Create a device performance baseline on a mid-range Android phone: FPS/frame time, memory, thermal behavior and touch latency.
