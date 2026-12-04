@@ -101,6 +101,10 @@ namespace FC2026.Core
         public static MatchManager3D Instance { get; private set; }
         public static bool IsLive => Instance != null && Instance.live;
         public bool Live => live;
+        public int GetGoalDifferenceForTeam(int teamId) =>
+            teamId == 1 ? homeScore - awayScore : awayScore - homeScore;
+        public float RemainingMatchFraction =>
+            Mathf.Clamp01(1f - matchElapsed / (HalfDurationSeconds * 2f));
         public bool IsPenaltyTaker(FootballPlayerController controller) =>
             penaltyPending && penaltyTaker == controller && ball != null && ball.IsOwnedBy(controller);
 
