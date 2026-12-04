@@ -17,6 +17,7 @@
 - [x] Add a Pass & Follow option that sends the passer on a limited curved continuation after a successful pass.
 - [x] Improve goalkeeper positioning and shot-reaction decisions with goal-side alignment and predicted shot-plane interception.
 - [x] Add halftime team tactics: balanced, high press, and counter attack.
+- [x] Make CPU tactics respond to late-match scorelines with more urgent pressing when trailing and a deeper shape when protecting a lead.
 - [x] Allow tactical presets to be changed from the pause menu and keyboard during live play.
 - [x] Add pause-menu and keyboard CPU difficulty presets that tune opponent speed and on-ball decisions.
 - [x] Add a held call-for-pressure control that sends one AI teammate to close down the opposing ball carrier.
