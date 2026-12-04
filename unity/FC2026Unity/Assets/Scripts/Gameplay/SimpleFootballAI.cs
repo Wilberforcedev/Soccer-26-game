@@ -383,6 +383,10 @@ namespace FC2026.Gameplay
                                     HasClearShootingLane(ballFlat, shotTarget);
             var closeRange = distanceToGoal < 18f;
             var longRangeOpportunity = distanceToGoal < 27f && opponentDistance > 5.5f;
+            var finesseShotChance = 0.22f +
+                                    (controller.PlayStyles.Has(PlayerPlayStyle.FinesseShot) ? 0.3f : 0f) +
+                                    (Mathf.Abs(ballFlat.x) > 10f ? 0.12f : 0f);
+            finesseShotChance = Mathf.Clamp01(finesseShotChance);
             var shotChance = Mathf.Clamp01(
                 Mathf.Lerp(0.28f, 0.72f, controller.ShootingStat) + difficultyDecisionBonus +
                 (trailingLate ? 0.12f : 0f));
@@ -420,7 +424,7 @@ namespace FC2026.Gameplay
                 (closeRange || (longRangeOpportunity && Random.value < shotChance)))
             {
                 actionTimer = Random.Range(0.45f, 0.8f);
-                if (controller.AttemptShot(false, Random.value < 0.22f, shotTargetX))
+                if (controller.AttemptShot(false, Random.value < finesseShotChance, shotTargetX))
                     return;
             }
 
@@ -1015,7 +1019,12 @@ namespace FC2026.Gameplay
                     tacticalMultiplier = 1.12f;
             }
 
-            speed *= configuredSpeedMultiplier * difficultySpeedMultiplier *
+            var playerSpeedMultiplier = controller != null ? controller.PaceMultiplier : 1f;
+            if (controller != null && speed > moveSpeed * 1.05f &&
+                controller.PlayStyles.Has(PlayerPlayStyle.Rapid))
+                playerSpeedMultiplier *= 1.045f;
+
+            speed *= configuredSpeedMultiplier * difficultySpeedMultiplier * playerSpeedMultiplier *
                      Mathf.Lerp(0.74f, 1f, stamina) * tacticalMultiplier *
                      (controller != null ? controller.ContactSpeedFactor : 1f);
 
