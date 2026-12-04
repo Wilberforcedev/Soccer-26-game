@@ -26,7 +26,7 @@ The current 3D build includes:
 - Teammate defenders hold a goal-side contain distance so the user can switch in and tackle manually
 - CPU opponents change urgency with the score late in the match: trailing sides press and attack more, while leading sides defend deeper and commit fewer runners
 - Balance, agility, and dribbling affect stumble recovery and ball control when a carrier rides a shoulder challenge
-- Rating-earned PlayStyles add small gameplay strengths: Rapid sprinting, Technical close control, Finesse Shot accuracy and curl, Intercept loose-ball reach, Aerial heading, and Pinged Pass range/accuracy
+- Rating-earned PlayStyles appear as badges on career player profiles and add small gameplay strengths: Rapid sprinting, Technical close control, Finesse Shot accuracy and curl, Intercept loose-ball reach, Aerial heading, and Pinged Pass range/accuracy
 - keyboard and Android touch controls
 - dynamic broadcast camera, match score, and goal detection
 - generated fictional clubs, players, and kits
