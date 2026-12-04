@@ -870,6 +870,27 @@ namespace FC2026.Gameplay
                 }
             }
 
+            var nearestOpponentToBall = NearestOpponent(ballFlat, out var opponentDistanceToBall);
+            var isSafeLooseBall = ball.Owner == null &&
+                                  ball.Position.y <= 1.4f &&
+                                  velocity.y <= 1.5f &&
+                                  distanceToGoal <= 16.5f &&
+                                  Mathf.Abs(ball.Position.x) <= 20.16f &&
+                                  opponentDistanceToBall > 5f;
+            if (isSafeLooseBall)
+            {
+                var intercept = ballFlat + Flat(velocity) * 0.18f;
+                if (distToBall <= 1.9f && actionTimer <= 0f)
+                {
+                    ball.Claim(controller);
+                    actionTimer = 0.5f;
+                    return;
+                }
+
+                MoveTowards(intercept, moveSpeed * 1.08f, 24f);
+                return;
+            }
+
             MoveTowards(baseTarget, moveSpeed * 0.85f, 20f);
         }
 
