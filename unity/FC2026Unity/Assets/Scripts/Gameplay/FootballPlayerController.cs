@@ -437,7 +437,9 @@ namespace FC2026.Gameplay
                 ? moveSpeed * jockeySpeedFactor * paceMultiplier * fatigueFactor
                 : passFollowRunning
                     ? moveSpeed * 0.92f * paceMultiplier * fatigueFactor
-                    : (sprinting ? sprintSpeed * (playStyles.Has(PlayerPlayStyle.Rapid) ? 1.045f : 1f) : moveSpeed) * paceMultiplier *
+                    : (sprinting
+                        ? sprintSpeed * (playStyles.Has(PlayerPlayStyle.Rapid) ? 1.045f : 1f)
+                        : moveSpeed) * paceMultiplier *
                       fatigueFactor * carryFactor * shieldingFactor) *
                                (offBalanceTimer > 0f ? offBalanceSpeedFactor : 1f);
 
@@ -973,7 +975,7 @@ namespace FC2026.Gameplay
                            * pressureAccuracy
                            * Mathf.Lerp(1f, 0.9f, Mathf.Clamp01(powerCharge01))
                            * (finesse && playStyles.Has(PlayerPlayStyle.FinesseShot) ? 1.06f : 1f);
-            var error = (1f - accuracy) * (0.10f + distance * 0.0035f);
+            var error = (1f - Mathf.Min(0.99f, accuracy)) * (0.10f + distance * 0.0035f);
             flat = (flat + transform.right * Random.Range(-error, error)).normalized;
 
             // Longer shots need more pace; BallController still enforces the global speed limit.
