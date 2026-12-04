@@ -36,6 +36,9 @@ namespace FC2026.World
 
         public T Pick<T>(T[] values)
         {
+            if (values == null || values.Length == 0)
+                throw new ArgumentException("Cannot pick from a null or empty array.", nameof(values));
+
             return values[Range(0, values.Length)];
         }
     }
