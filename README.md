@@ -23,6 +23,7 @@ The current 3D build includes:
 - Manually aimed and charged ground and through dink passes
 - Rear challenges can draw a foul, with free kicks and penalty restarts
 - Pressure-aware clearances from CPU defenders near their own goal
+- AI goalkeepers favour ground distribution when free and lofted passes when pressed before resorting to a clearance
 - Teammate defenders hold a goal-side contain distance so the user can switch in and tackle manually
 - CPU opponents change urgency with the score late in the match: trailing sides press and attack more, while leading sides defend deeper and commit fewer runners
 - Balance, agility, and dribbling affect stumble recovery and ball control when a carrier rides a shoulder challenge
