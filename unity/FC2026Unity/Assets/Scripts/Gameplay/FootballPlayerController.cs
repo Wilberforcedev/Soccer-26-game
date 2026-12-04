@@ -15,6 +15,7 @@ namespace FC2026.Gameplay
         private const float MaxTackleBallHeight = 1.55f;
         private const float ShotChargeDuration = 0.9f;
         private const float LoftPassHoldDuration = 0.28f;
+        private const float CrossChargeDuration = 0.75f;
         private const float HeaderContactMinHeight = 0.95f;
         private const float HeaderContactMaxHeight = 2.35f;
 
@@ -42,6 +43,10 @@ namespace FC2026.Gameplay
         private float passHoldTime;
         private bool throughBallQueued;
         private bool crossQueued;
+        private bool crossInputHeld;
+        private bool mobileCrossHeld;
+        private float crossHoldTime;
+        private float queuedCrossPower01;
         private bool shootQueued;
         private bool chipShotQueued;
         private bool finesseShotQueued;
@@ -103,6 +108,7 @@ namespace FC2026.Gameplay
         public float ShotCharge01 => Mathf.Clamp01(shotChargeTime / ShotChargeDuration);
         public float PassHold01 => Mathf.Clamp01(passHoldTime / LoftPassHoldDuration);
         public float DinkHold01 => Mathf.Clamp01(dinkHoldTime / 0.65f);
+        public float CrossHold01 => Mathf.Clamp01(crossHoldTime / CrossChargeDuration);
         public float ContactSpeedFactor => offBalanceTimer > 0f ? offBalanceSpeedFactor : 1f;
         public float ContactAccelerationFactor => offBalanceTimer > 0f ? offBalanceAccelerationFactor : 1f;
         public bool PassFollowArmed => passFollowArmed;
@@ -240,6 +246,7 @@ namespace FC2026.Gameplay
                 mobileSprint = false;
                 mobilePassHeld = false;
                 mobileDinkHeld = false;
+                mobileCrossHeld = false;
                 mobileJockeyHeld = false;
                 mobileSecondManPressHeld = false;
                 mobileShieldHeld = false;
@@ -251,6 +258,7 @@ namespace FC2026.Gameplay
             if (MatchManager3D.IsCornerPrep)
             {
                 mobileJockeyHeld = false;
+                mobileCrossHeld = false;
                 SetCornerAvoidanceHeld(Input.GetKey(KeyCode.Z) || mobileCornerAvoidanceHeld);
                 return;
             }
@@ -286,6 +294,19 @@ namespace FC2026.Gameplay
                 dinkHoldTime = 0f;
             }
             dinkInputHeld = dinkHeld;
+
+            var crossHeld = mobileCrossHeld || Input.GetKey(KeyCode.F);
+            if (crossHeld)
+            {
+                crossHoldTime = Mathf.Min(CrossChargeDuration, crossHoldTime + Time.deltaTime);
+            }
+            else if (crossInputHeld)
+            {
+                queuedCrossPower01 = Mathf.Clamp01(crossHoldTime / CrossChargeDuration);
+                QueueCross();
+                crossHoldTime = 0f;
+            }
+            crossInputHeld = crossHeld;
             if (passFollowArmed && !HasBall && !passInputHeld)
                 passFollowArmed = false;
 
@@ -314,8 +335,6 @@ namespace FC2026.Gameplay
             }
             if (Input.GetKeyDown(KeyCode.B))
                 QueueLowDrivenShot();
-            if (Input.GetKeyDown(KeyCode.F))
-                QueueCross();
             if (Input.GetKeyDown(KeyCode.G))
             {
                 if (HasBall && (Input.GetKey(KeyCode.E) || passInputHeld))
@@ -489,7 +508,9 @@ namespace FC2026.Gameplay
             if (crossQueued)
             {
                 crossQueued = false;
-                AttemptCross();
+                var crossPower = queuedCrossPower01;
+                queuedCrossPower01 = 0f;
+                AttemptCross(crossPower);
             }
 
             if (shootQueued)
@@ -629,6 +650,7 @@ namespace FC2026.Gameplay
         public void SetMobileShotHeld(bool held) => mobileShotHeld = held;
         public void SetMobilePassHeld(bool held) => mobilePassHeld = held;
         public void SetMobileDinkHeld(bool held) => mobileDinkHeld = held;
+        public void SetMobileCrossHeld(bool held) => mobileCrossHeld = held;
         public void SetMobileJockeyHeld(bool held) => mobileJockeyHeld = held;
         public void SetMobileSecondManPressHeld(bool held) => mobileSecondManPressHeld = held;
         public void SetMobileShieldHeld(bool held) => mobileShieldHeld = held;
@@ -751,6 +773,10 @@ namespace FC2026.Gameplay
             passHoldTime = 0f;
             throughBallQueued = false;
             crossQueued = false;
+            crossInputHeld = false;
+            mobileCrossHeld = false;
+            crossHoldTime = 0f;
+            queuedCrossPower01 = 0f;
             shootQueued = false;
             chipShotQueued = false;
             finesseShotQueued = false;
@@ -1077,7 +1103,7 @@ namespace FC2026.Gameplay
             return Mathf.Clamp(side * 2.6f + aimInput * 0.85f, -3.3f, 3.3f);
         }
 
-        public bool AttemptCross()
+        public bool AttemptCross(float power01 = 0.68f)
         {
             var ball = BallController.Instance;
             if (!CanPlayBall(ball) || kickLock > 0f)
@@ -1109,7 +1135,7 @@ namespace FC2026.Gameplay
                              (1f - stamina) * 0.6f;
             flat = (flat + transform.right * Random.Range(-crossError * 0.035f, crossError * 0.035f)).normalized;
 
-            var speed = Mathf.Clamp(15.5f + distance * 0.25f, 16f, 22f) *
+            var speed = Mathf.Lerp(13.5f, 22.5f, Mathf.Clamp01(power01)) *
                         Mathf.Lerp(0.92f, 1.04f, passingStat);
             var lift = Mathf.Lerp(0.32f, 0.43f, Mathf.InverseLerp(12f, 28f, distance));
             var useLeftFoot = SelectLeftFoot(ball.Position);
