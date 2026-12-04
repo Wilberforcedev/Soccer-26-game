@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FC2026.World;
+using FC2026.Gameplay;
 using UnityEngine;
 
 namespace FC2026.Core
@@ -937,6 +938,16 @@ namespace FC2026.Core
                 showPlayerDetails = false;
                 showSquadManagement = true;
             });
+            var playStyles = PlayerPlayStyles.FromRatings(
+                selectedPlayer.HeightCm / 180f,
+                Mathf.Clamp01(selectedPlayer.Shooting / 100f),
+                Mathf.Clamp01(selectedPlayer.Passing / 100f),
+                Mathf.Clamp01(selectedPlayer.Defending / 100f),
+                Mathf.Clamp01(selectedPlayer.Physical / 100f),
+                Mathf.Clamp01(selectedPlayer.Agility / 100f),
+                Mathf.Clamp01(selectedPlayer.Dribbling / 100f),
+                Mathf.Clamp01(selectedPlayer.Pace / 100f));
+            contentTop += DrawPlayStyleBadges(x, contentTop, width, playStyles) + 8f;
             var footerY = panel.yMax - 58f;
             var contentHeight = Mathf.Max(120f, footerY - contentTop - 8f);
             var leftWidth = Mathf.Clamp(width * 0.36f, 210f, 300f);
@@ -982,6 +993,64 @@ namespace FC2026.Core
                 showPlayerDetails = false;
                 showSquadManagement = true;
             }
+        }
+
+        private float DrawPlayStyleBadges(float x, float y, float width, PlayerPlayStyle styles)
+        {
+            var names = styles.ToDisplayNames().Split(new[] { " · " }, StringSplitOptions.RemoveEmptyEntries);
+            var badgeWidths = new float[names.Length];
+            var availableWidth = Mathf.Max(72f, width - 20f);
+            var rowCount = names.Length == 0 ? 1 : 0;
+            var usedWidth = 0f;
+
+            for (var i = 0; i < names.Length; i++)
+            {
+                badgeWidths[i] = Mathf.Clamp(cardCaptionStyle.CalcSize(new GUIContent(names[i])).x + 18f, 48f, 120f);
+                if (usedWidth > 0f && usedWidth + badgeWidths[i] > availableWidth)
+                {
+                    rowCount++;
+                    usedWidth = 0f;
+                }
+                usedWidth += badgeWidths[i] + 6f;
+                if (i == 0 && rowCount == 0)
+                    rowCount = 1;
+            }
+
+            const float titleHeight = 18f;
+            const float badgeHeight = 22f;
+            const float rowGap = 4f;
+            var panelHeight = titleHeight + rowCount * (badgeHeight + rowGap) + 8f;
+            var panelRect = new Rect(x, y, width, panelHeight);
+            GUI.Box(panelRect, GUIContent.none, cardStyle);
+            GUI.Label(new Rect(x + 10f, y + 3f, width - 20f, titleHeight),
+                "SIGNATURE PLAYSTYLES", cardTitleStyle);
+
+            if (names.Length == 0)
+            {
+                GUI.Label(new Rect(x + 10f, y + titleHeight + 4f, width - 20f, badgeHeight),
+                    "No signature style earned yet", cardCaptionStyle);
+                return panelHeight;
+            }
+
+            var badgeX = x + 10f;
+            var badgeY = y + titleHeight + 4f;
+            var rowStartX = badgeX;
+            var rowEndX = x + width - 10f;
+            for (var i = 0; i < names.Length; i++)
+            {
+                if (badgeX > rowStartX && badgeX + badgeWidths[i] > rowEndX)
+                {
+                    badgeX = rowStartX;
+                    badgeY += badgeHeight + rowGap;
+                }
+
+                var badge = new Rect(badgeX, badgeY, badgeWidths[i], badgeHeight);
+                GUI.Box(badge, GUIContent.none, pitchCardStyle);
+                GUI.Label(badge, names[i], cardCaptionStyle);
+                badgeX += badgeWidths[i] + 6f;
+            }
+
+            return panelHeight;
         }
 
         private void DrawPlayerProfileCard(Rect card)
