@@ -216,6 +216,33 @@ namespace FC2026.Gameplay
             if (horizontalSpeed < 8f || transform.position.y > 0.65f || incoming.y > 3.2f)
                 return false;
 
+            if (player.IsGoalkeeper)
+            {
+                // Fast, low shots are harder to hold cleanly. Strong keepers
+                // catch more often and direct spills away from the center.
+                var catchChance = Mathf.Lerp(0.42f, 0.82f, player.DefendingStat) *
+                                  Mathf.InverseLerp(24f, 12f, horizontalSpeed);
+                if (Random.value >= catchChance)
+                {
+                    var side = Mathf.Abs(incoming.x) > 0.4f
+                        ? -Mathf.Sign(incoming.x)
+                        : Random.value < 0.5f ? -1f : 1f;
+                    var parryDirection = (Vector3.right * (side * 0.72f) +
+                                          Vector3.forward * (player.TeamDirection * 0.7f)).normalized;
+                    var keeperSkill = Mathf.Clamp01(player.DefendingStat);
+                    var parrySpeed = horizontalSpeed * Mathf.Lerp(0.58f, 0.42f, keeperSkill);
+                    body.linearVelocity = parryDirection * parrySpeed +
+                                          Vector3.up * Mathf.Lerp(2f, 3.8f, keeperSkill);
+                    body.angularVelocity *= 0.65f;
+                    LastKicker = player.transform;
+                    lastTouchTime = Time.time;
+                    cooldownUntil = Time.time + 0.26f;
+                    return true;
+                }
+
+                return false;
+            }
+
             var controlSkill = Mathf.Clamp01(player.DribblingStat * 0.65f +
                                              player.PassingStat * 0.2f +
                                              player.BalanceStat * 0.15f);
