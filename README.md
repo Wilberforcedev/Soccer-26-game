@@ -22,6 +22,7 @@ The current 3D build includes:
 - Manually aimed and charged ground and through dink passes
 - Rear challenges can draw a foul, with free kicks and penalty restarts
 - Pressure-aware clearances from CPU defenders near their own goal
+- Teammate defenders hold a goal-side contain distance so the user can switch in and tackle manually
 - Balance, agility, and dribbling affect stumble recovery and ball control when a carrier rides a shoulder challenge
 - keyboard and Android touch controls
 - dynamic broadcast camera, match score, and goal detection
