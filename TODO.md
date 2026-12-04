@@ -16,6 +16,7 @@
 - [x] Add automatic wide-channel overlaps and underlaps when a teammate carries into the attacking flank.
 - [x] Add a Pass & Follow option that sends the passer on a limited curved continuation after a successful pass.
 - [x] Improve goalkeeper positioning and shot-reaction decisions with goal-side alignment and predicted shot-plane interception.
+- [x] Vary AI goalkeeper distribution by pressure: lofted outlet when crowded, ground pass when unpressured, clearance if no outlet is available.
 - [x] Add halftime team tactics: balanced, high press, and counter attack.
 - [x] Make CPU tactics respond to late-match scorelines with more urgent pressing when trailing and a deeper shape when protecting a lead.
 - [x] Allow tactical presets to be changed from the pause menu and keyboard during live play.
