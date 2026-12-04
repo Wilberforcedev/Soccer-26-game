@@ -36,6 +36,9 @@ namespace FC2026.Gameplay
         private float difficultyDecisionBonus;
         private float decisionOffset;
         private float actionTimer;
+        private float situationRefreshTimer;
+        private bool trailingLate;
+        private bool protectingLateLead;
         private float tackleTimer;
         private float diveTimer;
         private MatchTacticPreset tacticPreset = MatchTacticPreset.Balanced;
@@ -235,6 +238,12 @@ namespace FC2026.Gameplay
             triggeredRunTime = Mathf.Max(0f, triggeredRunTime - Time.fixedDeltaTime);
             tackleTimer = Mathf.Max(0f, tackleTimer - Time.fixedDeltaTime);
             diveTimer = Mathf.Max(0f, diveTimer - Time.fixedDeltaTime);
+            situationRefreshTimer -= Time.fixedDeltaTime;
+            if (situationRefreshTimer <= 0f)
+            {
+                situationRefreshTimer = 1.5f;
+                RefreshMatchSituation(match);
+            }
 
             // The selected player is moved and acted by FootballPlayerController.
             if (controller.IsUserControlled)
@@ -273,6 +282,19 @@ namespace FC2026.Gameplay
 
             target.x = Mathf.Clamp(target.x, -16f, 16f);
             MoveTowards(target, moveSpeed * 0.78f, 18f);
+        }
+
+        private void RefreshMatchSituation(MatchManager3D match)
+        {
+            trailingLate = false;
+            protectingLateLead = false;
+            if (match == null || controller == null || controller.TeamId == 1)
+                return;
+
+            var goalDifference = match.GetGoalDifferenceForTeam(controller.TeamId);
+            var timeRemaining = match.RemainingMatchFraction;
+            trailingLate = goalDifference < 0 && timeRemaining <= 0.35f;
+            protectingLateLead = goalDifference > 0 && timeRemaining <= 0.2f;
         }
 
         private void UpdateOutfield(BallController ball)
@@ -362,10 +384,14 @@ namespace FC2026.Gameplay
             var closeRange = distanceToGoal < 18f;
             var longRangeOpportunity = distanceToGoal < 27f && opponentDistance > 5.5f;
             var shotChance = Mathf.Clamp01(
-                Mathf.Lerp(0.28f, 0.72f, controller.ShootingStat) + difficultyDecisionBonus);
+                Mathf.Lerp(0.28f, 0.72f, controller.ShootingStat) + difficultyDecisionBonus +
+                (trailingLate ? 0.12f : 0f));
             var passPreference = Mathf.Clamp01(
-                Mathf.Lerp(0.62f, 0.82f, controller.PassingStat) + difficultyDecisionBonus);
+                Mathf.Lerp(0.62f, 0.82f, controller.PassingStat) + difficultyDecisionBonus -
+                (trailingLate ? 0.12f : 0f) + (protectingLateLead ? 0.06f : 0f));
             var throughBallChance = tacticPreset == MatchTacticPreset.CounterAttack ? 0.42f : 0.24f;
+            throughBallChance = Mathf.Clamp01(throughBallChance +
+                (trailingLate ? 0.12f : 0f) - (protectingLateLead ? 0.12f : 0f));
 
             var underImmediatePressure = opponentDistance < 3.1f;
             var deepDefensiveThird = ballFlat.z * attackDirection < -24f;
@@ -476,6 +502,11 @@ namespace FC2026.Gameplay
                 PlayerRole.Defender => 2.5f,
                 _ => 0f
             };
+
+            if (trailingLate)
+                push *= 1.28f;
+            else if (protectingLateLead)
+                push *= 0.68f;
 
             var ballProgress = Mathf.InverseLerp(-48f, 38f, ballFlat.z * attackDirection);
             var runDepth = Mathf.Lerp(0.65f, 1.05f, ballProgress);
@@ -648,7 +679,9 @@ namespace FC2026.Gameplay
 
         private void UpdateDefensiveShape(Vector3 ballFlat)
         {
-            var target = anchor + (ballFlat - anchor) * 0.16f + new Vector3(0f, 0f, -attackDirection * 6.5f);
+            var retreat = protectingLateLead ? 3.5f : 0f;
+            var target = anchor + (ballFlat - anchor) * 0.16f +
+                         new Vector3(0f, 0f, -attackDirection * (6.5f + retreat));
 
             if (role == PlayerRole.Defender)
             {
@@ -711,7 +744,8 @@ namespace FC2026.Gameplay
             }
 
             var target = ballFlat + Flat(owner.Body != null ? owner.Body.linearVelocity : Vector3.zero) * 0.12f;
-            MoveTowards(target, moveSpeed * pressSpeedMultiplier, 22f);
+            var urgency = trailingLate ? 1.08f : 1f;
+            MoveTowards(target, moveSpeed * pressSpeedMultiplier * urgency, 22f);
 
             // CPU opponents still commit to tackles when they reach the carrier.
             if (distToBall <= 1.9f && tackleTimer <= 0f)
