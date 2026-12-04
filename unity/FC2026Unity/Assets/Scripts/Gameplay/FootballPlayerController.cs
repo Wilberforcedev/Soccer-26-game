@@ -87,6 +87,7 @@ namespace FC2026.Gameplay
         private float agilityStat = 0.6f;
         private float dribblingStat = 0.6f;
         private float paceMultiplier = 1f;
+        private PlayerPlayStyle playStyles;
         private bool prefersLeftFoot;
         private int skinTone = -1;
         private int hairColor = -1;
@@ -105,6 +106,8 @@ namespace FC2026.Gameplay
         public float BalanceStat => balanceStat;
         public float AgilityStat => agilityStat;
         public float DribblingStat => dribblingStat;
+        public PlayerPlayStyle PlayStyles => playStyles;
+        public string PlayStyleNames => playStyles.ToDisplayNames();
         public float ShotCharge01 => Mathf.Clamp01(shotChargeTime / ShotChargeDuration);
         public float PassHold01 => Mathf.Clamp01(passHoldTime / LoftPassHoldDuration);
         public float DinkHold01 => Mathf.Clamp01(dinkHoldTime / 0.65f);
@@ -168,6 +171,8 @@ namespace FC2026.Gameplay
             agilityStat = Mathf.Clamp01(profile.Agility);
             dribblingStat = Mathf.Clamp01(profile.Dribbling);
             paceMultiplier = Mathf.Clamp(profile.Pace, 0.88f, 1.14f);
+            playStyles = PlayerPlayStyles.FromRatings(profile.HeightScale, shootingStat, passingStat,
+                defendingStat, physicalStat, agilityStat, dribblingStat, profile.Pace);
             prefersLeftFoot = profile.LeftFooted;
             skinTone = profile.SkinTone;
             hairColor = profile.HairColor;
@@ -432,7 +437,7 @@ namespace FC2026.Gameplay
                 ? moveSpeed * jockeySpeedFactor * paceMultiplier * fatigueFactor
                 : passFollowRunning
                     ? moveSpeed * 0.92f * paceMultiplier * fatigueFactor
-                    : (sprinting ? sprintSpeed : moveSpeed) * paceMultiplier *
+                    : (sprinting ? sprintSpeed * (playStyles.Has(PlayerPlayStyle.Rapid) ? 1.045f : 1f) : moveSpeed) * paceMultiplier *
                       fatigueFactor * carryFactor * shieldingFactor) *
                                (offBalanceTimer > 0f ? offBalanceSpeedFactor : 1f);
 
@@ -624,6 +629,8 @@ namespace FC2026.Gameplay
             var horizontalSpeed = new Vector2(ball.Velocity.x, ball.Velocity.z).magnitude;
             var controlRadiusAtSpeed = controlRadius * Mathf.Lerp(
                 1f, 0.55f, Mathf.InverseLerp(8f, 24f, horizontalSpeed));
+            if (playStyles.Has(PlayerPlayStyle.Intercept))
+                controlRadiusAtSpeed *= 1.07f;
             return delta.sqrMagnitude <= controlRadiusAtSpeed * controlRadiusAtSpeed;
         }
 
@@ -964,7 +971,8 @@ namespace FC2026.Gameplay
                            * Mathf.Lerp(0.82f, 1f, stamina)
                            * footAccuracy
                            * pressureAccuracy
-                           * Mathf.Lerp(1f, 0.9f, Mathf.Clamp01(powerCharge01));
+                           * Mathf.Lerp(1f, 0.9f, Mathf.Clamp01(powerCharge01))
+                           * (finesse && playStyles.Has(PlayerPlayStyle.FinesseShot) ? 1.06f : 1f);
             var error = (1f - accuracy) * (0.10f + distance * 0.0035f);
             flat = (flat + transform.right * Random.Range(-error, error)).normalized;
 
@@ -979,7 +987,8 @@ namespace FC2026.Gameplay
             var lift = lowDriven ? 0.02f : chip ? 0.5f : finesse ? 0.11f :
                 Mathf.Clamp(0.085f + distance * 0.0014f, 0.085f, 0.155f);
             var curve = finesse && !lowDriven
-                ? Mathf.Sign(targetX - ball.Position.x) * (3.5f + shootingStat * 5.5f)
+                ? Mathf.Sign(targetX - ball.Position.x) * (3.5f + shootingStat * 5.5f) *
+                  (playStyles.Has(PlayerPlayStyle.FinesseShot) ? 1.14f : 1f)
                 : 0f;
 
             motion?.TriggerShot(useLeftFoot);
@@ -1031,7 +1040,8 @@ namespace FC2026.Gameplay
             var pressureAccuracy = Mathf.Lerp(0.72f, 1f, Mathf.InverseLerp(1.2f, 5f, pressureDistance));
             var accuracy = Mathf.Lerp(0.3f, 0.78f, shootingStat) * contactQuality *
                            pressureAccuracy * Mathf.Lerp(0.82f, 1f, stamina) *
-                           Mathf.Lerp(1f, 0.92f, Mathf.Clamp01(powerCharge01));
+                           Mathf.Lerp(1f, 0.92f, Mathf.Clamp01(powerCharge01)) *
+                            (playStyles.Has(PlayerPlayStyle.Aerial) ? 1.06f : 1f);
             var error = (1f - accuracy) * (0.16f + distance * 0.0045f);
             var lateral = Vector3.Cross(Vector3.up, flat).normalized;
             flat = (flat + lateral * Random.Range(-error, error)).normalized;
@@ -1182,6 +1192,8 @@ namespace FC2026.Gameplay
             var flatDistance = Vector2.Distance(new Vector2(ball.Position.x, ball.Position.z),
                 new Vector2(target.transform.position.x, target.transform.position.z));
             var speed = Mathf.Clamp(7f + flatDistance * 0.95f, 8.5f, 22f) * Mathf.Lerp(0.9f, 1.05f, passingStat);
+            if (playStyles.Has(PlayerPlayStyle.PingedPass) && flatDistance >= 12f)
+                speed *= 1.04f;
             if (throughBall)
                 speed *= 1.12f;
             else if (lofted)
@@ -1205,6 +1217,8 @@ namespace FC2026.Gameplay
             // Nearby defenders add a small directional error while passing skill still shapes the base accuracy.
             var pressureError = Mathf.Lerp(0.025f, 0f, Mathf.InverseLerp(1.25f, 5f, pressureDistance));
             var skillError = (1f - passingStat) * (throughBall ? 0.045f : lofted ? 0.04f : 0.03f);
+            if (playStyles.Has(PlayerPlayStyle.PingedPass))
+                skillError *= 0.82f;
             // Fatigue affects touch and execution, with passing skill softening the accuracy loss.
             var fatigueError = (1f - stamina) * Mathf.Lerp(0.025f, 0.012f, passingStat);
             var passError = (skillError + pressureError + fatigueError) * footErrorFactor;
