@@ -515,6 +515,10 @@ namespace FC2026.Gameplay
                 target.x = runTarget.x + curveOffset;
                 target.z = runTarget.z;
             }
+            else if (TryGetAutomaticWideRunTarget(ballFlat, out var wideRunTarget))
+            {
+                target = wideRunTarget;
+            }
 
             target.x = Mathf.Clamp(target.x, -27f, 27f);
             target.z = Mathf.Clamp(target.z, -48f, 48f);
@@ -541,6 +545,78 @@ namespace FC2026.Gameplay
             }
 
             MoveTowards(finalTarget, speed, 18f);
+        }
+
+        private bool TryGetAutomaticWideRunTarget(Vector3 ballFlat, out Vector3 target)
+        {
+            target = Vector3.zero;
+            var ball = BallController.Instance;
+            var wideSide = Mathf.Sign(ballFlat.x);
+            var ballProgress = ballFlat.z * attackDirection;
+            if (ball == null || ball.Owner == null ||
+                ball.Owner.TeamDirection != attackDirection ||
+                Mathf.Abs(ballFlat.x) < 12f || ballProgress < -3f)
+                return false;
+
+            SimpleFootballAI runner = null;
+            var bestScore = float.MaxValue;
+            foreach (var candidate in FootballPlayerController.All)
+            {
+                if (candidate == null || candidate.IsUserControlled ||
+                    candidate.TeamDirection != attackDirection ||
+                    candidate.IsGoalkeeper ||
+                    (candidate.Role != PlayerRole.Defender && candidate.Role != PlayerRole.Midfielder) ||
+                    Mathf.Sign(candidate.HomePosition.x) != wideSide ||
+                    Mathf.Abs(candidate.HomePosition.x) < 7f)
+                    continue;
+
+                var position = Flat(candidate.transform.position);
+                var distance = Vector3.Distance(position, ballFlat);
+                var forwardGap = (position.z - ballFlat.z) * attackDirection;
+                if (distance > 23f || forwardGap < -16f || forwardGap > 14f)
+                    continue;
+
+                // Prefer the nearest wide support player, with a slight preference
+                // for defenders to overlap and midfielders to underlap.
+                var score = distance + Mathf.Abs(forwardGap - 2f) * 0.08f;
+                if (candidate.Role == PlayerRole.Defender)
+                    score -= 0.35f;
+
+                var candidateAi = candidate.GetComponent<SimpleFootballAI>();
+                if (candidateAi != null && score < bestScore)
+                {
+                    bestScore = score;
+                    runner = candidateAi;
+                }
+            }
+
+            if (runner != this)
+                return false;
+
+            var overlap = role == PlayerRole.Defender;
+            var forwardDistance = overlap ? 9f : 7f;
+            var targetProgress = Mathf.Min(ballProgress + forwardDistance, 47f);
+            var onsideLimit = FindOnsideAttackLimit(ballFlat);
+            if (!float.IsPositiveInfinity(onsideLimit))
+                targetProgress = Mathf.Min(targetProgress, onsideLimit - 0.75f);
+            if (targetProgress - transform.position.z * attackDirection < 2f)
+                return false;
+
+            var targetX = ballFlat.x + wideSide * (overlap ? 6.5f : -5.5f);
+            targetX = Mathf.Clamp(targetX, -25.5f, 25.5f);
+            foreach (var opponent in FootballPlayerController.All)
+            {
+                if (opponent == null || opponent.TeamDirection == attackDirection)
+                    continue;
+
+                var opponentPosition = Flat(opponent.transform.position);
+                if (Vector2.Distance(new Vector2(targetX, targetProgress * attackDirection),
+                        new Vector2(opponentPosition.x, opponentPosition.z)) < 3.25f)
+                    return false;
+            }
+
+            target = new Vector3(targetX, 0f, targetProgress * attackDirection);
+            return true;
         }
 
         private float FindOnsideAttackLimit(Vector3 ballFlat)

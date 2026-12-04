@@ -34,6 +34,7 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 - [ ] Tune role spacing and defensive goal-side positioning.
 - [ ] Tune run selection, offside constraints, pass selection and shot decisions.
 - [ ] Check teammate runs do not collide with the carrier's route or repeatedly trigger identical runs.
+- Manual scenario for flank runs: carry beyond halfway in a wide channel, confirm one same-side defender overlaps outside or midfielder underlaps inside, repeat on the opposite flank, and confirm the run stays onside.
 - [ ] Add a lightweight match telemetry/debug overlay (decision, target, tactic, possession owner) behind a developer toggle.
 - [ ] Review CPU difficulty and tactics as a matrix, not one-at-a-time subjective changes.
 
