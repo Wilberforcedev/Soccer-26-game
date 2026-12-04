@@ -870,7 +870,7 @@ namespace FC2026.Gameplay
                 }
             }
 
-            var nearestOpponentToBall = NearestOpponent(ballFlat, out var opponentDistanceToBall);
+            NearestOpponent(ballFlat, out var opponentDistanceToBall);
             var isSafeLooseBall = ball.Owner == null &&
                                   ball.Position.y <= 1.4f &&
                                   velocity.y <= 1.5f &&
