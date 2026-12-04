@@ -18,6 +18,7 @@ The current 3D build includes:
 
 - regulation-scale pitch, stadium, floodlights, and 22 physical players
 - Rigidbody football physics, passing, shooting, tackling, goalkeeper behavior, and positional AI
+- Goalkeepers catch some fast low shots based on defending skill and parry others into live rebound areas
 - Crosses into space, timed player headers, and curved runs that respect the offside line
 - Automatic wide support sends one nearby defender on an outside overlap or midfielder on an inside underlap, with the run kept onside
 - Manually aimed and charged ground and through dink passes
