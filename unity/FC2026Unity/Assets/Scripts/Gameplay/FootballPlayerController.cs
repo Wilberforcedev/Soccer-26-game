@@ -106,6 +106,7 @@ namespace FC2026.Gameplay
         public float BalanceStat => balanceStat;
         public float AgilityStat => agilityStat;
         public float DribblingStat => dribblingStat;
+        public float PaceMultiplier => paceMultiplier;
         public PlayerPlayStyle PlayStyles => playStyles;
         public string PlayStyleNames => playStyles.ToDisplayNames();
         public float ShotCharge01 => Mathf.Clamp01(shotChargeTime / ShotChargeDuration);
@@ -1288,7 +1289,8 @@ namespace FC2026.Gameplay
 
             FootballPlayerController best = null;
             var bestScore = float.MinValue;
-            var maxRange = throughBall ? 32f : lofted ? 32f : 26f;
+            var maxRange = throughBall || lofted ? 32f :
+                playStyles.Has(PlayerPlayStyle.PingedPass) ? 30f : 26f;
 
             foreach (var candidate in Registry)
             {
@@ -1319,6 +1321,8 @@ namespace FC2026.Gameplay
                     : Mathf.Lerp(9f, 5f, passingStat);
                 var score = forwardAmount * 9f + Mathf.Clamp(openness, 0f, 12f) * 0.85f
                             - Mathf.Abs(offset.x) * 0.07f - distance * 0.08f - laneRisk * laneRiskPenalty;
+                if (playStyles.Has(PlayerPlayStyle.PingedPass) && distance >= 12f)
+                    score += Mathf.Min(distance - 12f, 10f) * 0.06f;
 
                 if (throughBall)
                     score += offset.z * TeamDirection * 0.12f;
