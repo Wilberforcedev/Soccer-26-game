@@ -615,17 +615,30 @@ namespace FC2026.Gameplay
 
         private void PressBall(FootballPlayerController owner, Vector3 ballFlat, float distToBall)
         {
-            var target = ballFlat + Flat(owner.Body != null ? owner.Body.linearVelocity : Vector3.zero) * 0.12f;
-            MoveTowards(target, moveSpeed * pressSpeedMultiplier, 22f);
-
             var activeUser = FootballPlayerController.ActiveUserPlayer;
             var isUserTeamSupport = activeUser != null &&
                                     controller.TeamId == activeUser.TeamId &&
                                     !controller.IsUserControlled;
 
-            // Teammates pressure and hold their position, but the user chooses
-            // when to switch in and commit to a tackle. CPU opponents still tackle.
-            if (!isUserTeamSupport && distToBall <= 1.9f && tackleTimer <= 0f)
+            if (isUserTeamSupport)
+            {
+                // Support defenders contain from a short distance, leaving the user to switch in
+                // and choose the moment to jockey or tackle.
+                var goalSide = new Vector3(0f, 0f, -attackDirection);
+                var defenderSide = Flat(transform.position - ballFlat);
+                if (defenderSide.sqrMagnitude > 0.01f)
+                    goalSide = Vector3.Slerp(goalSide, defenderSide.normalized, 0.45f).normalized;
+
+                var markTarget = ballFlat + goalSide * 2.65f;
+                MoveTowards(AvoidCrowding(markTarget), moveSpeed * 0.92f, 18f);
+                return;
+            }
+
+            var target = ballFlat + Flat(owner.Body != null ? owner.Body.linearVelocity : Vector3.zero) * 0.12f;
+            MoveTowards(target, moveSpeed * pressSpeedMultiplier, 22f);
+
+            // CPU opponents still commit to tackles when they reach the carrier.
+            if (distToBall <= 1.9f && tackleTimer <= 0f)
             {
                 // Throttle AI tackle attempts so the defender does not trigger one every physics tick.
                 tackleTimer = 0.65f;
