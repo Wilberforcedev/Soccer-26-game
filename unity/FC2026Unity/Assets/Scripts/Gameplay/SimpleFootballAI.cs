@@ -785,8 +785,13 @@ namespace FC2026.Gameplay
                 MoveTowards(baseTarget, moveSpeed * 0.7f, 18f);
                 if (actionTimer <= 0f)
                 {
-                    // Prefer a short pass to a teammate, then clear long if nobody is available.
-                    if (controller.AttemptPass(false))
+                    // Play through pressure with height; otherwise keep distribution on the ground.
+                    NearestOpponent(transform.position, out var pressureDistance);
+                    var underPressure = pressureDistance < 5f;
+                    var completedPass = underPressure
+                        ? controller.AttemptPass(false, lofted: true) || controller.AttemptPass(false)
+                        : controller.AttemptPass(false) || controller.AttemptPass(false, lofted: true);
+                    if (completedPass)
                     {
                         actionTimer = 1.2f;
                         return;
