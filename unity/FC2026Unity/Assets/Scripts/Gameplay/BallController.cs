@@ -112,7 +112,8 @@ namespace FC2026.Gameplay
             toTarget.y = 0f;
             var ownerVelocity = owner.Body != null ? owner.Body.linearVelocity : Vector3.zero;
             var touchControl = Mathf.Clamp01(
-                owner.DribblingStat * 0.5f + owner.AgilityStat * 0.3f + owner.BalanceStat * 0.2f);
+                owner.DribblingStat * 0.5f + owner.AgilityStat * 0.3f + owner.BalanceStat * 0.2f +
+                (owner.PlayStyles.Has(PlayerPlayStyle.Technical) ? 0.06f : 0f));
             var springResponse = Mathf.Lerp(6.5f, 9.5f, touchControl);
             var desired = new Vector3(ownerVelocity.x, 0f, ownerVelocity.z) + toTarget * springResponse;
             var maxDribbleSpeed = Mathf.Max(
