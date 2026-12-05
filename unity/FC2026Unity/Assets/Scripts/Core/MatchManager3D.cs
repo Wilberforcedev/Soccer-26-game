@@ -563,7 +563,9 @@ namespace FC2026.Core
                 return MatchTacticPreset.Balanced;
 
             var identityHash = 0;
-            var identity = string.IsNullOrEmpty(awayClub.Id) ? awayClub.Name : awayClub.Id;
+            var identity = !string.IsNullOrEmpty(awayClub.Id)
+                ? awayClub.Id
+                : awayClub.Name ?? string.Empty;
             for (var i = 0; i < identity.Length; i++)
                 identityHash = (identityHash * 31 + identity[i]) % 3;
 
