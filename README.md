@@ -23,7 +23,7 @@ The current 3D build includes:
 - Crosses into space, timed player headers, and curved runs that respect the offside line
 - Automatic wide support sends one nearby defender on an outside overlap or midfielder on an inside underlap, with the run kept onside
 - Manually aimed and charged ground and through dink passes
-- Rear challenges can draw a foul, with free kicks and penalty restarts
+- Failed rear tackles can draw free kicks or penalties, with more foul risk from aggressive CPU pressing
 - Pressure-aware clearances from CPU defenders near their own goal
 - AI goalkeepers favour ground distribution when free and lofted passes when pressed before resorting to a clearance
 - Goalkeepers can sweep out for safe loose balls inside their penalty area while keeping shot reactions ahead of collection
