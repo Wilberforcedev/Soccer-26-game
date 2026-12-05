@@ -708,7 +708,10 @@ namespace FC2026.Core
 
             var taker = useGoalkeeper
                 ? FindGoalkeeper(awardedDirection)
-                : FootballPlayerController.FindNearestTo(spot, awardedDirection, true);
+                : label == "THROW-IN" && userPlayer != null &&
+                  userPlayer.TeamDirection == awardedDirection
+                    ? userPlayer
+                    : FootballPlayerController.FindNearestTo(spot, awardedDirection, true);
             if (label == "THROW-IN")
                 throwInTaker = taker;
 
