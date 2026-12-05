@@ -949,6 +949,8 @@ namespace FC2026.Gameplay
                 return false;
             if ((!header && !CanPlayBall(ball)) || kickLock > 0f)
                 return false;
+            if (MatchManager3D.Instance != null && MatchManager3D.Instance.IsThrowInTaker(this))
+                return false;
 
             var goalZ = TeamDirection * 52.4f;
             var distance = Mathf.Abs(goalZ - ball.Position.z);
@@ -1184,6 +1186,15 @@ namespace FC2026.Gameplay
             if (!CanPlayBall(ball) || kickLock > 0f)
                 return false;
 
+            var match = MatchManager3D.Instance;
+            var isThrowIn = match != null && match.IsThrowInTaker(this);
+            if (isThrowIn)
+            {
+                throughBall = false;
+                lofted = true;
+                dinked = false;
+            }
+
             if (dinked)
                 return AttemptManualDinkedPass(ball, dinkPower01, throughBall);
 
@@ -1227,11 +1238,22 @@ namespace FC2026.Gameplay
             var passError = (skillError + pressureError + fatigueError) * footErrorFactor;
             flat = (flat + transform.right * Random.Range(-passError, passError)).normalized;
 
-            motion?.TriggerPass(useLeftFoot);
-            var lift = throughBall ? 0.17f : lofted ? 0.25f : 0.025f;
-            var curve = throughBall ? 1.5f : lofted ? 0.45f : 0f;
-            ball.Kick(flat, speed, lift, transform, curve);
-            if (IsUserControlled && passFollowArmed)
+            var lift = isThrowIn
+                ? Mathf.Lerp(0.28f, 0.4f, Mathf.InverseLerp(8f, 24f, flatDistance))
+                : throughBall ? 0.17f : lofted ? 0.25f : 0.025f;
+            if (isThrowIn)
+            {
+                motion?.TriggerThrowIn();
+                ball.ThrowIn(flat, speed, lift, transform);
+                match.CompleteThrowIn(this);
+            }
+            else
+            {
+                motion?.TriggerPass(useLeftFoot);
+                var curve = throughBall ? 1.5f : lofted ? 0.45f : 0f;
+                ball.Kick(flat, speed, lift, transform, curve);
+            }
+            if (!isThrowIn && IsUserControlled && passFollowArmed)
             {
                 passFollowArmed = false;
                 BeginPassFollowRun(target.transform.position);
