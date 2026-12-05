@@ -28,7 +28,7 @@ The current 3D build includes:
 - AI goalkeepers favour ground distribution when free and lofted passes when pressed before resorting to a clearance
 - Goalkeepers can sweep out for safe loose balls inside their penalty area while keeping shot reactions ahead of collection
 - Teammate defenders hold a goal-side contain distance so the user can switch in and tackle manually
-- CPU opponents change urgency with the score late in the match: trailing sides press and attack more, while leading sides defend deeper and commit fewer runners
+- CPU opponents have deterministic, club-specific tactical identities and shift between balanced, high-press, and counter-attacking approaches as the score changes
 - Balance, agility, and dribbling affect stumble recovery and ball control when a carrier rides a shoulder challenge
 - Rating-earned PlayStyles appear as badges on career player profiles and add small gameplay strengths: Rapid sprinting, Technical close control, Finesse Shot accuracy and curl, Intercept loose-ball reach, Aerial heading, and Pinged Pass range/accuracy. CPU players also use Finesse Shot and Pinged Pass strengths when choosing actions
 - keyboard and Android touch controls
