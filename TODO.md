@@ -22,6 +22,7 @@
 - [x] Give CPU opponents deterministic club-specific tactical identities and adapt their approach to the scoreline and time remaining.
 - [x] Allow tactical presets to be changed from the pause menu and keyboard during live play.
 - [x] Add pause-menu and keyboard CPU difficulty presets that tune opponent speed and on-ball decisions.
+- [x] Add independent pause-menu and keyboard difficulty presets for user-team AI teammates and CPU opponents.
 - [x] Add a held call-for-pressure control that sends one AI teammate to close down the opposing ball carrier.
 - [x] Keep AI support defenders at a goal-side contain distance and leave tackles to the user.
 - [x] Add on-ball shielding with slower movement and stronger resistance to tackles while held.
