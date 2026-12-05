@@ -1121,7 +1121,8 @@ namespace FC2026.Gameplay
         public bool AttemptCross(float power01 = 0.68f)
         {
             var ball = BallController.Instance;
-            if (!CanPlayBall(ball) || kickLock > 0f)
+            if (!CanPlayBall(ball) || kickLock > 0f ||
+                (MatchManager3D.Instance != null && MatchManager3D.Instance.IsThrowInTaker(this)))
                 return false;
 
             // Crosses are a wide attacking option, aimed into the box rather than at a teammate.
@@ -1164,7 +1165,8 @@ namespace FC2026.Gameplay
         public bool AttemptClearance()
         {
             var ball = BallController.Instance;
-            if (!CanPlayBall(ball) || kickLock > 0f)
+            if (!CanPlayBall(ball) || kickLock > 0f ||
+                (MatchManager3D.Instance != null && MatchManager3D.Instance.IsThrowInTaker(this)))
                 return false;
 
             // Send danger away from the middle and upfield when a defender is pressed near goal.
