@@ -1890,8 +1890,8 @@ namespace FC2026.Core
                 var buttonWidth = panel.width * 0.72f;
                 const float buttonGap = 5f;
                 var buttonHeight = compactPauseLayout
-                    ? Mathf.Clamp((panel.height - 200f) / 4f, 22f, 42f)
-                    : Mathf.Clamp((panel.height - 220f) / 6f, 30f, 42f);
+                    ? Mathf.Clamp((panel.height - 212f) / 4f, 22f, 42f)
+                    : Mathf.Clamp((panel.height - 230f) / 6f, 30f, 42f);
                 var buttonY = panel.y + (compactPauseLayout ? 190f : 198f);
 
                 if (confirm)
