@@ -39,6 +39,7 @@
 - [x] Add timing- and skill-dependent aerial headers from crosses, with CPU attempts near goal.
 - [x] Add a user-controlled corner setup phase with attackers and defenders moving into the box before delivery.
 - [x] Add corner avoidance and shielding controls during the setup phase.
+- [x] Add controlled overhead throw-ins from hand height, with an animated delivery and a nearby teammate target.
 - [x] Enforce basic offside positions on passes and restart play with an indirect free kick when an offside player touches the ball.
 - [x] Add contextual movement animation for turns and ball-carrying, with sprinting, passing, and shooting actions.
 
