@@ -189,18 +189,13 @@ namespace FC2026.Gameplay
         public void ThrowIn(Vector3 direction, float power, float lift, Transform thrower)
         {
             var player = thrower != null ? thrower.GetComponent<FootballPlayerController>() : null;
-            ReleasePossession(false);
             var side = player != null ? Mathf.Sign(player.transform.position.x) : 0f;
             var origin = player != null
                 ? player.transform.position + Vector3.up * 1.72f + Vector3.right * (side * 0.42f)
                 : transform.position + Vector3.up * 1.5f;
             transform.position = origin;
             if (body != null)
-            {
                 body.position = origin;
-                body.linearVelocity = Vector3.zero;
-                body.angularVelocity = Vector3.zero;
-            }
 
             Kick(direction, power, lift, thrower);
         }
