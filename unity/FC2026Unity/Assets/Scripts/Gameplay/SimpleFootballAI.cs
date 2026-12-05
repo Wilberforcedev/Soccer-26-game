@@ -49,6 +49,7 @@ namespace FC2026.Gameplay
 
 
         public int TeamDirection => attackDirection;
+        public MatchTacticPreset TacticPreset => tacticPreset;
 
         public static bool TriggerCurvedRun(FootballPlayerController carrier)
         {
