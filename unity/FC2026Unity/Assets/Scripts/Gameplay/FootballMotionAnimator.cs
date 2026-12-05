@@ -11,6 +11,7 @@ namespace FC2026.Gameplay
         private const float DiveDuration = 0.82f;
         private const float HeaderDuration = 0.56f;
         private const float OffBalanceDuration = 0.48f;
+        private const float ThrowInDuration = 0.9f;
 
         private Rigidbody body;
         private ProceduralHumanoidRig rig;
@@ -23,6 +24,7 @@ namespace FC2026.Gameplay
         private float diveTimer;
         private float headerTimer;
         private float offBalanceTimer;
+        private float throwInTimer;
         private float offBalanceSide = 1f;
         private float kickIntensity = 1f;
         private float diveSide = 1f;
@@ -70,6 +72,7 @@ namespace FC2026.Gameplay
             diveTimer = Mathf.Max(0f, diveTimer - Time.deltaTime);
             headerTimer = Mathf.Max(0f, headerTimer - Time.deltaTime);
             offBalanceTimer = Mathf.Max(0f, offBalanceTimer - Time.deltaTime);
+            throwInTimer = Mathf.Max(0f, throwInTimer - Time.deltaTime);
 
             var horizontalVelocity = new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z);
             var speed = horizontalVelocity.magnitude;
@@ -84,6 +87,8 @@ namespace FC2026.Gameplay
                 ApplyCelebration();
             else if (diveTimer > 0f)
                 ApplyGoalkeeperDive();
+            else if (throwInTimer > 0f)
+                ApplyThrowIn();
             else if (tackleTimer > 0f)
                 ApplyTackle();
             else if (headerTimer > 0f)
@@ -200,6 +205,18 @@ namespace FC2026.Gameplay
             rig.RightUpperArm.localRotation = Quaternion.Euler(18f, 0f, -24f);
         }
 
+        private void ApplyThrowIn()
+        {
+            var progress = 1f - throwInTimer / ThrowInDuration;
+            var release = Mathf.Sin(Mathf.Clamp01(progress) * Mathf.PI);
+            rig.Chest.localRotation = Quaternion.Euler(-8f * release, 0f, 0f);
+            rig.LeftUpperArm.localRotation = Quaternion.Euler(-132f, 0f, 14f);
+            rig.RightUpperArm.localRotation = Quaternion.Euler(-132f, 0f, -14f);
+            rig.LeftLowerArm.localRotation = Quaternion.Euler(-28f + 20f * release, 0f, 0f);
+            rig.RightLowerArm.localRotation = Quaternion.Euler(-28f + 20f * release, 0f, 0f);
+            rig.VisualRoot.localPosition = new Vector3(0f, 0.025f * release, 0f);
+        }
+
         private void ApplyTackle()
         {
             var t = 1f - tackleTimer / TackleDuration;
@@ -278,6 +295,13 @@ namespace FC2026.Gameplay
         public void TriggerShot(bool leftFoot = false)
         {
             TriggerKick(1f, leftFoot);
+        }
+
+        public void TriggerThrowIn()
+        {
+            kickTimer = 0f;
+            headerTimer = 0f;
+            throwInTimer = ThrowInDuration;
         }
 
         public void TriggerHeader()
