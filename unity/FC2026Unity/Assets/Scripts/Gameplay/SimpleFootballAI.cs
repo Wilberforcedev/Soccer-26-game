@@ -376,6 +376,13 @@ namespace FC2026.Gameplay
             if (actionTimer > 0f)
                 return;
 
+            if (MatchManager3D.Instance != null && MatchManager3D.Instance.IsThrowInTaker(controller))
+            {
+                actionTimer = Random.Range(0.3f, 0.45f);
+                controller.AttemptPass(false);
+                return;
+            }
+
             var pressured = opponentDistance < 3.2f;
             var shotTargetX = controller.SelectShotTargetX();
             var shotTarget = new Vector3(shotTargetX, 0f, goalZ);
