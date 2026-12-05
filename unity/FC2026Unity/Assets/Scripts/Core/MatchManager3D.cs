@@ -98,6 +98,7 @@ namespace FC2026.Core
         private MatchTacticPreset opponentTactic = MatchTacticPreset.Balanced;
         private float nextOpponentTacticCheck;
         private MatchDifficultyPreset selectedDifficulty = MatchDifficultyPreset.Standard;
+        private MatchDifficultyPreset selectedTeammateDifficulty = MatchDifficultyPreset.Standard;
         private bool cupShootoutPending;
         private CareerShootout cupShootout;
         private string matchLabel = "LEAGUE";
@@ -229,6 +230,12 @@ namespace FC2026.Core
                 ApplyCpuDifficulty(MatchDifficultyPreset.Standard);
             else if (Input.GetKeyDown(KeyCode.Alpha6))
                 ApplyCpuDifficulty(MatchDifficultyPreset.Hard);
+            else if (Input.GetKeyDown(KeyCode.Alpha7))
+                ApplyTeammateCpuDifficulty(MatchDifficultyPreset.Easy);
+            else if (Input.GetKeyDown(KeyCode.Alpha8))
+                ApplyTeammateCpuDifficulty(MatchDifficultyPreset.Standard);
+            else if (Input.GetKeyDown(KeyCode.Alpha9))
+                ApplyTeammateCpuDifficulty(MatchDifficultyPreset.Hard);
 
             if (userPlayer == null || !userPlayer.IsUserControlled)
                 FindUserPlayer();
@@ -579,6 +586,20 @@ namespace FC2026.Core
             foreach (var player in FootballPlayerController.All)
             {
                 if (player == null || player.TeamId == 1)
+                    continue;
+
+                var ai = player.GetComponent<SimpleFootballAI>();
+                if (ai != null)
+                    ai.SetDifficultyPreset(preset);
+            }
+        }
+
+        private void ApplyTeammateCpuDifficulty(MatchDifficultyPreset preset)
+        {
+            selectedTeammateDifficulty = preset;
+            foreach (var player in FootballPlayerController.All)
+            {
+                if (player == null || player.TeamId != 1 || player.IsUserControlled)
                     continue;
 
                 var ai = player.GetComponent<SimpleFootballAI>();
@@ -1617,7 +1638,7 @@ namespace FC2026.Core
             var ai = player.AddComponent<SimpleFootballAI>();
             ai.Configure(start, attackDirection, role, role == PlayerRole.Goalkeeper ? 0.9f : profile.Pace);
             ai.SetDifficultyPreset(controller.TeamId == 1
-                ? MatchDifficultyPreset.Standard
+                ? selectedTeammateDifficulty
                 : selectedDifficulty);
             ai.enabled = !user;
 
@@ -1869,8 +1890,8 @@ namespace FC2026.Core
                 var buttonWidth = panel.width * 0.72f;
                 const float buttonGap = 5f;
                 var buttonHeight = compactPauseLayout
-                    ? Mathf.Clamp((panel.height - 200f) / 3f, 22f, 42f)
-                    : Mathf.Clamp((panel.height - 220f) / 5f, 30f, 42f);
+                    ? Mathf.Clamp((panel.height - 200f) / 4f, 22f, 42f)
+                    : Mathf.Clamp((panel.height - 220f) / 6f, 30f, 42f);
                 var buttonY = panel.y + (compactPauseLayout ? 190f : 198f);
 
                 if (confirm)
@@ -1925,6 +1946,18 @@ namespace FC2026.Core
                         ApplyCpuDifficulty(nextDifficulty);
                     buttonY += buttonHeight + buttonGap;
 
+                    var nextTeammateDifficulty = (MatchDifficultyPreset)(((int)selectedTeammateDifficulty + 1) % 3);
+                    var teammateDifficultyName = selectedTeammateDifficulty switch
+                    {
+                        MatchDifficultyPreset.Easy => "EASY",
+                        MatchDifficultyPreset.Standard => "STANDARD",
+                        _ => "HARD"
+                    };
+                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
+                        $"TEAM AI: {teammateDifficultyName}", buttonStyle))
+                        ApplyTeammateCpuDifficulty(nextTeammateDifficulty);
+                    buttonY += buttonHeight + buttonGap;
+
                     if (GUI.Button(new Rect(buttonX, buttonY, halfButtonWidth, buttonHeight),
                         "RESTART", buttonStyle))
                         confirmRestart = true;
@@ -1961,6 +1994,18 @@ namespace FC2026.Core
                     if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
                         $"CPU LEVEL: {difficultyName}", buttonStyle))
                         ApplyCpuDifficulty(nextDifficulty);
+                    buttonY += buttonHeight + buttonGap;
+
+                    var nextTeammateDifficulty = (MatchDifficultyPreset)(((int)selectedTeammateDifficulty + 1) % 3);
+                    var teammateDifficultyName = selectedTeammateDifficulty switch
+                    {
+                        MatchDifficultyPreset.Easy => "EASY",
+                        MatchDifficultyPreset.Standard => "STANDARD",
+                        _ => "HARD"
+                    };
+                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
+                        $"TEAMMATE CPU: {teammateDifficultyName}", buttonStyle))
+                        ApplyTeammateCpuDifficulty(nextTeammateDifficulty);
                     buttonY += buttonHeight + buttonGap;
 
                     if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
