@@ -920,8 +920,19 @@ namespace FC2026.Gameplay
                 var tacklerFromCarrier = transform.position - carrier.transform.position;
                 tacklerFromCarrier.y = 0f;
                 var challengeFromBehind = Vector3.Dot(carrierForward, tacklerFromCarrier) < -0.15f;
-                var foulChance = Mathf.Lerp(0.14f, 0.05f, defendingStat);
-                if (challengeFromBehind && Random.value < foulChance)
+                var foulChance = Mathf.Lerp(0.2f, 0.08f, defendingStat);
+                if (IsUserControlled)
+                {
+                    foulChance *= 0.75f;
+                }
+                else
+                {
+                    var ai = GetComponent<SimpleFootballAI>();
+                    if (ai != null && ai.TacticPreset == MatchTacticPreset.HighPress)
+                        foulChance *= 1.15f;
+                }
+
+                if (challengeFromBehind && Random.value < Mathf.Clamp01(foulChance))
                     MatchManager3D.Instance?.AwardFoul(carrier.TeamDirection, carrier.transform.position);
                 return false;
             }
