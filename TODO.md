@@ -19,7 +19,7 @@
 - [x] Vary AI goalkeeper distribution by pressure: lofted outlet when crowded, ground pass when unpressured, clearance if no outlet is available.
 - [x] Let goalkeepers sweep for safe loose balls inside the penalty area while preserving shot-save priority.
 - [x] Add halftime team tactics: balanced, high press, and counter attack.
-- [x] Make CPU tactics respond to late-match scorelines with more urgent pressing when trailing and a deeper shape when protecting a lead.
+- [x] Give CPU opponents deterministic club-specific tactical identities and adapt their approach to the scoreline and time remaining.
 - [x] Allow tactical presets to be changed from the pause menu and keyboard during live play.
 - [x] Add pause-menu and keyboard CPU difficulty presets that tune opponent speed and on-ball decisions.
 - [x] Add a held call-for-pressure control that sends one AI teammate to close down the opposing ball carrier.
