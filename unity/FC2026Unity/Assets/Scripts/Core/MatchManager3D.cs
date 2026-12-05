@@ -94,6 +94,9 @@ namespace FC2026.Core
         private CareerNextFixture nextFixture;
         private bool cupTie;
         private MatchTacticPreset selectedTactic = MatchTacticPreset.Balanced;
+        private MatchTacticPreset opponentBaseTactic = MatchTacticPreset.Balanced;
+        private MatchTacticPreset opponentTactic = MatchTacticPreset.Balanced;
+        private float nextOpponentTacticCheck;
         private MatchDifficultyPreset selectedDifficulty = MatchDifficultyPreset.Standard;
         private bool cupShootoutPending;
         private CareerShootout cupShootout;
@@ -235,6 +238,11 @@ namespace FC2026.Core
 
             halfElapsed += Time.deltaTime;
             matchElapsed += Time.deltaTime;
+            if (matchElapsed >= nextOpponentTacticCheck)
+            {
+                UpdateOpponentTactic();
+                nextOpponentTacticCheck = matchElapsed + 4f;
+            }
             TrackPossession();
 
             if (halfElapsed >= HalfDurationSeconds)
@@ -314,6 +322,8 @@ namespace FC2026.Core
             goalBanner = string.Empty;
             goalBannerUntil = 0f;
             commentary = "The referee gets us underway!";
+            nextOpponentTacticCheck = 0f;
+            ApplyOpponentTactic(opponentBaseTactic);
             userPlayer?.ClearQueuedActions();
             StartCoroutine(BeginKickoff(1, 0.45f));
         }
@@ -505,6 +515,60 @@ namespace FC2026.Core
                 if (ai != null)
                     ai.SetTacticPreset(preset);
             }
+        }
+
+        private void ApplyOpponentTactic(MatchTacticPreset preset)
+        {
+            var changed = opponentTactic != preset;
+            opponentTactic = preset;
+            foreach (var player in FootballPlayerController.All)
+            {
+                if (player == null || player.TeamId != -1)
+                    continue;
+
+                var ai = player.GetComponent<SimpleFootballAI>();
+                if (ai != null)
+                    ai.SetTacticPreset(preset);
+            }
+
+            if (!changed || !live)
+                return;
+
+            commentary = preset switch
+            {
+                MatchTacticPreset.HighPress => "The visitors push higher to win the ball.",
+                MatchTacticPreset.CounterAttack => "The visitors look to break quickly.",
+                _ => "The visitors return to a balanced shape."
+            };
+            nextCommentaryAt = matchElapsed + 14f;
+        }
+
+        private void UpdateOpponentTactic()
+        {
+            var goalDifference = awayScore - homeScore;
+            var timeRemaining = RemainingMatchFraction;
+            var tactic = opponentBaseTactic;
+
+            if (goalDifference < 0 && (timeRemaining <= 0.42f || goalDifference <= -2))
+                tactic = MatchTacticPreset.HighPress;
+            else if (goalDifference > 0 && (timeRemaining <= 0.2f || goalDifference >= 2))
+                tactic = MatchTacticPreset.CounterAttack;
+
+            ApplyOpponentTactic(tactic);
+        }
+
+        private MatchTacticPreset ResolveOpponentBaseTactic()
+        {
+            if (awayClub == null)
+                return MatchTacticPreset.Balanced;
+
+            var identityHash = 0;
+            var identity = string.IsNullOrEmpty(awayClub.Id) ? awayClub.Name : awayClub.Id;
+            for (var i = 0; i < identity.Length; i++)
+                identityHash = (identityHash * 31 + identity[i]) % 3;
+
+            var styleIndex = (Mathf.Max(0, awayClub.Strength) + identityHash) % 3;
+            return (MatchTacticPreset)styleIndex;
         }
 
         private void ApplyCpuDifficulty(MatchDifficultyPreset preset)
@@ -1304,6 +1368,10 @@ namespace FC2026.Core
                     role,
                     profile);
             }
+
+            opponentBaseTactic = ResolveOpponentBaseTactic();
+            opponentTactic = MatchTacticPreset.Balanced;
+            ApplyOpponentTactic(opponentBaseTactic);
         }
 
         private static PlayerMatchProfile BuildMatchProfile(WorldPlayer player, int index, string playerName)
