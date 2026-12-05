@@ -18,6 +18,7 @@ namespace FC2026.Core
         private readonly HashSet<FootballPlayerController> offsideCandidates = new();
         private int offsideTeamDirection;
         private int offsideExemptionDirection;
+        private FootballPlayerController throwInTaker;
 
         private const float HalfDurationSeconds = 90f;
 
@@ -109,6 +110,13 @@ namespace FC2026.Core
             penaltyPending && penaltyTaker == controller && ball != null && ball.IsOwnedBy(controller);
 
         public static bool IsCornerPrep => Instance != null && Instance.cornerPrepActive;
+        public bool IsThrowInTaker(FootballPlayerController player) => throwInTaker == player;
+
+        public void CompleteThrowIn(FootballPlayerController taker)
+        {
+            if (throwInTaker == taker)
+                throwInTaker = null;
+        }
         public int CornerPrepDirection => cornerPrepDirection;
         public Vector3 CornerPrepSpot => cornerPrepSpot;
         public FootballPlayerController CornerPrepTaker => cornerTaker;
@@ -691,6 +699,7 @@ namespace FC2026.Core
             cornerShapeHoldUntil = 0f;
             penaltyPending = label == "PENALTY";
             penaltyTaker = null;
+            throwInTaker = null;
 
             if (ball != null)
                 ball.ResetBall(spot);
@@ -700,6 +709,8 @@ namespace FC2026.Core
             var taker = useGoalkeeper
                 ? FindGoalkeeper(awardedDirection)
                 : FootballPlayerController.FindNearestTo(spot, awardedDirection, true);
+            if (label == "THROW-IN")
+                throwInTaker = taker;
 
             if (taker != null && ball != null)
             {
