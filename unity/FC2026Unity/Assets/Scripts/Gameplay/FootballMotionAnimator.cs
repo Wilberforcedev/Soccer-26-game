@@ -128,24 +128,45 @@ namespace FC2026.Gameplay
         {
             if (speed01 < 0.035f)
             {
-                rig.Chest.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 1.6f) * 1.4f, 0f, 0f);
+                // Keep players alive while waiting: subtle weight shifts and a quick
+                // glance toward the ball make the formation feel less like mannequins.
+                var idleSway = Mathf.Sin(Time.time * 1.35f + locomotionPhase) * 1.6f;
+                rig.Hips.localRotation = Quaternion.Euler(0f, idleSway * 0.35f, idleSway);
+                rig.Chest.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 1.6f) * 1.4f, 0f, -idleSway * 0.3f);
+                var ball = BallController.Instance;
+                if (ball != null)
+                {
+                    var localBall = transform.InverseTransformPoint(ball.Position);
+                    var gazeYaw = Mathf.Clamp(Mathf.Atan2(localBall.x, Mathf.Max(0.1f, localBall.z)) * Mathf.Rad2Deg, -28f, 28f);
+                    rig.Head.localRotation = Quaternion.Euler(0f, gazeYaw * 0.35f, 0f);
+                }
                 return;
             }
 
             var cycle = Mathf.Sin(locomotionPhase);
             var opposite = Mathf.Sin(locomotionPhase + Mathf.PI);
-            var stride = Mathf.Lerp(16f, 45f, speed01) * strideScale;
+            var sprint = Mathf.InverseLerp(0.45f, 1f, speed01);
+            var stride = (Mathf.Lerp(16f, 45f, speed01) + sprint * 7f) * strideScale;
             var arm = Mathf.Lerp(12f, 38f, speed01) * (carryingBall ? 0.78f : 1f);
             var knee = Mathf.Max(0f, -cycle) * Mathf.Lerp(9f, 42f, speed01);
             var otherKnee = Mathf.Max(0f, -opposite) * Mathf.Lerp(9f, 42f, speed01);
             var turnAngle = lateralLean * Mathf.Lerp(3f, 13f, speed01);
             var armSpread = carryingBall ? 12f : 5f;
 
-            rig.VisualRoot.localRotation = Quaternion.Euler(0f, 0f, -turnAngle * 0.32f);
+            rig.VisualRoot.localRotation = Quaternion.Euler(-sprint * 2.5f, 0f, -turnAngle * 0.32f);
             rig.LeftUpperLeg.localRotation = Quaternion.Euler(cycle * stride, 0f, 0f);
             rig.RightUpperLeg.localRotation = Quaternion.Euler(opposite * stride, 0f, 0f);
             rig.LeftLowerLeg.localRotation = Quaternion.Euler(knee, 0f, 0f);
             rig.RightLowerLeg.localRotation = Quaternion.Euler(otherKnee, 0f, 0f);
+
+            // Animate the ankles as well as the knees so each stride has a clear
+            // toe-off and landing instead of rigid, flat feet.
+            var leftFootFlex = Mathf.Lerp(-8f, 18f, Mathf.Max(0f, cycle)) -
+                               Mathf.Max(0f, -cycle) * 7f;
+            var rightFootFlex = Mathf.Lerp(-8f, 18f, Mathf.Max(0f, opposite)) -
+                                 Mathf.Max(0f, -opposite) * 7f;
+            rig.LeftFoot.localRotation = Quaternion.Euler(leftFootFlex, 0f, -turnAngle * 0.08f);
+            rig.RightFoot.localRotation = Quaternion.Euler(rightFootFlex, 0f, -turnAngle * 0.08f);
 
             rig.LeftUpperArm.localRotation = Quaternion.Euler(opposite * arm, 0f, armSpread);
             rig.RightUpperArm.localRotation = Quaternion.Euler(cycle * arm, 0f, -armSpread);
@@ -196,9 +217,11 @@ namespace FC2026.Gameplay
             var kickingUpper = kickWithLeftFoot ? rig.LeftUpperLeg : rig.RightUpperLeg;
             var kickingLower = kickWithLeftFoot ? rig.LeftLowerLeg : rig.RightLowerLeg;
             var supportUpper = kickWithLeftFoot ? rig.RightUpperLeg : rig.LeftUpperLeg;
+            var kickingFoot = kickWithLeftFoot ? rig.LeftFoot : rig.RightFoot;
 
             kickingUpper.localRotation = Quaternion.Euler(angle, 0f, 0f);
             kickingLower.localRotation = Quaternion.Euler(Mathf.Lerp(35f, -12f, strike), 0f, 0f);
+            kickingFoot.localRotation = Quaternion.Euler(-Mathf.Lerp(8f, 20f, strike), 0f, 0f);
             supportUpper.localRotation = Quaternion.Euler(-9f, 0f, 0f);
             rig.Chest.localRotation = Quaternion.Euler(-12f * kickIntensity, kickWithLeftFoot ? -16f : 16f, kickWithLeftFoot ? 7f : -7f);
             rig.LeftUpperArm.localRotation = Quaternion.Euler(-22f, 0f, 24f);
