@@ -1,0 +1,35 @@
+name: World determinism tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/WorldDeterminism.Tests/**"
+      - "unity/FC2026Unity/Assets/Scripts/World/WorldRandom.cs"
+      - ".github/workflows/world-determinism-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/WorldDeterminism.Tests/**"
+      - "unity/FC2026Unity/Assets/Scripts/World/WorldRandom.cs"
+      - ".github/workflows/world-determinism-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test deterministic world utilities
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Run tests
+        run: dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release --logger "console;verbosity=normal"
