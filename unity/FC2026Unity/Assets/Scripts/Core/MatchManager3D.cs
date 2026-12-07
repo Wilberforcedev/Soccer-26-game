@@ -898,6 +898,14 @@ namespace FC2026.Core
                     var position = wallCenter + wallSide * lateralOffset;
                     position.x = Mathf.Clamp(position.x, -PitchWidth * 0.5f + 1f, PitchWidth * 0.5f - 1f);
                     position.z = Mathf.Clamp(position.z, -PitchLength * 0.5f + 1f, PitchLength * 0.5f - 1f);
+                    var wallDistance = Vector2.Distance(
+                        new Vector2(position.x, position.z), new Vector2(spot.x, spot.z));
+                    if (wallDistance < 9.5f)
+                    {
+                        position += towardGoal * (9.7f - wallDistance);
+                        position.x = Mathf.Clamp(position.x, -PitchWidth * 0.5f + 1f, PitchWidth * 0.5f - 1f);
+                        position.z = Mathf.Clamp(position.z, -PitchLength * 0.5f + 1f, PitchLength * 0.5f - 1f);
+                    }
                     position.y = player.transform.position.y;
                     player.transform.position = position;
                     player.transform.rotation = Quaternion.LookRotation(-towardGoal, Vector3.up);
@@ -925,6 +933,17 @@ namespace FC2026.Core
                 var position = spot + offset.normalized * 9.6f;
                 position.x = Mathf.Clamp(position.x, -PitchWidth * 0.5f + 1f, PitchWidth * 0.5f - 1f);
                 position.z = Mathf.Clamp(position.z, -PitchLength * 0.5f + 1f, PitchLength * 0.5f - 1f);
+                var stagedDistance = Vector2.Distance(
+                    new Vector2(position.x, position.z), new Vector2(spot.x, spot.z));
+                if (stagedDistance < 9.5f)
+                {
+                    var safeDirection = new Vector3(-Mathf.Sign(spot.x), 0f, -Mathf.Sign(spot.z));
+                    if (safeDirection.sqrMagnitude < 0.01f)
+                        safeDirection = -towardGoal;
+                    position = spot + safeDirection.normalized * 9.6f;
+                    position.x = Mathf.Clamp(position.x, -PitchWidth * 0.5f + 1f, PitchWidth * 0.5f - 1f);
+                    position.z = Mathf.Clamp(position.z, -PitchLength * 0.5f + 1f, PitchLength * 0.5f - 1f);
+                }
                 position.y = player.transform.position.y;
                 player.transform.position = position;
                 if (player.Body != null)
