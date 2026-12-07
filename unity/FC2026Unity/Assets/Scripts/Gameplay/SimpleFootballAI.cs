@@ -226,6 +226,12 @@ namespace FC2026.Gameplay
                 return;
             }
 
+            if (match != null && match.ShouldHoldForPenalty(controller))
+            {
+                Brake();
+                return;
+            }
+
             if (!MatchManager3D.IsLive)
             {
                 Brake();
