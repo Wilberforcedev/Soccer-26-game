@@ -790,7 +790,34 @@ namespace FC2026.Core
 
         private IEnumerator ResolveFoulAdvantage(Vector3 spot, int awardedDirection, string label)
         {
-            yield return new WaitForSeconds(1.25f);
+            var advantageEnd = Time.time + 1.25f;
+            while (Time.time < advantageEnd)
+            {
+                if (paused)
+                {
+                    yield return null;
+                    continue;
+                }
+
+                if (matchFinished || resetting || !live)
+                {
+                    advantagePending = false;
+                    yield break;
+                }
+
+                var currentOwner = ball != null ? ball.Owner : null;
+                var currentLastKicker = ball != null && ball.LastKicker != null
+                    ? ball.LastKicker.GetComponent<FootballPlayerController>()
+                    : null;
+                var opponentHasBall = currentOwner != null &&
+                                      currentOwner.TeamDirection != awardedDirection;
+                var opponentLastTouchedLooseBall = currentOwner == null &&
+                    currentLastKicker != null && currentLastKicker.TeamDirection != awardedDirection;
+                if (opponentHasBall || opponentLastTouchedLooseBall)
+                    break;
+
+                yield return null;
+            }
 
             if (!advantagePending)
                 yield break;
@@ -809,7 +836,7 @@ namespace FC2026.Core
 
             if (advantageRetained)
             {
-                commentary = "Advantage played. The attack continues.";
+                commentary = "Advantage played. Play continues.";
                 yield break;
             }
 
