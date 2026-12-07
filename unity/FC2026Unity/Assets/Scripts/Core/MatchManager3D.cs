@@ -117,7 +117,7 @@ namespace FC2026.Core
         public bool ShouldHoldForPenalty(FootballPlayerController player) =>
             penaltyPending && penaltyTaker != null && ball != null &&
             ball.IsOwnedBy(penaltyTaker) && player != null &&
-            player != penaltyTaker && player != penaltyGoalkeeper;
+            player != penaltyTaker;
 
         public static bool IsCornerPrep => Instance != null && Instance.cornerPrepActive;
         public bool IsThrowInTaker(FootballPlayerController player) => throwInTaker == player;
@@ -839,7 +839,7 @@ namespace FC2026.Core
                     if (goalkeeper != null)
                     {
                         goalkeeper.transform.position = new Vector3(
-                            0f, goalkeeper.transform.position.y, -awardedDirection * 51.4f);
+                            0f, goalkeeper.transform.position.y, -awardedDirection * 52.4f);
                         goalkeeper.transform.rotation = Quaternion.LookRotation(
                             new Vector3(0f, 0f, awardedDirection), Vector3.up);
                         if (goalkeeper.Body != null)
