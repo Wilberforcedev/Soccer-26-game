@@ -25,6 +25,7 @@
 - [x] Add independent pause-menu and keyboard difficulty presets for user-team AI teammates and CPU opponents.
 - [x] Add a held call-for-pressure control that sends one AI teammate to close down the opposing ball carrier.
 - [x] Keep AI support defenders at a goal-side contain distance and leave tackles to the user.
+- [x] Reduce AI defender reach on opponent-touched loose balls while preserving full manual interception reach.
 - [x] Add on-ball shielding with slower movement and stronger resistance to tackles while held.
 - [x] Add low-driven shots for close-range and one-on-one finishing.
 - [x] Add lofted passing with a quick-tap ground pass and a hold-to-lob mobile control.
