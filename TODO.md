@@ -45,6 +45,12 @@
 - [x] Enforce basic offside positions on passes and restart play with an indirect free kick when an offside player touches the ball.
 - [x] Add contextual movement animation for turns and ball-carrying, with sprinting, passing, and shooting actions.
 
+## Dependency and build health
+
+- [ ] Open both Unity projects in their pinned Editor versions, resolve packages, verify Android/project compilation, and commit the generated `Packages/packages-lock.json` files.
+- [ ] Rerun the Unity Android CI build once a runner is available; the last attempted run did not allocate one.
+- [ ] Migrate the separate `unity_app` online prototype from standalone Lobby/Relay packages to the Multiplayer Services SDK before reusing its online code.
+
 ## Mobile quality
 
 - [x] Add a match pause/resume overlay with mobile touch and desktop keyboard controls.
