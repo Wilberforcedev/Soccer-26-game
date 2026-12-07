@@ -634,6 +634,16 @@ namespace FC2026.Gameplay
                 1f, 0.55f, Mathf.InverseLerp(8f, 24f, horizontalSpeed));
             if (playStyles.Has(PlayerPlayStyle.Intercept))
                 controlRadiusAtSpeed *= 1.07f;
+
+            // AI defenders must get closer to opponent-touched loose balls;
+            // manual control keeps full reach for a well-timed interception.
+            if (!IsUserControlled && !IsGoalkeeper && ball.LastKicker != null)
+            {
+                var lastTouch = ball.LastKicker.GetComponent<FootballPlayerController>();
+                if (lastTouch != null && lastTouch.TeamId != TeamId)
+                    controlRadiusAtSpeed *= 0.82f;
+            }
+
             return delta.sqrMagnitude <= controlRadiusAtSpeed * controlRadiusAtSpeed;
         }
 
