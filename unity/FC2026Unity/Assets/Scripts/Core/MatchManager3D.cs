@@ -61,6 +61,7 @@ namespace FC2026.Core
         private string commentary = "The referee gets us underway!";
         private bool matchFinished;
         private bool penaltyPending;
+        private bool advantagePending;
         private FootballPlayerController penaltyTaker;
         private bool cornerPrepActive;
         private int cornerPrepDirection;
@@ -678,6 +679,7 @@ namespace FC2026.Core
 
         private IEnumerator BeginKickoff(int kickoffTeamDirection, float delay)
         {
+            advantagePending = false;
             offsideCandidates.Clear();
             offsideTeamDirection = 0;
             offsideExemptionDirection = 0;
@@ -765,7 +767,7 @@ namespace FC2026.Core
 
         public bool AwardFoul(int fouledTeamDirection, Vector3 foulPosition)
         {
-            if (!live || resetting || matchFinished)
+            if (!live || resetting || matchFinished || advantagePending)
                 return false;
 
             var awardedDirection = fouledTeamDirection >= 0 ? 1 : -1;
@@ -780,12 +782,44 @@ namespace FC2026.Core
             if (inPenaltyArea)
                 spot = new Vector3(0f, 0.14f, -awardedDirection * 41.5f);
 
-            StartCoroutine(RestartPlay(spot, awardedDirection, false, 1.15f, label));
+            advantagePending = true;
+            commentary = "Advantage. Play on.";
+            StartCoroutine(ResolveFoulAdvantage(spot, awardedDirection, label));
             return true;
+        }
+
+        private IEnumerator ResolveFoulAdvantage(Vector3 spot, int awardedDirection, string label)
+        {
+            yield return new WaitForSeconds(1.25f);
+
+            if (!advantagePending)
+                yield break;
+
+            advantagePending = false;
+            if (matchFinished || resetting || !live)
+                yield break;
+
+            var owner = ball != null ? ball.Owner : null;
+            var lastKicker = ball != null && ball.LastKicker != null
+                ? ball.LastKicker.GetComponent<FootballPlayerController>()
+                : null;
+            var advantageRetained = owner != null && owner.TeamDirection == awardedDirection ||
+                                    owner == null && lastKicker != null &&
+                                    lastKicker.TeamDirection == awardedDirection;
+
+            if (advantageRetained)
+            {
+                commentary = "Advantage played. The attack continues.";
+                yield break;
+            }
+
+            commentary = "The referee brings play back for a foul.";
+            StartCoroutine(RestartPlay(spot, awardedDirection, false, 0.8f, label));
         }
 
         private IEnumerator RestartPlay(Vector3 spot, int awardedDirection, bool useGoalkeeper, float delay, string label)
         {
+            advantagePending = false;
             offsideCandidates.Clear();
             offsideTeamDirection = 0;
             offsideExemptionDirection = label == "THROW-IN" || label == "CORNER" || label == "GOAL KICK"
