@@ -116,6 +116,9 @@ namespace FC2026.Core
         public bool IsPenaltyTaker(FootballPlayerController controller) =>
             penaltyPending && penaltyTaker == controller && ball != null && ball.IsOwnedBy(controller);
 
+        public bool IsFreeKickTaker(FootballPlayerController controller) =>
+            freeKickPending && freeKickTaker == controller && ball != null && ball.IsOwnedBy(controller);
+
         public bool ShouldHoldForSetPiece(FootballPlayerController player)
         {
             if (player == null || ball == null)
