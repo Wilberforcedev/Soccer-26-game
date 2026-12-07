@@ -62,6 +62,8 @@ namespace FC2026.Core
         private bool matchFinished;
         private bool penaltyPending;
         private bool advantagePending;
+        private bool freeKickPending;
+        private FootballPlayerController freeKickTaker;
         private FootballPlayerController penaltyTaker;
         private bool cornerPrepActive;
         private int cornerPrepDirection;
@@ -114,10 +116,17 @@ namespace FC2026.Core
         public bool IsPenaltyTaker(FootballPlayerController controller) =>
             penaltyPending && penaltyTaker == controller && ball != null && ball.IsOwnedBy(controller);
 
-        public bool ShouldHoldForPenalty(FootballPlayerController player) =>
-            penaltyPending && penaltyTaker != null && ball != null &&
-            ball.IsOwnedBy(penaltyTaker) && player != null &&
-            player != penaltyTaker;
+        public bool ShouldHoldForSetPiece(FootballPlayerController player)
+        {
+            if (player == null || ball == null)
+                return false;
+
+            var penaltySetup = penaltyPending && penaltyTaker != null &&
+                               ball.IsOwnedBy(penaltyTaker) && player != penaltyTaker;
+            var freeKickSetup = freeKickPending && freeKickTaker != null &&
+                                ball.IsOwnedBy(freeKickTaker) && player != freeKickTaker;
+            return penaltySetup || freeKickSetup;
+        }
 
         public static bool IsCornerPrep => Instance != null && Instance.cornerPrepActive;
         public bool IsThrowInTaker(FootballPlayerController player) => throwInTaker == player;
@@ -280,6 +289,11 @@ namespace FC2026.Core
             {
                 penaltyPending = false;
                 penaltyTaker = null;
+            }
+            if (freeKickPending && freeKickTaker != null && !ball.IsOwnedBy(freeKickTaker))
+            {
+                freeKickPending = false;
+                freeKickTaker = null;
             }
 
             var position = ball.transform.position;
@@ -680,6 +694,8 @@ namespace FC2026.Core
         private IEnumerator BeginKickoff(int kickoffTeamDirection, float delay)
         {
             advantagePending = false;
+            freeKickPending = false;
+            freeKickTaker = null;
             offsideCandidates.Clear();
             offsideTeamDirection = 0;
             offsideExemptionDirection = 0;
@@ -844,9 +860,86 @@ namespace FC2026.Core
             StartCoroutine(RestartPlay(spot, awardedDirection, false, 0.8f, label));
         }
 
+        private void PrepareFreeKickWall(Vector3 spot, int awardedDirection, FootballPlayerController taker)
+        {
+            if (taker == null)
+                return;
+
+            freeKickPending = true;
+            freeKickTaker = taker;
+
+            var goal = new Vector3(0f, 0f, awardedDirection * PitchLength * 0.5f);
+            var towardGoal = goal - new Vector3(spot.x, 0f, spot.z);
+            towardGoal.y = 0f;
+            if (towardGoal.sqrMagnitude < 0.01f)
+                towardGoal = new Vector3(0f, 0f, awardedDirection);
+            towardGoal.Normalize();
+
+            var distanceToGoal = Vector3.Distance(new Vector3(spot.x, 0f, spot.z), goal);
+            var setWall = spot.z * awardedDirection >= 0f && distanceToGoal <= 32f;
+            var wallPlayers = new HashSet<FootballPlayerController>();
+            if (setWall)
+            {
+                var wallCount = distanceToGoal < 18f ? 5 : distanceToGoal < 25f ? 4 : 3;
+                var wallCenter = new Vector3(spot.x, 0f, spot.z) + towardGoal * 9.5f;
+                var wallSide = new Vector3(-towardGoal.z, 0f, towardGoal.x);
+                var candidates = FootballPlayerController.All
+                    .Where(player => player != null && player != taker &&
+                                     player.TeamDirection != awardedDirection && !player.IsGoalkeeper)
+                    .OrderBy(player => FlatDistance(player.transform.position, wallCenter))
+                    .Take(wallCount)
+                    .ToList();
+
+                for (var i = 0; i < candidates.Count; i++)
+                {
+                    var player = candidates[i];
+                    wallPlayers.Add(player);
+                    var lateralOffset = (i - (candidates.Count - 1) * 0.5f) * 0.95f;
+                    var position = wallCenter + wallSide * lateralOffset;
+                    position.x = Mathf.Clamp(position.x, -PitchWidth * 0.5f + 1f, PitchWidth * 0.5f - 1f);
+                    position.z = Mathf.Clamp(position.z, -PitchLength * 0.5f + 1f, PitchLength * 0.5f - 1f);
+                    position.y = player.transform.position.y;
+                    player.transform.position = position;
+                    player.transform.rotation = Quaternion.LookRotation(-towardGoal, Vector3.up);
+                    if (player.Body != null)
+                    {
+                        player.Body.linearVelocity = Vector3.zero;
+                        player.Body.angularVelocity = Vector3.zero;
+                    }
+                }
+            }
+
+            // Move any nearby player outside the free-kick radius while preserving their side of the play.
+            foreach (var player in FootballPlayerController.All)
+            {
+                if (player == null || player == taker || wallPlayers.Contains(player))
+                    continue;
+
+                var offset = player.transform.position - spot;
+                offset.y = 0f;
+                if (offset.sqrMagnitude >= 9.5f * 9.5f)
+                    continue;
+
+                if (offset.sqrMagnitude < 0.01f)
+                    offset = -towardGoal;
+                var position = spot + offset.normalized * 9.6f;
+                position.x = Mathf.Clamp(position.x, -PitchWidth * 0.5f + 1f, PitchWidth * 0.5f - 1f);
+                position.z = Mathf.Clamp(position.z, -PitchLength * 0.5f + 1f, PitchLength * 0.5f - 1f);
+                position.y = player.transform.position.y;
+                player.transform.position = position;
+                if (player.Body != null)
+                {
+                    player.Body.linearVelocity = Vector3.zero;
+                    player.Body.angularVelocity = Vector3.zero;
+                }
+            }
+        }
+
         private IEnumerator RestartPlay(Vector3 spot, int awardedDirection, bool useGoalkeeper, float delay, string label)
         {
             advantagePending = false;
+            freeKickPending = false;
+            freeKickTaker = null;
             offsideCandidates.Clear();
             offsideTeamDirection = 0;
             offsideExemptionDirection = label == "THROW-IN" || label == "CORNER" || label == "GOAL KICK"
@@ -889,6 +982,9 @@ namespace FC2026.Core
                     taker.Body.angularVelocity = Vector3.zero;
                 }
                 ball.ForcePossession(taker);
+                if (label == "FREE KICK")
+                    PrepareFreeKickWall(spot, awardedDirection, taker);
+
                 if (label == "PENALTY")
                 {
                     penaltyTaker = taker;
