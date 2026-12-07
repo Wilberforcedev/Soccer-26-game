@@ -5,6 +5,9 @@
 - [x] Make CPU attackers consider nearby pressure, open shooting space, and player passing/shooting skill.
 - [x] Keep defending players closer to a goal-side position while preserving their starting shape.
 - [x] Award free kicks or penalties after failed rear tackles, with a higher foul risk for aggressive CPU pressing.
+- [x] Check penalty-area fouls toward the opponent's goal so penalties are awarded at the correct end.
+- [x] Let play continue briefly after fouls when the fouled team retains possession; bring play back if possession is lost.
+- [x] Stage penalty players behind the mark and hold them until the kick is taken.
 - [x] Let pressured CPU defenders clear danger from their own defensive third.
 - [x] Add acceleration to carried-ball movement so the ball responds less like it is attached to the player.
 - [x] Make difficult first touches more likely under pressure and at higher incoming ball speeds.
