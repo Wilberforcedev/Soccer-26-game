@@ -1,8 +1,8 @@
 # Soccer 27 Technical Audit
 
-**Audit date:** 2 December 2026  
+**Audit date:** 7 December 2026  
 **Scope:** Static review of the active Unity 3D project and repository configuration.  
-**Reviewed files:** `BallController`, `FootballPlayerController`, `SimpleFootballAI`, `WorldSimulation`, `WorldRandom`, `CareerSaveSystem`, `AndroidBuilder`, Android GitHub Actions workflows, `README.md`, `TODO.md`, and `UNITY_3D.md`.
+**Reviewed files:** `BallController`, `FootballPlayerController`, `SimpleFootballAI`, `WorldSimulation`, `WorldRandom`, `CareerSaveSystem`, `AndroidBuilder`, Android GitHub Actions workflows, `README.md`, `TODO.md`, `UNITY_3D.md`, both Unity package manifests, both Unity editor versions and all active Unity C# sources.
 
 > This is a code-and-configuration review only. Unity Editor was not available in this review environment, so the project was not compiled, played, profiled, or tested on Android. Findings are not a substitute for runtime QA.
 
@@ -14,7 +14,11 @@ The project has substantial gameplay breadth and a clear primary platform (Unity
 
 ### P0 — Release blockers / reliability
 
-1. **No automated tests are present in the active Unity project tree.** The Test Framework package is installed, but the active project has no test assembly or test files identified. The legacy `unity_app/Assets/Tests` suite belongs to a separate experiment, not the active project. Add test coverage before expanding systems.
+1. **Unity dependency resolutions are not locked.** Neither `unity/FC2026Unity` nor `unity_app` contains a `Packages/packages-lock.json`. Their direct versions are explicit in each manifest, but transitive package versions are not recorded. Unity recommends committing the lock file after the Package Manager resolves dependencies. Generate it by opening each project with its pinned Editor, then commit the generated file; do not hand-author it. See [Unity lock file guidance](https://docs.unity3d.com/6000.3/Manual/upm-conflicts-auto.html).
+2. **A clean Unity dependency/build check could not complete.** The latest Android workflow run for the preceding gameplay commit ended before runner allocation: GitHub reported runner ID 0 and no job steps. The local environment has no Unity Editor installed. This gives no evidence that package resolution or compilation succeeded or failed. Rerun the build after an available Unity runner is configured.
+3. **The separate Unity 6.0 prototype uses deprecated standalone online packages.** `unity_app` references Lobby 1.2.0 and Relay 1.2.0. Unity now recommends `com.unity.services.multiplayer` instead. The active `unity/FC2026Unity` match does not depend on these online-service packages. Migrate the prototype before reusing its online features; see [Unity's migration path](https://docs.unity.com/en-us/mps-sdk/migration-path).
+4. **The active match no longer declares unused UI, Timeline, or test packages.** A scan of its 28 C# files and tracked scene/assets found no TextMesh Pro, UGUI, Timeline, or Unity Test Framework references. Those four direct dependencies were removed from its manifest. Unity Collaboration and IDE integrations remain editor tools; gameplay uses built-in Unity APIs.
+1. **No automated tests are present in the active Unity project tree.** The active project has no test assembly or test files identified. Its unused Test Framework package was removed; add it back with a test assembly when active-project tests are introduced. The legacy `unity_app/Assets/Tests` suite belongs to a separate experiment.
 2. **Android build success is not gameplay validation.** The existing workflow produces a debug APK but does not run automated edit-mode tests, validate scene boot, or smoke-test match start/restart/pause flows. Add separate test stages as tooling permits.
 3. **Device validation remains an explicit open item.** The backlog itself calls out profiling and touch-response checks on a mid-range Android device. Treat this as a release gate: thermal throttling, frame pacing, memory, touch latency, safe-area layout and long-match stability have not been verified here.
 
