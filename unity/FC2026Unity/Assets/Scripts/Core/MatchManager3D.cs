@@ -269,6 +269,13 @@ namespace FC2026.Core
             if (ball == null)
                 return;
 
+            // A penalty ends when the taker strikes the ball; rebounds then play normally.
+            if (penaltyPending && penaltyTaker != null && !ball.IsOwnedBy(penaltyTaker))
+            {
+                penaltyPending = false;
+                penaltyTaker = null;
+            }
+
             var position = ball.transform.position;
             if (Mathf.Abs(position.x) > PitchWidth * 0.5f + 0.35f ||
                 Mathf.Abs(position.z) > PitchLength * 0.5f + 0.35f || position.y < -2f)
@@ -793,10 +800,12 @@ namespace FC2026.Core
 
             yield return null;
 
+            var userTakesRestart = userPlayer != null &&
+                                   userPlayer.TeamDirection == awardedDirection &&
+                                   (label == "THROW-IN" || label == "PENALTY");
             var taker = useGoalkeeper
                 ? FindGoalkeeper(awardedDirection)
-                : label == "THROW-IN" && userPlayer != null &&
-                  userPlayer.TeamDirection == awardedDirection
+                : userTakesRestart
                     ? userPlayer
                     : FootballPlayerController.FindNearestTo(spot, awardedDirection, true);
             if (label == "THROW-IN")
