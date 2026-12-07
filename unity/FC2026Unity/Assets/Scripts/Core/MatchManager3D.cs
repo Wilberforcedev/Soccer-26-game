@@ -62,7 +62,6 @@ namespace FC2026.Core
         private bool matchFinished;
         private bool penaltyPending;
         private FootballPlayerController penaltyTaker;
-        private FootballPlayerController penaltyGoalkeeper;
         private bool cornerPrepActive;
         private int cornerPrepDirection;
         private Vector3 cornerPrepSpot;
@@ -280,7 +279,6 @@ namespace FC2026.Core
             {
                 penaltyPending = false;
                 penaltyTaker = null;
-                penaltyGoalkeeper = null;
             }
 
             var position = ball.transform.position;
@@ -800,7 +798,6 @@ namespace FC2026.Core
             cornerShapeHoldUntil = 0f;
             penaltyPending = label == "PENALTY";
             penaltyTaker = null;
-            penaltyGoalkeeper = null;
             throwInTaker = null;
 
             if (ball != null)
@@ -835,7 +832,6 @@ namespace FC2026.Core
                 {
                     penaltyTaker = taker;
                     var goalkeeper = FindGoalkeeper(-awardedDirection);
-                    penaltyGoalkeeper = goalkeeper;
                     if (goalkeeper != null)
                     {
                         goalkeeper.transform.position = new Vector3(
