@@ -773,8 +773,8 @@ namespace FC2026.Core
                 Mathf.Clamp(foulPosition.x, -PitchWidth * 0.5f + 1f, PitchWidth * 0.5f - 1f),
                 0.14f,
                 Mathf.Clamp(foulPosition.z, -PitchLength * 0.5f + 1f, PitchLength * 0.5f - 1f));
-            var distanceFromOwnGoal = -spot.z * awardedDirection;
-            var inPenaltyArea = Mathf.Abs(spot.x) <= 20.16f && distanceFromOwnGoal >= 36f;
+            var attackingProgress = spot.z * awardedDirection;
+            var inPenaltyArea = Mathf.Abs(spot.x) <= 20.16f && attackingProgress >= 36f;
             var label = inPenaltyArea ? "PENALTY" : "FREE KICK";
 
             if (inPenaltyArea)
