@@ -226,7 +226,7 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            if (match != null && match.ShouldHoldForPenalty(controller))
+            if (match != null && match.ShouldHoldForSetPiece(controller))
             {
                 Brake();
                 return;
