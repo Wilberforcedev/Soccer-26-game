@@ -368,9 +368,37 @@ namespace FC2026.Gameplay
                     direction = (direction + away.normalized * 1.15f).normalized;
             }
 
+            var match = MatchManager3D.Instance;
+            if (!controller.IsUserControlled && match != null && match.IsFreeKickTaker(controller))
+            {
+                if (actionTimer > 0f)
+                {
+                    Brake();
+                    return;
+                }
+
+                var kickDistance = Vector3.Distance(ballFlat, goal);
+                if (kickDistance <= 32f && controller.AttemptShot(false, false))
+                {
+                    actionTimer = 1.1f;
+                    return;
+                }
+
+                if (controller.AttemptPass(false, lofted: true) ||
+                    controller.AttemptPass(false) ||
+                    controller.AttemptClearance())
+                {
+                    actionTimer = 1.1f;
+                    return;
+                }
+
+                actionTimer = 0.25f;
+                Brake();
+                return;
+            }
+
             MoveTowards(AvoidCrowding(ballFlat + direction * 6f), moveSpeed * 0.96f, 20f);
 
-            var match = MatchManager3D.Instance;
             if (!controller.IsUserControlled && match != null && match.IsPenaltyTaker(controller))
             {
                 if (controller.AttemptShot(false, false))
