@@ -113,6 +113,11 @@ namespace FC2026.Core
         public bool IsPenaltyTaker(FootballPlayerController controller) =>
             penaltyPending && penaltyTaker == controller && ball != null && ball.IsOwnedBy(controller);
 
+        public bool ShouldHoldForPenalty(FootballPlayerController player) =>
+            penaltyPending && penaltyTaker != null && ball != null &&
+            ball.IsOwnedBy(penaltyTaker) && player != null &&
+            player != penaltyTaker && !player.IsGoalkeeper;
+
         public static bool IsCornerPrep => Instance != null && Instance.cornerPrepActive;
         public bool IsThrowInTaker(FootballPlayerController player) => throwInTaker == player;
 
@@ -838,6 +843,29 @@ namespace FC2026.Core
                             goalkeeper.Body.linearVelocity = Vector3.zero;
                             goalkeeper.Body.angularVelocity = Vector3.zero;
                         }
+                    }
+
+                    // Keep every other player behind the mark and outside the box until the kick.
+                    var stagedPlayerIndex = 0;
+                    foreach (var player in FootballPlayerController.All)
+                    {
+                        if (player == null || player == taker || player == goalkeeper)
+                            continue;
+
+                        var row = stagedPlayerIndex / 10;
+                        var column = stagedPlayerIndex % 10;
+                        var x = (column - 4.5f) * 5.2f;
+                        var behindSpot = 10.5f + row * 3.5f;
+                        player.transform.position = new Vector3(
+                            x, player.transform.position.y, spot.z - awardedDirection * behindSpot);
+                        player.transform.rotation = Quaternion.LookRotation(
+                            new Vector3(0f, 0f, awardedDirection), Vector3.up);
+                        if (player.Body != null)
+                        {
+                            player.Body.linearVelocity = Vector3.zero;
+                            player.Body.angularVelocity = Vector3.zero;
+                        }
+                        stagedPlayerIndex++;
                     }
                 }
             }
