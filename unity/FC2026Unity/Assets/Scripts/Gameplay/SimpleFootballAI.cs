@@ -378,7 +378,10 @@ namespace FC2026.Gameplay
                 }
 
                 var kickDistance = Vector3.Distance(ballFlat, goal);
-                if (kickDistance <= 32f && controller.AttemptShot(false, false))
+                var viableKickAngle = Mathf.Abs(ballFlat.x) <= 3.66f ||
+                                      GoalAngleDegrees(ballFlat, goalZ) >= 8f;
+                if (kickDistance <= 32f && viableKickAngle &&
+                    controller.AttemptShot(false, false))
                 {
                     actionTimer = 1.1f;
                     return;
