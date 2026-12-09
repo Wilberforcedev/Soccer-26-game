@@ -397,9 +397,9 @@ namespace FC2026.Gameplay
             }
 
             var move = ReadMove();
-            var ball = BallController.Instance;
+            var setPieceBall = BallController.Instance;
             var cornerTakerWithBall = match != null && match.CornerPrepTaker == this &&
-                                      ball != null && ball.IsOwnedBy(this);
+                                      setPieceBall != null && setPieceBall.IsOwnedBy(this);
             if (match != null &&
                 (match.IsPenaltyTaker(this) || match.IsFreeKickTaker(this) ||
                  match.IsThrowInTaker(this) || cornerTakerWithBall))
