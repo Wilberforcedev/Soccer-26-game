@@ -1350,6 +1350,34 @@ namespace FC2026.Gameplay
 
             FootballPlayerController best = null;
             var bestScore = float.MinValue;
+
+            // MatchManager3D flags teammates who are beyond both the ball and the
+            // second-last defender when the pass is kicked. Do not choose one of
+            // those players as the intended receiver; otherwise CPU attacks often
+            // end with an avoidable offside stoppage.
+            var secondLastDefender = float.NegativeInfinity;
+            var lastDefender = float.NegativeInfinity;
+            foreach (var candidate in Registry)
+            {
+                if (candidate == null || candidate.TeamDirection == TeamDirection)
+                    continue;
+
+                var defenderProgress = candidate.transform.position.z * TeamDirection;
+                if (defenderProgress > lastDefender)
+                {
+                    secondLastDefender = lastDefender;
+                    lastDefender = defenderProgress;
+                }
+                else if (defenderProgress > secondLastDefender)
+                {
+                    secondLastDefender = defenderProgress;
+                }
+            }
+
+            var offsideLine = float.IsNegativeInfinity(secondLastDefender)
+                ? float.PositiveInfinity
+                : Mathf.Max(origin.z * TeamDirection, secondLastDefender);
+
             var maxRange = throughBall || lofted ? 32f :
                 playStyles.Has(PlayerPlayStyle.PingedPass) ? 30f : 26f;
 
@@ -1367,7 +1395,12 @@ namespace FC2026.Gameplay
                 var distance = offset.magnitude;
                 if (distance < 3.5f || distance > maxRange)
                     continue;
-                if (candidate.transform.position.z * TeamDirection < transform.position.z * TeamDirection - 12f)
+
+                var candidateProgress = candidate.transform.position.z * TeamDirection;
+                if (candidateProgress > 0f && candidateProgress > offsideLine)
+                    continue;
+
+                if (candidateProgress < transform.position.z * TeamDirection - 12f)
                     continue;
 
                 var forwardAmount = Vector3.Dot(offset.normalized, forward);
