@@ -3,6 +3,7 @@
 ## Match feel
 
 - [x] Make CPU attackers consider nearby pressure, open shooting space, and player passing/shooting skill.
+- [x] Use actual shot distance and visible goal angle so CPU players avoid routine shots from wide positions.
 - [x] Keep defending players closer to a goal-side position while preserving their starting shape.
 - [x] Award free kicks or penalties after failed rear tackles, with a higher foul risk for aggressive CPU pressing.
 - [x] Build defensive walls on dangerous free kicks, hold CPU and user-controlled players until the kick, and ensure CPU takers release play.
