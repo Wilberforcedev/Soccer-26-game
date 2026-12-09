@@ -373,6 +373,15 @@ namespace FC2026.Gameplay
                 return;
             }
 
+            var match = MatchManager3D.Instance;
+            if (match != null && match.ShouldHoldForSetPiece(this))
+            {
+                ClearQueuedActions();
+                Decelerate(acceleration);
+                UpdateStamina(false, 0f);
+                return;
+            }
+
             if (MatchManager3D.IsCornerPrep)
             {
                 UpdateCornerPrepMovement();
