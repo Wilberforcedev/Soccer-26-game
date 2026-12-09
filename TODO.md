@@ -9,7 +9,7 @@
 - [x] Build defensive walls on dangerous free kicks, hold CPU and user-controlled players until the kick, and ensure CPU takers release play.
 - [x] Check penalty-area fouls toward the opponent's goal so penalties are awarded at the correct end.
 - [x] Let play continue briefly after fouls when the fouled team retains possession; bring play back if possession is lost.
-- [x] Stage penalty players behind the mark and hold them until the kick is taken.
+- [x] Stage penalty players behind the mark, hold them until the kick, and keep the taker on the spot while aiming.
 - [x] Let pressured CPU defenders clear danger from their own defensive third.
 - [x] Add acceleration to carried-ball movement so the ball responds less like it is attached to the player.
 - [x] Make difficult first touches more likely under pressure and at higher incoming ball speeds.
