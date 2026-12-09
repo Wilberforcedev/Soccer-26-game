@@ -397,8 +397,6 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            MoveTowards(AvoidCrowding(ballFlat + direction * 6f), moveSpeed * 0.96f, 20f);
-
             if (!controller.IsUserControlled && match != null && match.IsPenaltyTaker(controller))
             {
                 if (controller.AttemptShot(false, false))
@@ -406,7 +404,12 @@ namespace FC2026.Gameplay
                     actionTimer = 1.2f;
                     return;
                 }
+
+                Brake();
+                return;
             }
+
+            MoveTowards(AvoidCrowding(ballFlat + direction * 6f), moveSpeed * 0.96f, 20f);
 
             if (actionTimer > 0f)
                 return;
