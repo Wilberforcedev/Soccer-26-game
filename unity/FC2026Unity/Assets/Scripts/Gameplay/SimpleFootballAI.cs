@@ -423,8 +423,11 @@ namespace FC2026.Gameplay
             var shotTarget = new Vector3(shotTargetX, 0f, goalZ);
             var clearShootingLane = opponentDistance > 2.4f &&
                                     HasClearShootingLane(ballFlat, shotTarget);
-            var closeRange = distanceToGoal < 18f;
-            var longRangeOpportunity = distanceToGoal < 27f && opponentDistance > 5.5f;
+            var shootingDistance = Vector3.Distance(ballFlat, goal);
+            var viableShotAngle = Mathf.Abs(ballFlat.x) <= 3.66f ||
+                                  GoalAngleDegrees(ballFlat, goalZ) >= 8f;
+            var closeRange = shootingDistance < 18f;
+            var longRangeOpportunity = shootingDistance < 27f && opponentDistance > 5.5f;
             var finesseShotChance = 0.22f +
                                     (controller.PlayStyles.Has(PlayerPlayStyle.FinesseShot) ? 0.3f : 0f) +
                                     (Mathf.Abs(ballFlat.x) > 10f ? 0.12f : 0f);
@@ -462,7 +465,7 @@ namespace FC2026.Gameplay
 
             // Take routine close chances, but only attempt longer shots when
             // there is room and the player's shooting skill supports it.
-            if (clearShootingLane &&
+            if (viableShotAngle && clearShootingLane &&
                 (closeRange || (longRangeOpportunity && Random.value < shotChance)))
             {
                 actionTimer = Random.Range(0.45f, 0.8f);
@@ -492,6 +495,17 @@ namespace FC2026.Gameplay
                     (tryThroughBall && controller.AttemptPass(false)))
                     return;
             }
+        }
+
+        private static float GoalAngleDegrees(Vector3 from, float goalZ)
+        {
+            const float halfGoalWidth = 3.66f;
+            var leftPost = new Vector2(-halfGoalWidth - from.x, goalZ - from.z);
+            var rightPost = new Vector2(halfGoalWidth - from.x, goalZ - from.z);
+            if (leftPost.sqrMagnitude < 0.0001f || rightPost.sqrMagnitude < 0.0001f)
+                return 180f;
+
+            return Vector2.Angle(leftPost, rightPost);
         }
 
         private bool HasAttackingRunnerInBox()
