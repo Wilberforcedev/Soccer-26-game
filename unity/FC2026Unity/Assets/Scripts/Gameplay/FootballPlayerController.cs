@@ -1357,7 +1357,8 @@ namespace FC2026.Gameplay
             {
                 // Through balls need a runner ahead; regular passes may use the goalkeeper as a safe outlet.
                 if (candidate == null || candidate == this || candidate.TeamDirection != TeamDirection ||
-                    (throughBall && candidate.IsGoalkeeper))
+                    (throughBall && candidate.IsGoalkeeper) ||
+                    IsOffsidePassTarget(candidate, origin))
                 {
                     continue;
                 }
@@ -1400,6 +1401,36 @@ namespace FC2026.Gameplay
             }
 
             return best;
+        }
+
+
+        private bool IsOffsidePassTarget(FootballPlayerController candidate, Vector3 ballPosition)
+        {
+            var lastDefenderProgress = float.NegativeInfinity;
+            var secondLastDefenderProgress = float.NegativeInfinity;
+            foreach (var opponent in Registry)
+            {
+                if (opponent == null || opponent.TeamDirection == TeamDirection)
+                    continue;
+
+                var progress = opponent.transform.position.z * TeamDirection;
+                if (progress > lastDefenderProgress)
+                {
+                    secondLastDefenderProgress = lastDefenderProgress;
+                    lastDefenderProgress = progress;
+                }
+                else if (progress > secondLastDefenderProgress)
+                {
+                    secondLastDefenderProgress = progress;
+                }
+            }
+
+            if (float.IsNegativeInfinity(secondLastDefenderProgress))
+                return false;
+
+            var candidateProgress = candidate.transform.position.z * TeamDirection;
+            var offsideLine = Mathf.Max(ballPosition.z * TeamDirection, secondLastDefenderProgress);
+            return candidateProgress > offsideLine + 0.05f;
         }
 
         private float NearestOpponentDistance(Vector3 position)
