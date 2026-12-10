@@ -491,7 +491,7 @@ namespace FC2026.Gameplay
 
             var inCrossingArea = Mathf.Abs(ballFlat.x) > 16f &&
                                  distanceToGoal > 8f && distanceToGoal < 27f;
-            if (inCrossingArea && HasAttackingRunnerInBox() &&
+            if (inCrossingArea && HasAttackingRunnerInBox(ballFlat) &&
                 Random.value < Mathf.Lerp(0.48f, 0.78f, controller.PassingStat))
             {
                 actionTimer = Random.Range(0.55f, 0.9f);
@@ -524,8 +524,9 @@ namespace FC2026.Gameplay
             return Vector2.Angle(leftPost, rightPost);
         }
 
-        private bool HasAttackingRunnerInBox()
+        private bool HasAttackingRunnerInBox(Vector3 ballFlat)
         {
+            var onsideLimit = FindOnsideAttackLimit(ballFlat);
             foreach (var candidate in FootballPlayerController.All)
             {
                 if (candidate == null || candidate == controller ||
@@ -533,6 +534,10 @@ namespace FC2026.Gameplay
                     continue;
 
                 var position = Flat(candidate.transform.position);
+                if (!float.IsPositiveInfinity(onsideLimit) &&
+                    position.z * attackDirection > onsideLimit + 0.05f)
+                    continue;
+
                 var distanceToGoal = Mathf.Abs(attackDirection * 52.5f - position.z);
                 if (distanceToGoal < 18f && Mathf.Abs(position.x) < 19f)
                     return true;
