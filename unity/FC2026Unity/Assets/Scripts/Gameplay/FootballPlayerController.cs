@@ -1244,20 +1244,13 @@ namespace FC2026.Gameplay
             var targetBody = target.Body;
             var flatDistance = Vector2.Distance(new Vector2(ball.Position.x, ball.Position.z),
                 new Vector2(target.transform.position.x, target.transform.position.z));
-            var speed = Mathf.Clamp(7f + flatDistance * 0.95f, 8.5f, 22f) * Mathf.Lerp(0.9f, 1.05f, passingStat);
-            if (playStyles.Has(PlayerPlayStyle.PingedPass) && flatDistance >= 12f)
-                speed *= 1.04f;
-            if (throughBall)
-                speed *= 1.12f;
-            else if (lofted)
-                speed *= 1.16f;
+            var speed = EstimatePassSpeed(flatDistance, throughBall, lofted);
 
             var aimPoint = target.transform.position;
             if (throughBall)
             {
                 // Short combinations need a smaller lead than long passes into space.
-                var throughLead = Mathf.Clamp(2.5f + flatDistance * 0.12f, 2.5f, 6.5f);
-                aimPoint += new Vector3(0f, 0f, TeamDirection * throughLead);
+                aimPoint += new Vector3(0f, 0f, TeamDirection * ThroughBallLead(flatDistance));
             }
             if (targetBody != null)
                 aimPoint += new Vector3(targetBody.linearVelocity.x, 0f, targetBody.linearVelocity.z) *
@@ -1380,7 +1373,22 @@ namespace FC2026.Gameplay
                     continue;
 
                 var openness = NearestOpponentDistance(candidate.transform.position);
-                var laneRisk = LaneRisk(origin, candidate.transform.position, distance);
+                var estimatedSpeed = EstimatePassSpeed(distance, throughBall, lofted);
+                var passLaneTarget = candidate.transform.position;
+                if (throughBall)
+                    passLaneTarget += new Vector3(0f, 0f, TeamDirection * ThroughBallLead(distance));
+                var candidateBody = candidate.Body;
+                if (candidateBody != null)
+                {
+                    var receiverLead = throughBall
+                        ? 0.55f
+                        : Mathf.Clamp01(distance / estimatedSpeed) * 0.85f;
+                    passLaneTarget += new Vector3(candidateBody.linearVelocity.x, 0f,
+                        candidateBody.linearVelocity.z) * receiverLead;
+                }
+                var laneDistance = Vector2.Distance(new Vector2(origin.x, origin.z),
+                    new Vector2(passLaneTarget.x, passLaneTarget.z));
+                var laneRisk = LaneRisk(origin, passLaneTarget, laneDistance);
                 // Lofted passes can clear a tight ground lane, but close marking still lowers the target's score.
                 var laneRiskPenalty = lofted
                     ? Mathf.Lerp(4.5f, 2.5f, passingStat)
@@ -1407,6 +1415,22 @@ namespace FC2026.Gameplay
             return best;
         }
 
+
+        private float EstimatePassSpeed(float distance, bool throughBall, bool lofted)
+        {
+            var speed = Mathf.Clamp(7f + distance * 0.95f, 8.5f, 22f) *
+                        Mathf.Lerp(0.9f, 1.05f, passingStat);
+            if (playStyles.Has(PlayerPlayStyle.PingedPass) && distance >= 12f)
+                speed *= 1.04f;
+            if (throughBall)
+                speed *= 1.12f;
+            else if (lofted)
+                speed *= 1.16f;
+            return speed;
+        }
+
+        private static float ThroughBallLead(float distance) =>
+            Mathf.Clamp(2.5f + distance * 0.12f, 2.5f, 6.5f);
 
         private bool IsOffsidePassTarget(FootballPlayerController candidate, Vector3 ballPosition)
         {
