@@ -977,17 +977,47 @@ namespace FC2026.Gameplay
             if (pressPlayer != null && pressPlayer != controller)
                 return false;
 
-            var myDistance = (Flat(transform.position) - ballFlat).sqrMagnitude;
+            var ball = BallController.Instance;
+            var target = ballFlat;
+            if (ball != null)
+            {
+                if (ball.Owner == null)
+                    target += Flat(ball.Velocity) * 0.2f;
+                else if (ball.Owner.Body != null)
+                    target += Flat(ball.Owner.Body.linearVelocity) * 0.12f;
+            }
+
+            var myArrivalTime = EstimateArrivalTime(controller, target);
             foreach (var mate in FootballPlayerController.All)
             {
                 if (mate == null || mate == controller || mate.TeamDirection != attackDirection || mate.IsGoalkeeper)
                     continue;
 
-                var distance = (Flat(mate.transform.position) - ballFlat).sqrMagnitude;
-                if (distance < myDistance - 0.04f)
+                // Give the chase to the player who can reach the likely contact point first,
+                // accounting for pace, stamina, and momentum rather than distance alone.
+                if (EstimateArrivalTime(mate, target) < myArrivalTime - 0.02f)
                     return false;
             }
             return true;
+        }
+
+        private static float EstimateArrivalTime(FootballPlayerController player, Vector3 target)
+        {
+            var offset = Flat(target) - Flat(player.transform.position);
+            var distance = offset.magnitude;
+            if (distance < 0.05f)
+                return 0f;
+
+            var ai = player.GetComponent<SimpleFootballAI>();
+            var baseSpeed = ai != null
+                ? ai.moveSpeed * ai.sprintMultiplier * ai.configuredSpeedMultiplier * ai.difficultySpeedMultiplier
+                : 10f;
+            var stamina = Mathf.Lerp(0.74f, 1f, player.Stamina01);
+            var maxSpeed = Mathf.Max(1f, baseSpeed * player.PaceMultiplier * stamina);
+            var currentVelocity = player.Body != null ? Flat(player.Body.linearVelocity) : Vector3.zero;
+            var closingSpeed = Mathf.Max(0f, Vector3.Dot(currentVelocity, offset / distance));
+            var momentumDistance = Mathf.Min(distance, closingSpeed * 0.2f);
+            return (distance - momentumDistance) / maxSpeed;
         }
 
         private bool IsSecondClosestToBall(Vector3 ballFlat)
