@@ -32,6 +32,7 @@ namespace FC2026.Gameplay
         public Rigidbody Body => body;
         public Transform LastKicker { get; private set; }
         public FootballPlayerController Owner => owner;
+        public FootballPlayerController IntendedReceiver { get; private set; }
         public Vector3 Position => transform.position;
         public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
         public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
@@ -212,6 +213,7 @@ namespace FC2026.Gameplay
             if (owner != null)
                 ReleasePossession(false);
 
+            IntendedReceiver = null;
             if (TryApplyHeavyFirstTouch(player))
                 return;
 
@@ -294,6 +296,11 @@ namespace FC2026.Gameplay
             return true;
         }
 
+        public void SetIntendedReceiver(FootballPlayerController receiver)
+        {
+            IntendedReceiver = receiver != null && receiver != owner ? receiver : null;
+        }
+
         public void ForcePossession(FootballPlayerController player)
         {
             if (player == null)
@@ -307,6 +314,7 @@ namespace FC2026.Gameplay
             if (player == null)
                 return;
 
+            IntendedReceiver = null;
             LastKicker = player.transform;
             lastTouchTime = Time.time;
             owner = player;
@@ -327,6 +335,7 @@ namespace FC2026.Gameplay
             }
 
             owner = null;
+            IntendedReceiver = null;
             cooldownUntil = Time.time + ReclaimDelay;
             RestoreCollisions();
         }
@@ -338,6 +347,7 @@ namespace FC2026.Gameplay
                 flat = transform.forward;
             flat.Normalize();
 
+            IntendedReceiver = null;
             var kickerController = kicker != null ? kicker.GetComponent<FootballPlayerController>() : null;
             if (kickerController != null)
                 ReleasePossession(false);
@@ -363,6 +373,7 @@ namespace FC2026.Gameplay
         public void ResetBall(Vector3 position)
         {
             owner = null;
+            IntendedReceiver = null;
             LastKicker = null;
             cooldownUntil = 0f;
             lastTouchTime = -99f;
