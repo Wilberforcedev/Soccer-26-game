@@ -1254,7 +1254,11 @@ namespace FC2026.Gameplay
 
             var aimPoint = target.transform.position;
             if (throughBall)
-                aimPoint += new Vector3(0f, 0f, TeamDirection * 5.5f);
+            {
+                // Short combinations need a smaller lead than long passes into space.
+                var throughLead = Mathf.Clamp(2.5f + flatDistance * 0.12f, 2.5f, 6.5f);
+                aimPoint += new Vector3(0f, 0f, TeamDirection * throughLead);
+            }
             if (targetBody != null)
                 aimPoint += new Vector3(targetBody.linearVelocity.x, 0f, targetBody.linearVelocity.z) *
                             (throughBall ? 0.55f : Mathf.Clamp01(flatDistance / speed) * 0.85f);
