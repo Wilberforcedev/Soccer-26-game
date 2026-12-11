@@ -21,6 +21,7 @@
 - [x] Add automatic wide-channel overlaps and underlaps when a teammate carries into the attacking flank.
 - [x] Add a Pass & Follow option that sends the passer on a limited curved continuation after a successful pass.
 - [x] Improve goalkeeper positioning, predicted shot-plane reactions, and skill-based parries that send fast low shots into playable rebound areas.
+- [x] Assign loose-ball and pressing chases by estimated arrival time, including pace, stamina, and current momentum.
 - [x] Vary AI goalkeeper distribution by pressure: lofted outlet when crowded, ground pass when unpressured, clearance if no outlet is available.
 - [x] Let goalkeepers sweep for safe loose balls inside the penalty area while preserving shot-save priority.
 - [x] Add halftime team tactics: balanced, high press, and counter attack.
