@@ -36,6 +36,7 @@
 - [x] Add lofted passing with a quick-tap ground pass and a hold-to-lob mobile control.
 - [x] Add manually aimed, hold-to-charge ground and through dink passes with desktop and mobile controls.
 - [x] Scale AI through-ball lead by pass distance so short combinations are not overhit.
+- [x] Score pass lanes using defender movement during estimated ball travel.
 - [x] Add skill-weighted movement recovery and a stumble response after a carrier is bumped.
 - [x] Add manual jockey movement, faster turning, and longer user-controlled stand-tackle reach.
 - [x] Use balance, agility, and dribbling ratings together in stumble recovery and carried-ball response.
