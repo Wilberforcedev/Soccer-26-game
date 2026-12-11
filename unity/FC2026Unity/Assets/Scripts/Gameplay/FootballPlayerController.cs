@@ -1174,8 +1174,14 @@ namespace FC2026.Gameplay
                 ? (Application.isMobilePlatform ? mobileMove.y : Input.GetAxisRaw("Vertical")) * TeamDirection
                 : 0f;
             var targetX = Mathf.Clamp(-Mathf.Sign(transform.position.x) * 3.3f + aimX * 3.2f, -6.5f, 6.5f);
-            var targetProgress = Mathf.Clamp(44f + forwardAim * 2.5f, 39f, 49f);
+            var targetProgress = IsUserControlled
+                ? Mathf.Clamp(44f + forwardAim * 2.5f, 39f, 49f)
+                : attackingProgress > 42f
+                    ? Mathf.Lerp(33f, 37f, passingStat)
+                    : Mathf.Clamp(attackingProgress + 9f, 40f, 49f);
             var target = new Vector3(targetX, 0f, targetProgress * TeamDirection);
+            if (!IsUserControlled && TryFindCrossReceiver(ball.Position, target, out var receiverTarget))
+                target = receiverTarget;
             var flat = new Vector3(target.x - ball.Position.x, 0f, target.z - ball.Position.z);
             if (flat.sqrMagnitude < 0.01f)
                 return false;
@@ -1197,6 +1203,54 @@ namespace FC2026.Gameplay
             MatchManager3D.Instance?.RegisterPassForOffside(this);
             kickLock = 0.34f;
             return true;
+        }
+
+        private bool TryFindCrossReceiver(Vector3 ballPosition, Vector3 preferredTarget, out Vector3 target)
+        {
+            target = preferredTarget;
+            FootballPlayerController bestReceiver = null;
+            var bestScore = float.MaxValue;
+            var ballProgress = ballPosition.z * TeamDirection;
+
+            foreach (var candidate in Registry)
+            {
+                if (candidate == null || candidate == this || candidate.TeamDirection != TeamDirection ||
+                    candidate.IsGoalkeeper || IsOffsidePassTarget(candidate, ballPosition))
+                    continue;
+
+                var candidatePosition = candidate.transform.position;
+                var receiverProgress = candidatePosition.z * TeamDirection;
+                if (Mathf.Abs(candidatePosition.x) > 20.16f ||
+                    receiverProgress < 34f || receiverProgress > 49.5f ||
+                    receiverProgress < ballProgress - 2f)
+                    continue;
+
+                var distance = Vector2.Distance(
+                    new Vector2(ballPosition.x, ballPosition.z),
+                    new Vector2(candidatePosition.x, candidatePosition.z));
+                var travelTime = Mathf.Clamp(distance / 19f, 0.3f, 1.1f);
+                var body = candidate.Body;
+                var predicted = candidatePosition;
+                if (body != null)
+                    predicted += new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z) * travelTime;
+
+                predicted.x = Mathf.Clamp(predicted.x, -19.5f, 19.5f);
+                predicted.z = Mathf.Clamp(predicted.z * TeamDirection, 34f, 49.5f) * TeamDirection;
+                var targetDistance = Vector2.Distance(
+                    new Vector2(predicted.x, predicted.z),
+                    new Vector2(preferredTarget.x, preferredTarget.z));
+                var openness = NearestOpponentDistance(candidatePosition);
+                var score = targetDistance - Mathf.Min(openness, 8f) * 0.28f -
+                            physicalStat * 0.65f;
+                if (score >= bestScore)
+                    continue;
+
+                bestScore = score;
+                bestReceiver = candidate;
+                target = predicted;
+            }
+
+            return bestReceiver != null;
         }
 
         public bool AttemptClearance()
