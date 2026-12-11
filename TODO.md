@@ -45,6 +45,7 @@
 - [x] Add dedicated balance, agility, and dribbling ratings to player match profiles.
 - [x] Add rating-earned PlayStyles with focused match and CPU decision bonuses, plus responsive career profile badges
 - [x] Add crosses aimed into attacking space from wide positions, including CPU delivery when a runner is in the box.
+- [x] Aim CPU crosses toward an onside, relatively open box runner and use cutbacks near the byline.
 - [x] Add hold-to-charge crossing power on desktop and mobile while retaining joystick/keyboard aim.
 - [x] Add timing- and skill-dependent aerial headers from crosses, with CPU attempts near goal.
 - [x] Add a user-controlled corner setup phase with attackers and defenders moving into the box before delivery.
