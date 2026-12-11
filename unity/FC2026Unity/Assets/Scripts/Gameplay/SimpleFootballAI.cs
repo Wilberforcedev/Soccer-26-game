@@ -317,6 +317,12 @@ namespace FC2026.Gameplay
                 return;
             }
 
+            if (owner == null && ball.IntendedReceiver == controller)
+            {
+                ChaseLooseBall(ball, ballFlat, distToBall);
+                return;
+            }
+
             if (owner != null && owner.TeamDirection == attackDirection)
             {
                 UpdateAttackingRun(ballFlat, distToBall);
