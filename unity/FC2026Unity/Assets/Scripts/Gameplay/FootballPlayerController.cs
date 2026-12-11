@@ -1388,7 +1388,7 @@ namespace FC2026.Gameplay
                 }
                 var laneDistance = Vector2.Distance(new Vector2(origin.x, origin.z),
                     new Vector2(passLaneTarget.x, passLaneTarget.z));
-                var laneRisk = LaneRisk(origin, passLaneTarget, laneDistance);
+                var laneRisk = LaneRisk(origin, passLaneTarget, laneDistance, estimatedSpeed);
                 // Lofted passes can clear a tight ground lane, but close marking still lowers the target's score.
                 var laneRiskPenalty = lofted
                     ? Mathf.Lerp(4.5f, 2.5f, passingStat)
@@ -1475,7 +1475,7 @@ namespace FC2026.Gameplay
             return nearest;
         }
 
-        private float LaneRisk(Vector3 from, Vector3 to, float passDistance)
+        private float LaneRisk(Vector3 from, Vector3 to, float passDistance, float passSpeed)
         {
             var start = new Vector2(from.x, from.z);
             var end = new Vector2(to.x, to.z);
@@ -1484,7 +1484,7 @@ namespace FC2026.Gameplay
             if (length < 0.5f)
                 return 0f;
 
-            var travelTime = Mathf.Clamp(passDistance / 20f, 0.18f, 1.4f);
+            var travelTime = Mathf.Clamp(passDistance / Mathf.Max(passSpeed, 1f), 0.18f, 1.4f);
             var risk = 0f;
             foreach (var candidate in Registry)
             {
