@@ -1380,7 +1380,7 @@ namespace FC2026.Gameplay
                     continue;
 
                 var openness = NearestOpponentDistance(candidate.transform.position);
-                var laneRisk = LaneRisk(origin, candidate.transform.position);
+                var laneRisk = LaneRisk(origin, candidate.transform.position, distance);
                 // Lofted passes can clear a tight ground lane, but close marking still lowers the target's score.
                 var laneRiskPenalty = lofted
                     ? Mathf.Lerp(4.5f, 2.5f, passingStat)
@@ -1451,25 +1451,35 @@ namespace FC2026.Gameplay
             return nearest;
         }
 
-        private float LaneRisk(Vector3 from, Vector3 to)
+        private float LaneRisk(Vector3 from, Vector3 to, float passDistance)
         {
             var start = new Vector2(from.x, from.z);
             var end = new Vector2(to.x, to.z);
-            var length = Vector2.Distance(start, end);
+            var segment = end - start;
+            var length = segment.magnitude;
             if (length < 0.5f)
                 return 0f;
 
+            var travelTime = Mathf.Clamp(passDistance / 20f, 0.18f, 1.4f);
             var risk = 0f;
             foreach (var candidate in Registry)
             {
                 if (candidate == null || candidate.TeamDirection == TeamDirection)
                     continue;
 
-                var point = new Vector2(candidate.transform.position.x, candidate.transform.position.z);
-                var t = Mathf.Clamp01(Vector2.Dot(point - start, end - start) / (length * length));
-                var distance = Vector2.Distance(point, Vector2.Lerp(start, end, t));
+                var currentPosition = new Vector2(candidate.transform.position.x, candidate.transform.position.z);
+                var velocity = candidate.Body != null
+                    ? new Vector2(candidate.Body.linearVelocity.x, candidate.Body.linearVelocity.z)
+                    : Vector2.zero;
+
+                // Estimate where the defender can reach the pass segment during ball travel.
+                var initialT = Mathf.Clamp01(Vector2.Dot(currentPosition - start, segment) / (length * length));
+                var predictedPosition = currentPosition + velocity * (initialT * travelTime);
+                var laneT = Mathf.Clamp01(Vector2.Dot(predictedPosition - start, segment) / (length * length));
+                var defenderAtLane = currentPosition + velocity * (laneT * travelTime);
+                var distance = Vector2.Distance(defenderAtLane, Vector2.Lerp(start, end, laneT));
                 if (distance < 2.4f)
-                    risk += Mathf.Lerp(1f, 0.25f, t) * (1f - distance / 2.4f);
+                    risk += Mathf.Lerp(1f, 0.25f, laneT) * (1f - distance / 2.4f);
             }
             return risk;
         }
