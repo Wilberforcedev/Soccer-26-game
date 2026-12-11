@@ -1180,7 +1180,9 @@ namespace FC2026.Gameplay
                     ? Mathf.Lerp(33f, 37f, passingStat)
                     : Mathf.Clamp(attackingProgress + 9f, 40f, 49f);
             var target = new Vector3(targetX, 0f, targetProgress * TeamDirection);
-            if (!IsUserControlled && TryFindCrossReceiver(ball.Position, target, out var receiverTarget))
+            FootballPlayerController crossReceiver = null;
+            if (!IsUserControlled &&
+                TryFindCrossReceiver(ball.Position, target, out crossReceiver, out var receiverTarget))
                 target = receiverTarget;
             var flat = new Vector3(target.x - ball.Position.x, 0f, target.z - ball.Position.z);
             if (flat.sqrMagnitude < 0.01f)
@@ -1200,13 +1202,16 @@ namespace FC2026.Gameplay
             var useLeftFoot = SelectLeftFoot(ball.Position);
             motion?.TriggerPass(useLeftFoot);
             ball.Kick(flat, speed, lift, transform, Mathf.Sign(-transform.position.x) * 0.8f);
+            ball.SetIntendedReceiver(crossReceiver);
             MatchManager3D.Instance?.RegisterPassForOffside(this);
             kickLock = 0.34f;
             return true;
         }
 
-        private bool TryFindCrossReceiver(Vector3 ballPosition, Vector3 preferredTarget, out Vector3 target)
+        private bool TryFindCrossReceiver(Vector3 ballPosition, Vector3 preferredTarget,
+            out FootballPlayerController receiver, out Vector3 target)
         {
+            receiver = null;
             target = preferredTarget;
             FootballPlayerController bestReceiver = null;
             var bestScore = float.MaxValue;
@@ -1250,6 +1255,7 @@ namespace FC2026.Gameplay
                 target = predicted;
             }
 
+            receiver = bestReceiver;
             return bestReceiver != null;
         }
 
@@ -1348,6 +1354,7 @@ namespace FC2026.Gameplay
                 passFollowArmed = false;
                 BeginPassFollowRun(target.transform.position);
             }
+            ball.SetIntendedReceiver(target);
             MatchManager3D.Instance?.RegisterPassForOffside(this);
             kickLock = 0.26f;
             return true;
