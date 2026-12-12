@@ -19,6 +19,7 @@ namespace FC2026.Core
         private int offsideTeamDirection;
         private int offsideExemptionDirection;
         private FootballPlayerController throwInTaker;
+        private FootballPlayerController indirectFreeKickTaker;
 
         private const float HalfDurationSeconds = 90f;
 
@@ -133,6 +134,7 @@ namespace FC2026.Core
 
         public static bool IsCornerPrep => Instance != null && Instance.cornerPrepActive;
         public bool IsThrowInTaker(FootballPlayerController player) => throwInTaker == player;
+        public bool IsIndirectFreeKickTaker(FootballPlayerController player) => indirectFreeKickTaker == player;
         public bool HasOffsideRestartExemption(FootballPlayerController player) =>
             player != null && offsideExemptionDirection == player.TeamDirection;
 
@@ -140,6 +142,12 @@ namespace FC2026.Core
         {
             if (throwInTaker == taker)
                 throwInTaker = null;
+        }
+
+        public void CompleteIndirectFreeKick(FootballPlayerController taker)
+        {
+            if (indirectFreeKickTaker == taker)
+                indirectFreeKickTaker = null;
         }
         public int CornerPrepDirection => cornerPrepDirection;
         public Vector3 CornerPrepSpot => cornerPrepSpot;
@@ -977,6 +985,7 @@ namespace FC2026.Core
             penaltyPending = label == "PENALTY";
             penaltyTaker = null;
             throwInTaker = null;
+            indirectFreeKickTaker = null;
 
             if (ball != null)
                 ball.ResetBall(spot);
@@ -993,6 +1002,8 @@ namespace FC2026.Core
                     : FootballPlayerController.FindNearestTo(spot, awardedDirection, true);
             if (label == "THROW-IN")
                 throwInTaker = taker;
+            if (label == "OFFSIDE")
+                indirectFreeKickTaker = taker;
 
             if (taker != null && ball != null)
             {
@@ -1890,23 +1901,24 @@ namespace FC2026.Core
             return material;
         }
 
-        public bool HandleDirectThrowInGoal(bool homeGoal, FootballPlayerController thrower)
+        public bool HandleDirectRestartGoal(bool homeGoal, FootballPlayerController kicker, bool isThrowIn)
         {
-            if (thrower == null || resetting || matchFinished || !live)
+            if (kicker == null || resetting || matchFinished || !live)
                 return false;
 
             var goalDirection = homeGoal ? -1 : 1;
-            var awardedDirection = -thrower.TeamDirection;
-            if (thrower.TeamDirection == goalDirection)
+            var awardedDirection = -kicker.TeamDirection;
+            var restartName = isThrowIn ? "throw-in" : "indirect free kick";
+            if (kicker.TeamDirection == goalDirection)
             {
-                // A throw-in into the opponents' goal restarts with a goal kick.
+                // Neither restart can score directly into the opponents' goal.
                 var spot = new Vector3(0f, 0.14f, goalDirection * (PitchLength * 0.5f - 5.5f));
-                commentary = "A throw-in went straight into the goal. Goal kick.";
+                commentary = $"A {restartName} went straight into the goal. Goal kick.";
                 StartCoroutine(RestartPlay(spot, awardedDirection, true, 1.1f, "GOAL KICK"));
             }
             else
             {
-                // A throw-in into the thrower's own goal gives the opponents a corner.
+                // Either restart entering the kicker's own goal gives the opponents a corner.
                 var side = Mathf.Sign(ball != null ? ball.Position.x : 0f);
                 if (side == 0f)
                     side = 1f;
@@ -1914,7 +1926,7 @@ namespace FC2026.Core
                     side * (PitchWidth * 0.5f - 0.5f),
                     0.14f,
                     goalDirection * (PitchLength * 0.5f - 0.5f));
-                commentary = "A throw-in went straight into the thrower's own goal. Corner.";
+                commentary = $"A {restartName} went straight into the kicker's own goal. Corner.";
                 StartCoroutine(RestartPlay(spot, awardedDirection, false, 1.3f, "CORNER"));
             }
 
