@@ -1089,8 +1089,8 @@ namespace FC2026.Core
                 ? FindGoalkeeper(awardedDirection)
                 : userTakesRestart
                     ? userPlayer
-                    : label == "PENALTY"
-                        ? FindBestPenaltyTaker(awardedDirection) ??
+                    : label == "PENALTY" || label == "FREE KICK"
+                        ? FindBestFinishingTaker(awardedDirection) ??
                           FootballPlayerController.FindNearestTo(spot, awardedDirection, true)
                         : FootballPlayerController.FindNearestTo(spot, awardedDirection, true);
             if (label == "THROW-IN")
@@ -1265,7 +1265,7 @@ namespace FC2026.Core
             return controller != null ? controller.TeamDirection : 0;
         }
 
-        private static FootballPlayerController FindBestPenaltyTaker(int teamDirection)
+        private static FootballPlayerController FindBestFinishingTaker(int teamDirection)
         {
             FootballPlayerController best = null;
             var bestRating = float.MinValue;
