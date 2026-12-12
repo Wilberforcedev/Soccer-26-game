@@ -67,6 +67,7 @@
 - [x] Move offside restarts from inside the goal area to the nearest goal-area line point.
 - [x] Keep offside candidates active through opponent deflections and saves until a player gains control.
 - [x] Recalculate offside positions on every deliberate kick, including shots and clearances.
+- [x] Keep offside active after goalkeeper saves but reset it after an outfield player's failed control attempt.
 - [x] Add contextual movement animation for turns and ball-carrying, with sprinting, passing, and shooting actions.
 
 ## Dependency and build health
