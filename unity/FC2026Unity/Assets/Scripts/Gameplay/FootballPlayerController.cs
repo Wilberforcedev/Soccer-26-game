@@ -1180,9 +1180,12 @@ namespace FC2026.Gameplay
                     ? Mathf.Lerp(33f, 37f, passingStat)
                     : Mathf.Clamp(attackingProgress + 9f, 40f, 49f);
             var target = new Vector3(targetX, 0f, targetProgress * TeamDirection);
+            var allowOffsideTarget = MatchManager3D.Instance != null &&
+                                     MatchManager3D.Instance.HasOffsideRestartExemption(this);
             FootballPlayerController crossReceiver = null;
             if (!IsUserControlled &&
-                TryFindCrossReceiver(ball.Position, target, out crossReceiver, out var receiverTarget))
+                TryFindCrossReceiver(ball.Position, target, allowOffsideTarget,
+                    out crossReceiver, out var receiverTarget))
                 target = receiverTarget;
             var flat = new Vector3(target.x - ball.Position.x, 0f, target.z - ball.Position.z);
             if (flat.sqrMagnitude < 0.01f)
@@ -1209,7 +1212,7 @@ namespace FC2026.Gameplay
         }
 
         private bool TryFindCrossReceiver(Vector3 ballPosition, Vector3 preferredTarget,
-            out FootballPlayerController receiver, out Vector3 target)
+            bool allowOffsideTarget, out FootballPlayerController receiver, out Vector3 target)
         {
             receiver = null;
             target = preferredTarget;
@@ -1220,7 +1223,8 @@ namespace FC2026.Gameplay
             foreach (var candidate in Registry)
             {
                 if (candidate == null || candidate == this || candidate.TeamDirection != TeamDirection ||
-                    candidate.IsGoalkeeper || IsOffsidePassTarget(candidate, ballPosition))
+                    candidate.IsGoalkeeper ||
+                    (!allowOffsideTarget && IsOffsidePassTarget(candidate, ballPosition)))
                     continue;
 
                 var candidatePosition = candidate.transform.position;
@@ -1297,7 +1301,8 @@ namespace FC2026.Gameplay
             if (dinked)
                 return AttemptManualDinkedPass(ball, dinkPower01, throughBall);
 
-            var target = FindPassTarget(throughBall, lofted);
+            var allowOffsideTarget = match != null && match.HasOffsideRestartExemption(this);
+            var target = FindPassTarget(throughBall, lofted, allowOffsideTarget);
             if (target == null)
                 return false;
 
@@ -1398,7 +1403,7 @@ namespace FC2026.Gameplay
             return true;
         }
 
-        private FootballPlayerController FindPassTarget(bool throughBall, bool lofted)
+        private FootballPlayerController FindPassTarget(bool throughBall, bool lofted, bool allowOffsideTarget)
         {
             var ball = BallController.Instance;
             var origin = ball != null ? ball.Position : transform.position;
@@ -1416,7 +1421,7 @@ namespace FC2026.Gameplay
                 // Through balls need a runner ahead; regular passes may use the goalkeeper as a safe outlet.
                 if (candidate == null || candidate == this || candidate.TeamDirection != TeamDirection ||
                     (throughBall && candidate.IsGoalkeeper) ||
-                    IsOffsidePassTarget(candidate, origin))
+                    (!allowOffsideTarget && IsOffsidePassTarget(candidate, origin)))
                 {
                     continue;
                 }
