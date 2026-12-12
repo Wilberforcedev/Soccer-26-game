@@ -257,7 +257,13 @@ namespace FC2026.Gameplay
             IsDirectCornerDelivery = false;
             IsDirectKickoffDelivery = false;
             if (TryApplyHeavyFirstTouch(player))
+            {
+                // A goalkeeper parry is a save, so the previous offside phase remains active.
+                // An outfield miscontrol is a deliberate attempt to play the ball and resets it.
+                if (!player.IsGoalkeeper && match != null)
+                    match.CheckOffsideContact(player, true);
                 return;
+            }
 
             if (match != null && match.CheckOffsideContact(player, true))
                 return;
