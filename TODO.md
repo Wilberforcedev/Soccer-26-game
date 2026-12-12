@@ -61,8 +61,9 @@
 ## Dependency and build health
 
 - [ ] Open both Unity projects in their pinned Editor versions, resolve packages, verify Android/project compilation, and commit the generated `Packages/packages-lock.json` files.
+- [ ] Resolve `unity_app` package dependencies in Unity 6.0.1f1 and validate Lobby/Relay host and join on two devices.
 - [ ] Rerun the Unity Android CI build once a runner is available; the last attempted run did not allocate one.
-- [ ] Migrate the separate `unity_app` online prototype from standalone Lobby/Relay packages to the Multiplayer Services SDK before reusing its online code.
+- [x] Migrate the separate `unity_app` online prototype from standalone Lobby/Relay packages to the Multiplayer Services SDK.
 
 ## Mobile quality
 
