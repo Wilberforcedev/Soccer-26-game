@@ -1890,6 +1890,37 @@ namespace FC2026.Core
             return material;
         }
 
+        public bool HandleDirectThrowInGoal(bool homeGoal, FootballPlayerController thrower)
+        {
+            if (thrower == null || resetting || matchFinished || !live)
+                return false;
+
+            var goalDirection = homeGoal ? -1 : 1;
+            var awardedDirection = -thrower.TeamDirection;
+            if (thrower.TeamDirection == goalDirection)
+            {
+                // A throw-in into the opponents' goal restarts with a goal kick.
+                var spot = new Vector3(0f, 0.14f, goalDirection * (PitchLength * 0.5f - 5.5f));
+                commentary = "A throw-in went straight into the goal. Goal kick.";
+                StartCoroutine(RestartPlay(spot, awardedDirection, true, 1.1f, "GOAL KICK"));
+            }
+            else
+            {
+                // A throw-in into the thrower's own goal gives the opponents a corner.
+                var side = Mathf.Sign(ball != null ? ball.Position.x : 0f);
+                if (side == 0f)
+                    side = 1f;
+                var spot = new Vector3(
+                    side * (PitchWidth * 0.5f - 0.5f),
+                    0.14f,
+                    goalDirection * (PitchLength * 0.5f - 0.5f));
+                commentary = "A throw-in went straight into the thrower's own goal. Corner.";
+                StartCoroutine(RestartPlay(spot, awardedDirection, false, 1.3f, "CORNER"));
+            }
+
+            return true;
+        }
+
         public void RegisterGoal(bool homeGoal)
         {
             if (resetting || matchFinished || !live)
