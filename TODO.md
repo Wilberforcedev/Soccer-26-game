@@ -56,6 +56,7 @@
 - [x] Add controlled overhead throw-ins from hand height, with an animated delivery and a nearby teammate target.
 - [x] Keep human restart takers at the ball and make CPU throw-in takers release play promptly.
 - [x] Enforce basic offside positions on passes and restart play with an indirect free kick when an offside player touches the ball.
+- [x] Respect throw-in, corner, and goal-kick exemptions when selecting pass and cross receivers.
 - [x] Add contextual movement animation for turns and ball-carrying, with sprinting, passing, and shooting actions.
 
 ## Dependency and build health
