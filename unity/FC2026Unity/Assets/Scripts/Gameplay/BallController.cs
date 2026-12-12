@@ -217,6 +217,7 @@ namespace FC2026.Gameplay
                 ReleasePossession(false);
 
             IntendedReceiver = null;
+            IsDirectThrowInDelivery = false;
             if (TryApplyHeavyFirstTouch(player))
                 return;
 
@@ -318,6 +319,7 @@ namespace FC2026.Gameplay
                 return;
 
             IntendedReceiver = null;
+            IsDirectThrowInDelivery = false;
             LastKicker = player.transform;
             lastTouchTime = Time.time;
             owner = player;
