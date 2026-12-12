@@ -20,6 +20,7 @@ namespace FC2026.Core
         private int offsideExemptionDirection;
         private FootballPlayerController throwInTaker;
         private FootballPlayerController indirectFreeKickTaker;
+        private FootballPlayerController directFreeKickTaker;
 
         private const float HalfDurationSeconds = 90f;
 
@@ -135,6 +136,7 @@ namespace FC2026.Core
         public static bool IsCornerPrep => Instance != null && Instance.cornerPrepActive;
         public bool IsThrowInTaker(FootballPlayerController player) => throwInTaker == player;
         public bool IsIndirectFreeKickTaker(FootballPlayerController player) => indirectFreeKickTaker == player;
+        public bool IsDirectFreeKickTaker(FootballPlayerController player) => directFreeKickTaker == player;
         public bool HasOffsideRestartExemption(FootballPlayerController player) =>
             player != null && offsideExemptionDirection == player.TeamDirection;
 
@@ -148,6 +150,12 @@ namespace FC2026.Core
         {
             if (indirectFreeKickTaker == taker)
                 indirectFreeKickTaker = null;
+        }
+
+        public void CompleteDirectFreeKick(FootballPlayerController taker)
+        {
+            if (directFreeKickTaker == taker)
+                directFreeKickTaker = null;
         }
         public int CornerPrepDirection => cornerPrepDirection;
         public Vector3 CornerPrepSpot => cornerPrepSpot;
@@ -986,6 +994,7 @@ namespace FC2026.Core
             penaltyTaker = null;
             throwInTaker = null;
             indirectFreeKickTaker = null;
+            directFreeKickTaker = null;
 
             if (ball != null)
                 ball.ResetBall(spot);
@@ -1005,6 +1014,8 @@ namespace FC2026.Core
                 throwInTaker = taker;
             if (label == "OFFSIDE" || label == "INDIRECT FREE KICK")
                 indirectFreeKickTaker = taker;
+            if (label == "FREE KICK")
+                directFreeKickTaker = taker;
 
             if (taker != null && ball != null)
             {
@@ -1911,6 +1922,25 @@ namespace FC2026.Core
             var spot = ball != null ? ball.Position : taker.transform.position;
             spot.y = 0.14f;
             StartCoroutine(RestartPlay(spot, -taker.TeamDirection, false, 0.9f, "INDIRECT FREE KICK"));
+            return true;
+        }
+
+        public bool HandleDirectFreeKickOwnGoal(bool homeGoal, FootballPlayerController kicker)
+        {
+            if (kicker == null || resetting || matchFinished || !live)
+                return false;
+
+            var goalDirection = homeGoal ? -1 : 1;
+            var awardedDirection = -kicker.TeamDirection;
+            var side = Mathf.Sign(ball != null ? ball.Position.x : 0f);
+            if (side == 0f)
+                side = 1f;
+            var spot = new Vector3(
+                side * (PitchWidth * 0.5f - 0.5f),
+                0.14f,
+                goalDirection * (PitchLength * 0.5f - 0.5f));
+            commentary = "A direct free kick went straight into the taker's own goal. Corner.";
+            StartCoroutine(RestartPlay(spot, awardedDirection, false, 1.3f, "CORNER"));
             return true;
         }
 
