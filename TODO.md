@@ -60,6 +60,7 @@
 - [x] Prevent direct goals from throw-ins and offside indirect free kicks, awarding the correct goal kick or corner.
 - [x] Award an indirect free kick when a direct or indirect free-kick taker touches the ball twice before another player.
 - [x] Award a corner when a direct free kick enters the kicker's own goal without another player touching it.
+- [x] Award a corner when a goal kick or corner enters the taker's own goal without another player touching it.
 - [x] Add contextual movement animation for turns and ball-carrying, with sprinting, passing, and shooting actions.
 
 ## Dependency and build health
