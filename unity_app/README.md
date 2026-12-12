@@ -25,7 +25,7 @@ The code uses anonymous sign-in for the prototype. Production accounts should li
 
 `UnityServicesOnlineSession` initializes Unity Services, signs in anonymously, creates and joins Lobby records, creates and joins Relay allocations, writes the Relay join code into lobby data, sends lobby heartbeats, refreshes lobby state, updates ready state, and leaves cleanly. `NetworkSessionManager` remains available for local/LAN testing. `NetworkMatchState` keeps the score, match clock, and goal events server-authoritative. `NetworkPlayerIdentity` synchronizes display name, team side, and ready state. `NetworkSessionPanel` exposes a temporary mobile-friendly create/join interface.
 
-Unity documents the classic Lobby + Relay workflow at https://docs.unity.com/en-us/mps-sdk/tutorials/relay-and-ngo. Unity also marks the standalone `com.unity.services.relay` package as deprecated for Unity 6; after this prototype is proven, migrate the session orchestration to the current Multiplayer Services SDK sessions API while preserving the lobby-code UX.
+The project uses the unified `com.unity.services.multiplayer` package for Lobby and Relay, with the direct service APIs to preserve the existing lobby-code flow. Relay host and client transport data are created through the SDK's allocation conversion helper. Unity recommends the unified Multiplayer Services package for Unity 6 projects; the standalone Lobby and Relay packages are deprecated. The code still maintains its own lobby heartbeat and polling rather than using the Sessions API.
 
 ## Match and career systems
 
