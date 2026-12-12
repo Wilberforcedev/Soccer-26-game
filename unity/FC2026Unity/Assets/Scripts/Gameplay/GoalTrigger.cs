@@ -23,6 +23,14 @@ namespace FC2026.Gameplay
             var scorer = ball.LastKicker;
             var scorerController = scorer != null ? scorer.GetComponent<FootballPlayerController>() : null;
             var scoringDirection = HomeGoal ? -1 : 1;
+            var isGoalKick = ball.IsDirectGoalKickDelivery;
+            if ((isGoalKick || ball.IsDirectCornerDelivery) && scorerController != null &&
+                scorerController.TeamDirection != scoringDirection)
+            {
+                Match.HandleGoalKickOrCornerOwnGoal(HomeGoal, scorerController, isGoalKick);
+                return;
+            }
+
             if (ball.IsDirectFreeKickDelivery && scorerController != null &&
                 scorerController.TeamDirection != scoringDirection)
             {
