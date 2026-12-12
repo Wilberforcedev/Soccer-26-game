@@ -994,7 +994,7 @@ namespace FC2026.Core
 
             var userTakesRestart = userPlayer != null &&
                                    userPlayer.TeamDirection == awardedDirection &&
-                                   (label == "THROW-IN" || label == "PENALTY" || label == "FREE KICK");
+                                   (label == "THROW-IN" || label == "PENALTY" || label == "FREE KICK" || label == "OFFSIDE");
             var taker = useGoalkeeper
                 ? FindGoalkeeper(awardedDirection)
                 : userTakesRestart
