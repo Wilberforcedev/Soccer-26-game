@@ -22,14 +22,20 @@ namespace FC2026.Gameplay
             lastGoalAt = Time.time;
             var scorer = ball.LastKicker;
             var scorerController = scorer != null ? scorer.GetComponent<FootballPlayerController>() : null;
+            var scoringDirection = HomeGoal ? -1 : 1;
+            if (ball.IsDirectFreeKickDelivery && scorerController != null &&
+                scorerController.TeamDirection != scoringDirection)
+            {
+                Match.HandleDirectFreeKickOwnGoal(HomeGoal, scorerController);
+                return;
+            }
+
             var isThrowIn = ball.IsDirectThrowInDelivery;
             if ((isThrowIn || ball.IsIndirectFreeKickDelivery) && scorerController != null)
             {
                 Match.HandleDirectRestartGoal(HomeGoal, scorerController, isThrowIn);
                 return;
             }
-
-            var scoringDirection = HomeGoal ? -1 : 1;
             if (scorerController != null && scorerController.TeamDirection == scoringDirection)
             {
                 // Only celebrate when the last touch belongs to the team awarded the goal.
