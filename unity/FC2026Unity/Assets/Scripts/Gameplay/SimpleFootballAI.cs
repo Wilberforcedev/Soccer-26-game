@@ -1038,16 +1038,35 @@ namespace FC2026.Gameplay
         private bool IsClosestDefenderToReceiver(FootballPlayerController receiver, Vector3 ballFlat)
         {
             var target = Flat(receiver.transform.position);
+            var ballTarget = ballFlat;
+            var ball = BallController.Instance;
+            if (ball != null && ball.Owner == null)
+                ballTarget += Flat(ball.Velocity) * 0.2f;
+
+            FootballPlayerController ballChaser = null;
+            var bestBallArrival = float.MaxValue;
+            foreach (var mate in FootballPlayerController.All)
+            {
+                if (mate == null || mate.TeamDirection != attackDirection || mate.IsGoalkeeper)
+                    continue;
+
+                var arrivalTime = EstimateArrivalTime(mate, ballTarget);
+                if (arrivalTime < bestBallArrival)
+                {
+                    bestBallArrival = arrivalTime;
+                    ballChaser = mate;
+                }
+            }
+
             var myArrivalTime = EstimateArrivalTime(controller, target);
             foreach (var mate in FootballPlayerController.All)
             {
-                if (mate == null || mate == controller || mate.TeamDirection != attackDirection ||
-                    mate.IsGoalkeeper)
+                if (mate == null || mate == controller || mate == ballChaser ||
+                    mate.TeamDirection != attackDirection || mate.IsGoalkeeper)
                     continue;
 
                 var mateAi = mate.GetComponent<SimpleFootballAI>();
-                if (mateAi == null || mateAi.role != PlayerRole.Defender ||
-                    mateAi.IsClosestToBall(ballFlat))
+                if (mateAi == null || mateAi.role != PlayerRole.Defender)
                     continue;
 
                 if (EstimateArrivalTime(mate, target) < myArrivalTime - 0.02f)
