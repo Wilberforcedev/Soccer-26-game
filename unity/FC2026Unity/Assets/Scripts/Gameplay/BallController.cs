@@ -36,6 +36,8 @@ namespace FC2026.Gameplay
         public bool IsDirectThrowInDelivery { get; private set; }
         public bool IsIndirectFreeKickDelivery { get; private set; }
         public bool IsDirectFreeKickDelivery { get; private set; }
+        public bool IsDirectGoalKickDelivery { get; private set; }
+        public bool IsDirectCornerDelivery { get; private set; }
         public FootballPlayerController IntendedReceiver { get; private set; }
         public Vector3 Position => transform.position;
         public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
@@ -79,6 +81,8 @@ namespace FC2026.Gameplay
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
             IsDirectFreeKickDelivery = false;
+            IsDirectGoalKickDelivery = false;
+            IsDirectCornerDelivery = false;
             if (MatchManager3D.Instance != null &&
                 MatchManager3D.Instance.CheckOffsideContact(player))
                 return;
@@ -244,6 +248,8 @@ namespace FC2026.Gameplay
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
             IsDirectFreeKickDelivery = false;
+            IsDirectGoalKickDelivery = false;
+            IsDirectCornerDelivery = false;
             if (TryApplyHeavyFirstTouch(player))
                 return;
 
@@ -351,6 +357,8 @@ namespace FC2026.Gameplay
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
             IsDirectFreeKickDelivery = false;
+            IsDirectGoalKickDelivery = false;
+            IsDirectCornerDelivery = false;
             LastKicker = player.transform;
             lastTouchTime = Time.time;
             owner = player;
@@ -375,6 +383,8 @@ namespace FC2026.Gameplay
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
             IsDirectFreeKickDelivery = false;
+            IsDirectGoalKickDelivery = false;
+            IsDirectCornerDelivery = false;
             cooldownUntil = Time.time + ReclaimDelay;
             RestoreCollisions();
         }
@@ -392,10 +402,16 @@ namespace FC2026.Gameplay
                                      match.IsIndirectFreeKickTaker(kickerController);
             var isDirectFreeKick = kickerController != null && match != null &&
                                    match.IsDirectFreeKickTaker(kickerController);
+            var isGoalKick = kickerController != null && match != null &&
+                             match.IsGoalKickTaker(kickerController);
+            var isCornerRestart = kickerController != null && match != null &&
+                                  match.IsCornerRestartTaker(kickerController);
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
             IsDirectFreeKickDelivery = false;
+            IsDirectGoalKickDelivery = false;
+            IsDirectCornerDelivery = false;
             if (kickerController != null)
                 ReleasePossession(false);
             else
@@ -403,11 +419,17 @@ namespace FC2026.Gameplay
 
             IsIndirectFreeKickDelivery = isIndirectFreeKick;
             IsDirectFreeKickDelivery = isDirectFreeKick;
+            IsDirectGoalKickDelivery = isGoalKick;
+            IsDirectCornerDelivery = isCornerRestart;
             freeKickSecondTouchPlayer = (isIndirectFreeKick || isDirectFreeKick) ? kickerController : null;
             if (isIndirectFreeKick)
                 match.CompleteIndirectFreeKick(kickerController);
             if (isDirectFreeKick)
                 match.CompleteDirectFreeKick(kickerController);
+            if (isGoalKick)
+                match.CompleteGoalKick(kickerController);
+            if (isCornerRestart)
+                match.CompleteCornerRestart(kickerController);
 
             LastKicker = kicker;
             lastTouchTime = Time.time;
@@ -432,6 +454,8 @@ namespace FC2026.Gameplay
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
             IsDirectFreeKickDelivery = false;
+            IsDirectGoalKickDelivery = false;
+            IsDirectCornerDelivery = false;
             freeKickSecondTouchPlayer = null;
             LastKicker = null;
             cooldownUntil = 0f;
