@@ -44,6 +44,7 @@ namespace FC2026
         public async Task<bool> CreateLobbyAndHostAsync(string lobbyName, int maxPlayers = 2)
         {
             await EnsureInitializedAsync();
+            var lobbyCreated = false;
             try
             {
                 var allocation = await RelayService.Instance.CreateAllocationAsync(maxPlayers - 1);
@@ -60,30 +61,64 @@ namespace FC2026
                             { RelayJoinCodeKey, new DataObject(DataObject.VisibilityOptions.Member, RelayJoinCode) }
                         }
                     });
-                if (!NetworkManager.Singleton.StartHost()) { SetStatus("Host failed"); return false; }
+                lobbyCreated = true;
+                if (!NetworkManager.Singleton.StartHost())
+                {
+                    NetworkManager.Singleton?.Shutdown();
+                    await CleanupLobbyAsync(true);
+                    SetStatus("Host failed");
+                    return false;
+                }
                 SetStatus($"Hosting {CurrentLobby.Name} • Code {RelayJoinCode}");
                 LobbyChanged?.Invoke(CurrentLobby);
                 return true;
             }
-            catch (Exception exception) { SetStatus($"Create lobby failed: {exception.Message}"); return false; }
+            catch (Exception exception)
+            {
+                NetworkManager.Singleton?.Shutdown();
+                if (lobbyCreated)
+                    await CleanupLobbyAsync(true);
+                SetStatus($"Create lobby failed: {exception.Message}");
+                return false;
+            }
         }
 
         public async Task<bool> JoinLobbyAndClientAsync(string lobbyCode)
         {
             await EnsureInitializedAsync();
+            var lobbyJoined = false;
             try
             {
                 CurrentLobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode.Trim().ToUpperInvariant());
-                if (!CurrentLobby.Data.TryGetValue(RelayJoinCodeKey, out var relayData)) { SetStatus("Lobby has no Relay code"); return false; }
+                lobbyJoined = true;
+                if (!CurrentLobby.Data.TryGetValue(RelayJoinCodeKey, out var relayData))
+                {
+                    await CleanupLobbyAsync(false);
+                    SetStatus("Lobby has no Relay code");
+                    return false;
+                }
                 RelayJoinCode = relayData.Value;
                 var joinAllocation = await RelayService.Instance.JoinAllocationAsync(RelayJoinCode);
                 ConfigureClientRelay(joinAllocation);
-                if (!NetworkManager.Singleton.StartClient()) { SetStatus("Client failed"); return false; }
+                if (!NetworkManager.Singleton.StartClient())
+                {
+                    NetworkManager.Singleton?.Shutdown();
+                    await CleanupLobbyAsync(false);
+                    SetStatus("Client failed");
+                    return false;
+                }
                 SetStatus($"Joining {CurrentLobby.Name}");
                 LobbyChanged?.Invoke(CurrentLobby);
                 return true;
             }
-            catch (Exception exception) { SetStatus($"Join lobby failed: {exception.Message}"); return false; }
+            catch (Exception exception)
+            {
+                NetworkManager.Singleton?.Shutdown();
+                if (lobbyJoined)
+                    await CleanupLobbyAsync(false);
+                SetStatus($"Join lobby failed: {exception.Message}");
+                return false;
+            }
         }
 
         public async Task RefreshLobbyAsync()
@@ -117,6 +152,28 @@ namespace FC2026
             CurrentLobby = null;
             RelayJoinCode = string.Empty;
             SetStatus("Offline");
+        }
+
+        private async Task CleanupLobbyAsync(bool deleteLobby)
+        {
+            var lobby = CurrentLobby;
+            if (lobby == null)
+                return;
+
+            try
+            {
+                if (deleteLobby)
+                    await LobbyService.Instance.DeleteLobbyAsync(lobby.Id);
+                else if (AuthenticationService.Instance.IsSignedIn)
+                    await LobbyService.Instance.RemovePlayerAsync(lobby.Id, AuthenticationService.Instance.PlayerId);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"Lobby cleanup failed: {exception.Message}");
+            }
+
+            CurrentLobby = null;
+            RelayJoinCode = string.Empty;
         }
 
         private async Task EnsureInitializedAsync()
