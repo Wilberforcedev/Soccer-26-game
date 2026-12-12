@@ -11,6 +11,7 @@
 - [x] Let play continue briefly after fouls when the fouled team retains possession; bring play back if possession is lost.
 - [x] Stage penalty players behind the mark, hold them until the kick, and keep the taker on the spot while aiming.
 - [x] Select CPU penalty takers by shooting ability, with stamina as a small tie-breaker.
+- [x] Select CPU direct free-kick takers by shooting ability, with stamina as a small tie-breaker.
 - [x] Let pressured CPU defenders clear danger from their own defensive third.
 - [x] Add acceleration to carried-ball movement so the ball responds less like it is attached to the player.
 - [x] Make difficult first touches more likely under pressure and at higher incoming ball speeds.
