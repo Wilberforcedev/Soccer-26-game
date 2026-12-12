@@ -66,6 +66,7 @@
 - [x] Give restart takers forced possession even while live play is stopped.
 - [x] Move offside restarts from inside the goal area to the nearest goal-area line point.
 - [x] Keep offside candidates active through opponent deflections and saves until a player gains control.
+- [x] Recalculate offside positions on every deliberate kick, including shots and clearances.
 - [x] Add contextual movement animation for turns and ball-carrying, with sprinting, passing, and shooting actions.
 
 ## Dependency and build health
