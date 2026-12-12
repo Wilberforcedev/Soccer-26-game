@@ -171,6 +171,12 @@ namespace FC2026.Core
                 indirectFreeKickTaker = null;
         }
 
+        public void CompletePenalty(FootballPlayerController taker)
+        {
+            if (penaltyTaker == taker)
+                penaltyTaker = null;
+        }
+
         public void CompleteDirectFreeKick(FootballPlayerController taker)
         {
             if (directFreeKickTaker == taker)
