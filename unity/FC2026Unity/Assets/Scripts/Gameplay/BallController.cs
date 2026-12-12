@@ -480,6 +480,9 @@ namespace FC2026.Gameplay
             if (isKickoff)
                 match.CompleteKickoff(kickerController);
 
+            if (kickerController != null)
+                match.RegisterPassForOffside(kickerController);
+
             LastKicker = kicker;
             lastTouchTime = Time.time;
             cooldownUntil = Time.time + ReclaimDelay;
