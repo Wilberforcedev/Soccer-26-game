@@ -22,6 +22,12 @@ namespace FC2026.Gameplay
             lastGoalAt = Time.time;
             var scorer = ball.LastKicker;
             var scorerController = scorer != null ? scorer.GetComponent<FootballPlayerController>() : null;
+            if (ball.IsDirectThrowInDelivery && scorerController != null)
+            {
+                Match.HandleDirectThrowInGoal(HomeGoal, scorerController);
+                return;
+            }
+
             var scoringDirection = HomeGoal ? -1 : 1;
             if (scorerController != null && scorerController.TeamDirection == scoringDirection)
             {
