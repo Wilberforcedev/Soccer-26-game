@@ -35,6 +35,7 @@ namespace FC2026.Gameplay
         public FootballPlayerController Owner => owner;
         public bool IsDirectThrowInDelivery { get; private set; }
         public bool IsIndirectFreeKickDelivery { get; private set; }
+        public bool IsDirectFreeKickDelivery { get; private set; }
         public FootballPlayerController IntendedReceiver { get; private set; }
         public Vector3 Position => transform.position;
         public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
@@ -77,6 +78,7 @@ namespace FC2026.Gameplay
 
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
+            IsDirectFreeKickDelivery = false;
             if (MatchManager3D.Instance != null &&
                 MatchManager3D.Instance.CheckOffsideContact(player))
                 return;
@@ -241,6 +243,7 @@ namespace FC2026.Gameplay
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
+            IsDirectFreeKickDelivery = false;
             if (TryApplyHeavyFirstTouch(player))
                 return;
 
@@ -347,6 +350,7 @@ namespace FC2026.Gameplay
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
+            IsDirectFreeKickDelivery = false;
             LastKicker = player.transform;
             lastTouchTime = Time.time;
             owner = player;
@@ -370,6 +374,7 @@ namespace FC2026.Gameplay
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
+            IsDirectFreeKickDelivery = false;
             cooldownUntil = Time.time + ReclaimDelay;
             RestoreCollisions();
         }
@@ -385,18 +390,24 @@ namespace FC2026.Gameplay
             var match = MatchManager3D.Instance;
             var isIndirectFreeKick = kickerController != null && match != null &&
                                      match.IsIndirectFreeKickTaker(kickerController);
+            var isDirectFreeKick = kickerController != null && match != null &&
+                                   match.IsDirectFreeKickTaker(kickerController);
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
+            IsDirectFreeKickDelivery = false;
             if (kickerController != null)
                 ReleasePossession(false);
             else
                 owner = null;
 
             IsIndirectFreeKickDelivery = isIndirectFreeKick;
+            IsDirectFreeKickDelivery = isDirectFreeKick;
             indirectFreeKickSecondTouchPlayer = isIndirectFreeKick ? kickerController : null;
             if (isIndirectFreeKick)
                 match.CompleteIndirectFreeKick(kickerController);
+            if (isDirectFreeKick)
+                match.CompleteDirectFreeKick(kickerController);
 
             LastKicker = kicker;
             lastTouchTime = Time.time;
@@ -420,6 +431,7 @@ namespace FC2026.Gameplay
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
+            IsDirectFreeKickDelivery = false;
             indirectFreeKickSecondTouchPlayer = null;
             LastKicker = null;
             cooldownUntil = 0f;
