@@ -64,6 +64,7 @@
 - [ ] Resolve `unity_app` package dependencies in Unity 6.0.1f1 and validate Lobby/Relay host and join on two devices.
 - [ ] Rerun the Unity Android CI build once a runner is available; the last attempted run did not allocate one.
 - [x] Migrate the separate `unity_app` online prototype from standalone Lobby/Relay packages to the Multiplayer Services SDK.
+- [x] Clean up lobby membership when online host or join setup fails.
 
 ## Mobile quality
 
