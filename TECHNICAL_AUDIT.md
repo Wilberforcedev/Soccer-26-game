@@ -6,6 +6,8 @@
 
 > This is a code-and-configuration review only. Unity Editor was not available in this review environment, so the project was not compiled, played, profiled, or tested on Android. Findings are not a substitute for runtime QA.
 
+**Follow-up:** 12 December 2026 — package manifests and the online-session prototype were rechecked after the dependency migration.
+
 ## Executive assessment
 
 The project has substantial gameplay breadth and a clear primary platform (Unity 6.3 LTS / Android). Its biggest current risk is **validation and stability**, not a lack of features. The README and backlog describe many match and career systems, but the active Unity project has no checked-in test suite visible in its tree. CI currently builds Android only when Unity licensing is configured; that verifies buildability, not gameplay correctness.
@@ -22,7 +24,7 @@ The project has substantial gameplay breadth and a clear primary platform (Unity
 
 ### P1 — Gameplay quality and systems confidence
 
-- **The separate Unity 6.0 prototype uses deprecated standalone online packages.** `unity_app` references Lobby 1.2.0 and Relay 1.2.0. Unity now recommends `com.unity.services.multiplayer` instead. The active `unity/FC2026Unity` match does not depend on these online-service packages. Migrate the prototype before reusing its online features; see [Unity's migration path](https://docs.unity.com/en-us/mps-sdk/migration-path).
+- **The separate Unity 6.0 prototype has been migrated off the deprecated standalone Lobby and Relay packages.** `unity_app` now pins Multiplayer Services 2.5.1 with Authentication 3.9.1 and Core 1.19.1, and configures UTP Relay data through `AllocationUtils`. Unity lists Multiplayer Services 2.5.1 for Editor 6000.0 and documents this API migration. The package resolver and runtime flow remain unverified because no Unity Editor is available; keep the lock-file and two-device checks open. See [Unity's package compatibility list](https://docs.unity.com/en-us/engine/6000.0/manual/packages-list/packages-all/pack-safe/com-unity-services-multiplayer) and [migration path](https://docs.unity.com/en-us/mps-sdk/migration-path).
 - **Unused UI, Timeline, and test packages were removed from the active match.** A scan of its 28 C# files and tracked scene/assets found no TextMesh Pro, UGUI, Timeline, or Unity Test Framework references. Unity Collaboration and IDE integrations remain editor tools; gameplay uses built-in Unity APIs.
 - **Ball and player control have many interacting state flags.** The player controller handles queued/held input, charge states, pass follow, shielding, corner setup/avoidance and off-balance recovery. This makes regressions likely when features overlap. Tests should cover action priority, input cancellation, possession transitions and cooldowns; consider consolidating related flags into explicit state machines as a later refactor.
 - **AI tuning needs scenario-based validation.** The AI includes tactical presets, role/anchor logic, triggered runs, pressure and difficulty. Validate repeatable scenarios (team in possession, defending lead, trailing late, corner, wide cross, goalkeeper) and record observed outcomes rather than relying on ad-hoc play.
