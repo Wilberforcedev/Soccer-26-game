@@ -523,15 +523,18 @@ namespace FC2026.Core
                 offsideTeamDirection = attackDirection;
         }
 
-        public bool CheckOffsideContact(FootballPlayerController player)
+        public bool CheckOffsideContact(FootballPlayerController player, bool playerHasControl = false)
         {
             if (player == null || !live || resetting)
                 return false;
 
             var isOffside = player.TeamDirection == offsideTeamDirection &&
                             offsideCandidates.Contains(player);
-            offsideCandidates.Clear();
-            offsideTeamDirection = 0;
+            if (isOffside || playerHasControl)
+            {
+                offsideCandidates.Clear();
+                offsideTeamDirection = 0;
+            }
             offsideExemptionDirection = 0;
 
             if (!isOffside)
