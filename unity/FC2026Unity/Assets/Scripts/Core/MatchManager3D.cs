@@ -143,6 +143,7 @@ namespace FC2026.Core
         public bool IsGoalKickTaker(FootballPlayerController player) => goalKickTaker == player;
         public bool IsCornerRestartTaker(FootballPlayerController player) => cornerRestartTaker == player;
         public bool IsKickoffTaker(FootballPlayerController player) => kickoffTaker == player;
+        public bool IsPenaltyTaker(FootballPlayerController player) => penaltyTaker == player;
 
         public void CompleteKickoff(FootballPlayerController taker)
         {
@@ -1122,7 +1123,7 @@ namespace FC2026.Core
                 "PENALTY" => "A penalty kick is awarded.",
                 "THROW-IN" => "A throw-in restarts the game down the touchline.",
                 "OFFSIDE" => "An offside offence is given. The other team takes an indirect free kick.",
-                "INDIRECT FREE KICK" => "A free-kick taker touched the ball twice. Indirect free kick.",
+                "INDIRECT FREE KICK" => "A restart taker touched the ball twice. Indirect free kick.",
                 _ => "Play restarts."
             };
 
@@ -1952,7 +1953,7 @@ namespace FC2026.Core
             return material;
         }
 
-        public bool HandleFreeKickDoubleTouch(FootballPlayerController taker)
+        public bool HandleRestartDoubleTouch(FootballPlayerController taker)
         {
             if (taker == null || resetting || matchFinished || !live)
                 return false;
