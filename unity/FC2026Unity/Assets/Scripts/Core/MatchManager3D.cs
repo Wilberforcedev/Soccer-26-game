@@ -994,7 +994,8 @@ namespace FC2026.Core
 
             var userTakesRestart = userPlayer != null &&
                                    userPlayer.TeamDirection == awardedDirection &&
-                                   (label == "THROW-IN" || label == "PENALTY" || label == "FREE KICK" || label == "OFFSIDE");
+                                   (label == "THROW-IN" || label == "PENALTY" || label == "FREE KICK" ||
+                                    label == "OFFSIDE" || label == "INDIRECT FREE KICK");
             var taker = useGoalkeeper
                 ? FindGoalkeeper(awardedDirection)
                 : userTakesRestart
@@ -1002,7 +1003,7 @@ namespace FC2026.Core
                     : FootballPlayerController.FindNearestTo(spot, awardedDirection, true);
             if (label == "THROW-IN")
                 throwInTaker = taker;
-            if (label == "OFFSIDE")
+            if (label == "OFFSIDE" || label == "INDIRECT FREE KICK")
                 indirectFreeKickTaker = taker;
 
             if (taker != null && ball != null)
@@ -1072,6 +1073,7 @@ namespace FC2026.Core
                 "PENALTY" => "A penalty kick is awarded.",
                 "THROW-IN" => "A throw-in restarts the game down the touchline.",
                 "OFFSIDE" => "An offside offence is given. The other team takes an indirect free kick.",
+                "INDIRECT FREE KICK" => "A second touch before another player. Indirect free kick.",
                 _ => "Play restarts."
             };
 
@@ -1899,6 +1901,17 @@ namespace FC2026.Core
             var material = new Material(shader) { color = color };
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
             return material;
+        }
+
+        public bool HandleIndirectFreeKickDoubleTouch(FootballPlayerController taker)
+        {
+            if (taker == null || resetting || matchFinished || !live)
+                return false;
+
+            var spot = ball != null ? ball.Position : taker.transform.position;
+            spot.y = 0.14f;
+            StartCoroutine(RestartPlay(spot, -taker.TeamDirection, false, 0.9f, "INDIRECT FREE KICK"));
+            return true;
         }
 
         public bool HandleDirectRestartGoal(bool homeGoal, FootballPlayerController kicker, bool isThrowIn)
