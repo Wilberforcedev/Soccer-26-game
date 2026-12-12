@@ -75,6 +75,7 @@
 - [ ] Rerun the Unity Android CI build once a runner is available; the last attempted run did not allocate one.
 - [x] Migrate the separate `unity_app` online prototype from standalone Lobby/Relay packages to the Multiplayer Services SDK.
 - [x] Clean up lobby membership when online host or join setup fails.
+- [x] Align Unity Version Control and Unity Transport package pins with releases for each project's Editor line.
 
 ## Mobile quality
 
