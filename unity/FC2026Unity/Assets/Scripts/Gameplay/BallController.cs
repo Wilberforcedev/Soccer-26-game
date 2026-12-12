@@ -346,8 +346,23 @@ namespace FC2026.Gameplay
         {
             if (player == null)
                 return;
-            ReleasePossession(false);
-            Claim(player);
+
+            if (owner != null)
+                ReleasePossession(false);
+
+            IntendedReceiver = null;
+            IsDirectThrowInDelivery = false;
+            IsIndirectFreeKickDelivery = false;
+            IsDirectFreeKickDelivery = false;
+            IsDirectGoalKickDelivery = false;
+            IsDirectCornerDelivery = false;
+            IsDirectKickoffDelivery = false;
+            restartSecondTouchPlayer = null;
+            owner = player;
+            LastKicker = player.transform;
+            lastTouchTime = Time.time;
+            cooldownUntil = Time.time + 0.1f;
+            IgnoreCollisionsWith(player, 0.4f);
         }
 
         public void Steal(FootballPlayerController player)
