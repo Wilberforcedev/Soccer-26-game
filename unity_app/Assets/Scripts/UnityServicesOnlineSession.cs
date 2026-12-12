@@ -45,6 +45,7 @@ namespace FC2026
         {
             await EnsureInitializedAsync();
             var lobbyCreated = false;
+            var hostStartAttempted = false;
             try
             {
                 var allocation = await RelayService.Instance.CreateAllocationAsync(maxPlayers - 1);
@@ -62,6 +63,7 @@ namespace FC2026
                         }
                     });
                 lobbyCreated = true;
+                hostStartAttempted = true;
                 if (!NetworkManager.Singleton.StartHost())
                 {
                     NetworkManager.Singleton?.Shutdown();
@@ -75,7 +77,8 @@ namespace FC2026
             }
             catch (Exception exception)
             {
-                NetworkManager.Singleton?.Shutdown();
+                if (hostStartAttempted)
+                    NetworkManager.Singleton?.Shutdown();
                 if (lobbyCreated)
                     await CleanupLobbyAsync(true);
                 SetStatus($"Create lobby failed: {exception.Message}");
@@ -87,6 +90,7 @@ namespace FC2026
         {
             await EnsureInitializedAsync();
             var lobbyJoined = false;
+            var clientStartAttempted = false;
             try
             {
                 CurrentLobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode.Trim().ToUpperInvariant());
@@ -100,6 +104,7 @@ namespace FC2026
                 RelayJoinCode = relayData.Value;
                 var joinAllocation = await RelayService.Instance.JoinAllocationAsync(RelayJoinCode);
                 ConfigureClientRelay(joinAllocation);
+                clientStartAttempted = true;
                 if (!NetworkManager.Singleton.StartClient())
                 {
                     NetworkManager.Singleton?.Shutdown();
@@ -113,7 +118,8 @@ namespace FC2026
             }
             catch (Exception exception)
             {
-                NetworkManager.Singleton?.Shutdown();
+                if (clientStartAttempted)
+                    NetworkManager.Singleton?.Shutdown();
                 if (lobbyJoined)
                     await CleanupLobbyAsync(false);
                 SetStatus($"Join lobby failed: {exception.Message}");
