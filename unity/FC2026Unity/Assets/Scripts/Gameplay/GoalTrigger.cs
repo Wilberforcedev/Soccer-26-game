@@ -31,6 +31,13 @@ namespace FC2026.Gameplay
                 return;
             }
 
+            if (ball.IsDirectKickoffDelivery && scorerController != null &&
+                scorerController.TeamDirection != scoringDirection)
+            {
+                Match.HandleKickoffOwnGoal(HomeGoal, scorerController);
+                return;
+            }
+
             if (ball.IsDirectFreeKickDelivery && scorerController != null &&
                 scorerController.TeamDirection != scoringDirection)
             {
