@@ -1206,7 +1206,7 @@ namespace FC2026.Gameplay
             motion?.TriggerPass(useLeftFoot);
             ball.Kick(flat, speed, lift, transform, Mathf.Sign(-transform.position.x) * 0.8f);
             ball.SetIntendedReceiver(crossReceiver);
-            MatchManager3D.Instance?.RegisterPassForOffside(this);
+            
             kickLock = 0.34f;
             return true;
         }
@@ -1278,7 +1278,7 @@ namespace FC2026.Gameplay
             var useLeftFoot = SelectLeftFoot(ball.Position);
             motion?.TriggerPass(useLeftFoot);
             ball.Kick(direction, Mathf.Lerp(19f, 22f, physicalStat), 0.22f, transform, 0f);
-            MatchManager3D.Instance?.RegisterPassForOffside(this);
+            
             kickLock = 0.42f;
             return true;
         }
@@ -1360,7 +1360,7 @@ namespace FC2026.Gameplay
                 BeginPassFollowRun(target.transform.position);
             }
             ball.SetIntendedReceiver(target);
-            MatchManager3D.Instance?.RegisterPassForOffside(this);
+            
             kickLock = 0.26f;
             return true;
         }
@@ -1398,7 +1398,7 @@ namespace FC2026.Gameplay
                 passFollowArmed = false;
                 BeginPassFollowRun(targetPoint);
             }
-            MatchManager3D.Instance?.RegisterPassForOffside(this);
+            
             kickLock = 0.26f;
             return true;
         }
