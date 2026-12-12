@@ -23,6 +23,7 @@ namespace FC2026.Core
         private FootballPlayerController directFreeKickTaker;
         private FootballPlayerController goalKickTaker;
         private FootballPlayerController cornerRestartTaker;
+        private FootballPlayerController kickoffTaker;
 
         private const float HalfDurationSeconds = 90f;
 
@@ -141,6 +142,19 @@ namespace FC2026.Core
         public bool IsDirectFreeKickTaker(FootballPlayerController player) => directFreeKickTaker == player;
         public bool IsGoalKickTaker(FootballPlayerController player) => goalKickTaker == player;
         public bool IsCornerRestartTaker(FootballPlayerController player) => cornerRestartTaker == player;
+        public bool IsKickoffTaker(FootballPlayerController player) => kickoffTaker == player;
+
+        public void CompleteKickoff(FootballPlayerController taker)
+        {
+            if (kickoffTaker == taker)
+                kickoffTaker = null;
+        }
+
+        public void RegisterKickoffTouch(FootballPlayerController player)
+        {
+            if (kickoffTaker != null && player != kickoffTaker)
+                kickoffTaker = null;
+        }
         public bool HasOffsideRestartExemption(FootballPlayerController player) =>
             player != null && offsideExemptionDirection == player.TeamDirection;
 
@@ -736,6 +750,7 @@ namespace FC2026.Core
             offsideCandidates.Clear();
             offsideTeamDirection = 0;
             offsideExemptionDirection = 0;
+            kickoffTaker = null;
             live = false;
             resetting = true;
 
@@ -762,6 +777,7 @@ namespace FC2026.Core
                 var taker = FootballPlayerController.FindNearestTo(new Vector3(0f, 0f, 0f), kickoffTeamDirection, true);
                 if (taker != null)
                 {
+                    kickoffTaker = taker;
                     taker.transform.position = new Vector3(0f, taker.transform.position.y, -kickoffTeamDirection * 0.9f);
                     if (taker.Body != null)
                     {
@@ -1948,7 +1964,17 @@ namespace FC2026.Core
         }
 
         public bool HandleGoalKickOrCornerOwnGoal(
-            bool homeGoal, FootballPlayerController kicker, bool isGoalKick)
+            bool homeGoal, FootballPlayerController kicker, bool isGoalKick) =>
+            HandleDirectRestartOwnGoal(homeGoal, kicker, isGoalKick ? "goal kick" : "corner kick");
+
+        public bool HandleDirectFreeKickOwnGoal(bool homeGoal, FootballPlayerController kicker) =>
+            HandleDirectRestartOwnGoal(homeGoal, kicker, "direct free kick");
+
+        public bool HandleKickoffOwnGoal(bool homeGoal, FootballPlayerController kicker) =>
+            HandleDirectRestartOwnGoal(homeGoal, kicker, "kickoff");
+
+        private bool HandleDirectRestartOwnGoal(
+            bool homeGoal, FootballPlayerController kicker, string restartName)
         {
             if (kicker == null || resetting || matchFinished || !live)
                 return false;
@@ -1962,27 +1988,7 @@ namespace FC2026.Core
                 side * (PitchWidth * 0.5f - 0.5f),
                 0.14f,
                 goalDirection * (PitchLength * 0.5f - 0.5f));
-            var restartName = isGoalKick ? "goal kick" : "corner kick";
             commentary = $"A {restartName} went straight into the kicker's own goal. Corner.";
-            StartCoroutine(RestartPlay(spot, awardedDirection, false, 1.3f, "CORNER"));
-            return true;
-        }
-
-        public bool HandleDirectFreeKickOwnGoal(bool homeGoal, FootballPlayerController kicker)
-        {
-            if (kicker == null || resetting || matchFinished || !live)
-                return false;
-
-            var goalDirection = homeGoal ? -1 : 1;
-            var awardedDirection = -kicker.TeamDirection;
-            var side = Mathf.Sign(ball != null ? ball.Position.x : 0f);
-            if (side == 0f)
-                side = 1f;
-            var spot = new Vector3(
-                side * (PitchWidth * 0.5f - 0.5f),
-                0.14f,
-                goalDirection * (PitchLength * 0.5f - 0.5f));
-            commentary = "A direct free kick went straight into the taker's own goal. Corner.";
             StartCoroutine(RestartPlay(spot, awardedDirection, false, 1.3f, "CORNER"));
             return true;
         }
