@@ -819,7 +819,7 @@ namespace FC2026.Core
                 var spot = new Vector3(
                     Mathf.Sign(position.x) * (PitchWidth * 0.5f - 0.5f),
                     0.14f,
-                    Mathf.Clamp(position.z, -48f, 48f));
+                    Mathf.Clamp(position.z, -PitchLength * 0.5f + 0.5f, PitchLength * 0.5f - 0.5f));
                 StartCoroutine(RestartPlay(spot, awarded, false, 1.05f, "THROW-IN"));
                 return;
             }
