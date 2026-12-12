@@ -32,6 +32,7 @@ namespace FC2026.Gameplay
         public Rigidbody Body => body;
         public Transform LastKicker { get; private set; }
         public FootballPlayerController Owner => owner;
+        public bool IsDirectThrowInDelivery { get; private set; }
         public FootballPlayerController IntendedReceiver { get; private set; }
         public Vector3 Position => transform.position;
         public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
@@ -69,6 +70,7 @@ namespace FC2026.Gameplay
             if (player == null)
                 return;
 
+            IsDirectThrowInDelivery = false;
             if (MatchManager3D.Instance != null &&
                 MatchManager3D.Instance.CheckOffsideContact(player))
                 return;
@@ -199,6 +201,7 @@ namespace FC2026.Gameplay
                 body.position = origin;
 
             Kick(direction, power, lift, thrower);
+            IsDirectThrowInDelivery = true;
         }
 
         public void Claim(FootballPlayerController player)
@@ -336,6 +339,7 @@ namespace FC2026.Gameplay
 
             owner = null;
             IntendedReceiver = null;
+            IsDirectThrowInDelivery = false;
             cooldownUntil = Time.time + ReclaimDelay;
             RestoreCollisions();
         }
@@ -348,6 +352,7 @@ namespace FC2026.Gameplay
             flat.Normalize();
 
             IntendedReceiver = null;
+            IsDirectThrowInDelivery = false;
             var kickerController = kicker != null ? kicker.GetComponent<FootballPlayerController>() : null;
             if (kickerController != null)
                 ReleasePossession(false);
@@ -374,6 +379,7 @@ namespace FC2026.Gameplay
         {
             owner = null;
             IntendedReceiver = null;
+            IsDirectThrowInDelivery = false;
             LastKicker = null;
             cooldownUntil = 0f;
             lastTouchTime = -99f;
