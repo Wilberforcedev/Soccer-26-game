@@ -137,13 +137,13 @@ namespace FC2026
         private static void ConfigureHostRelay(Allocation allocation)
         {
             var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-            transport.SetHostRelayData(allocation.RelayServer.IpV4, (ushort)allocation.RelayServer.Port, allocation.AllocationIdBytes, allocation.Key, allocation.ConnectionData, true);
+            transport.SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, "dtls"));
         }
 
         private static void ConfigureClientRelay(JoinAllocation allocation)
         {
             var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-            transport.SetClientRelayData(allocation.RelayServer.IpV4, (ushort)allocation.RelayServer.Port, allocation.AllocationIdBytes, allocation.Key, allocation.ConnectionData, allocation.HostConnectionData, true);
+            transport.SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, "dtls"));
         }
 
         private void SetStatus(string status) { Status = status; StatusChanged?.Invoke(status); }
