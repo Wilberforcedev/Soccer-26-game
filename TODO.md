@@ -64,7 +64,7 @@
 - [x] Award a corner when a kickoff goes directly into the kicker's own goal.
 - [x] Stage opponents outside the penalty area for goal kicks and hold them there until the ball is kicked.
 - [x] Give restart takers forced possession even while live play is stopped.
-- [x] Move offside restarts from inside the goal area to the nearest goal-area line point.
+- [x] Keep offside restarts at the offence spot inside the defending team's own goal area.
 - [x] Keep offside candidates active through opponent deflections and saves until a player gains control.
 - [x] Recalculate offside positions on every deliberate kick, including shots and clearances.
 - [x] Keep offside active after goalkeeper saves but reset it after an outfield player's failed control attempt.
