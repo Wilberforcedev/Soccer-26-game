@@ -58,6 +58,7 @@
 - [x] Enforce basic offside positions on passes and restart play with an indirect free kick when an offside player touches the ball.
 - [x] Respect throw-in, corner, and goal-kick exemptions when selecting pass and cross receivers.
 - [x] Prevent direct goals from throw-ins and offside indirect free kicks, awarding the correct goal kick or corner.
+- [x] Award the opposing side an indirect free kick when an offside restart taker touches the ball twice before another player.
 - [x] Add contextual movement animation for turns and ball-carrying, with sprinting, passing, and shooting actions.
 
 ## Dependency and build health
