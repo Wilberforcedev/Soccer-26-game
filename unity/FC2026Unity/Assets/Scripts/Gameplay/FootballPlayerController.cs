@@ -1433,7 +1433,6 @@ namespace FC2026.Gameplay
                 if (forwardAmount < (throughBall ? 0.2f : -0.25f))
                     continue;
 
-                var openness = NearestOpponentDistance(candidate.transform.position);
                 var estimatedSpeed = EstimatePassSpeed(distance, throughBall, lofted);
                 var passLaneTarget = candidate.transform.position;
                 if (throughBall)
@@ -1447,6 +1446,7 @@ namespace FC2026.Gameplay
                     passLaneTarget += new Vector3(candidateBody.linearVelocity.x, 0f,
                         candidateBody.linearVelocity.z) * receiverLead;
                 }
+                var openness = NearestOpponentDistance(passLaneTarget);
                 var laneDistance = Vector2.Distance(new Vector2(origin.x, origin.z),
                     new Vector2(passLaneTarget.x, passLaneTarget.z));
                 var laneRisk = LaneRisk(origin, passLaneTarget, laneDistance, estimatedSpeed);
