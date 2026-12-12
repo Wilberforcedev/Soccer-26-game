@@ -862,7 +862,7 @@ namespace FC2026.Core
             var label = inPenaltyArea ? "PENALTY" : "FREE KICK";
 
             if (inPenaltyArea)
-                spot = new Vector3(0f, 0.14f, -awardedDirection * 41.5f);
+                spot = new Vector3(0f, 0.14f, awardedDirection * 41.5f);
 
             advantagePending = true;
             commentary = "Advantage. Play on.";
