@@ -544,13 +544,6 @@ namespace FC2026.Core
                 Mathf.Clamp(player.transform.position.x, -PitchWidth * 0.5f + 1f, PitchWidth * 0.5f - 1f),
                 0.14f,
                 Mathf.Clamp(player.transform.position.z, -PitchLength * 0.5f + 1f, PitchLength * 0.5f - 1f));
-            var goalAreaLine = PitchLength * 0.5f - 5.5f;
-            if (Mathf.Abs(spot.x) <= 9.16f &&
-                spot.z * player.TeamDirection >= goalAreaLine)
-            {
-                spot.x = Mathf.Clamp(spot.x, -9.16f, 9.16f);
-                spot.z = player.TeamDirection * goalAreaLine;
-            }
             commentary = "Offside. The defending team will restart play.";
             StartCoroutine(RestartPlay(spot, -player.TeamDirection, false, 0.9f, "OFFSIDE"));
             return true;
