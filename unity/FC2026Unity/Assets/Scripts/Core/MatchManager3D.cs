@@ -133,6 +133,8 @@ namespace FC2026.Core
 
         public static bool IsCornerPrep => Instance != null && Instance.cornerPrepActive;
         public bool IsThrowInTaker(FootballPlayerController player) => throwInTaker == player;
+        public bool HasOffsideRestartExemption(FootballPlayerController player) =>
+            player != null && offsideExemptionDirection == player.TeamDirection;
 
         public void CompleteThrowIn(FootballPlayerController taker)
         {
