@@ -133,7 +133,10 @@ namespace FC2026.Core
                                ball.IsOwnedBy(penaltyTaker) && player != penaltyTaker;
             var freeKickSetup = freeKickPending && freeKickTaker != null &&
                                 ball.IsOwnedBy(freeKickTaker) && player != freeKickTaker;
-            return penaltySetup || freeKickSetup;
+            var goalKickSetup = goalKickTaker != null && ball.IsOwnedBy(goalKickTaker) &&
+                                player.TeamDirection != goalKickTaker.TeamDirection &&
+                                IsInsideGoalKickPenaltyArea(player, goalKickTaker.TeamDirection);
+            return penaltySetup || freeKickSetup || goalKickSetup;
         }
 
         public static bool IsCornerPrep => Instance != null && Instance.cornerPrepActive;
@@ -920,6 +923,39 @@ namespace FC2026.Core
             StartCoroutine(RestartPlay(spot, awardedDirection, false, 0.8f, label));
         }
 
+        private static bool IsInsideGoalKickPenaltyArea(
+            FootballPlayerController player, int goalKickTeamDirection)
+        {
+            if (player == null)
+                return false;
+
+            var position = player.transform.position;
+            var distanceFromGoal = position.z * -goalKickTeamDirection;
+            return Mathf.Abs(position.x) <= 20.2f &&
+                   distanceFromGoal >= PitchLength * 0.5f - 16.5f &&
+                   distanceFromGoal <= PitchLength * 0.5f;
+        }
+
+        private void StageGoalKickOpponents(int awardedDirection)
+        {
+            var outsidePenaltyAreaZ = -awardedDirection * (PitchLength * 0.5f - 16.5f - 0.65f);
+            foreach (var player in FootballPlayerController.All)
+            {
+                if (player == null || player.TeamDirection == awardedDirection ||
+                    !IsInsideGoalKickPenaltyArea(player, awardedDirection))
+                    continue;
+
+                var position = player.transform.position;
+                position.z = outsidePenaltyAreaZ;
+                player.transform.position = position;
+                if (player.Body != null)
+                {
+                    player.Body.linearVelocity = Vector3.zero;
+                    player.Body.angularVelocity = Vector3.zero;
+                }
+            }
+        }
+
         private void PrepareFreeKickWall(Vector3 spot, int awardedDirection, FootballPlayerController taker)
         {
             if (taker == null)
@@ -1073,6 +1109,8 @@ namespace FC2026.Core
                     taker.Body.linearVelocity = Vector3.zero;
                     taker.Body.angularVelocity = Vector3.zero;
                 }
+                if (label == "GOAL KICK")
+                    StageGoalKickOpponents(awardedDirection);
                 ball.ForcePossession(taker);
                 if (label == "FREE KICK")
                     PrepareFreeKickWall(spot, awardedDirection, taker);
