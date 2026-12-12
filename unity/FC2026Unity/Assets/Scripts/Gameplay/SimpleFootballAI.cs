@@ -345,6 +345,15 @@ namespace FC2026.Gameplay
                 return;
             }
 
+            var intendedReceiver = ball.IntendedReceiver;
+            if (owner == null && intendedReceiver != null &&
+                intendedReceiver.TeamDirection != attackDirection && !intendedReceiver.IsGoalkeeper &&
+                role == PlayerRole.Defender && IsClosestDefenderToReceiver(intendedReceiver, ballFlat))
+            {
+                MarkIncomingReceiver(intendedReceiver);
+                return;
+            }
+
             if (owner != null && owner.TeamDirection != attackDirection &&
                 role != PlayerRole.Defender && IsSecondClosestToBall(ballFlat))
             {
@@ -1024,6 +1033,38 @@ namespace FC2026.Gameplay
             var closingSpeed = Mathf.Max(0f, Vector3.Dot(currentVelocity, offset / distance));
             var momentumDistance = Mathf.Min(distance, closingSpeed * 0.2f);
             return (distance - momentumDistance) / maxSpeed;
+        }
+
+        private bool IsClosestDefenderToReceiver(FootballPlayerController receiver, Vector3 ballFlat)
+        {
+            var target = Flat(receiver.transform.position);
+            var myArrivalTime = EstimateArrivalTime(controller, target);
+            foreach (var mate in FootballPlayerController.All)
+            {
+                if (mate == null || mate == controller || mate.TeamDirection != attackDirection ||
+                    mate.IsGoalkeeper)
+                    continue;
+
+                var mateAi = mate.GetComponent<SimpleFootballAI>();
+                if (mateAi == null || mateAi.role != PlayerRole.Defender ||
+                    mateAi.IsClosestToBall(ballFlat))
+                    continue;
+
+                if (EstimateArrivalTime(mate, target) < myArrivalTime - 0.02f)
+                    return false;
+            }
+            return true;
+        }
+
+        private void MarkIncomingReceiver(FootballPlayerController receiver)
+        {
+            var target = Flat(receiver.transform.position);
+            if (receiver.Body != null)
+                target += Flat(receiver.Body.linearVelocity) * 0.12f;
+            target += new Vector3(0f, 0f, -attackDirection * 1.8f);
+            target.x = Mathf.Clamp(target.x, -29f, 29f);
+            target.z = Mathf.Clamp(target.z, -49f, 49f);
+            MoveTowards(AvoidCrowding(target), moveSpeed * 0.94f, 19f);
         }
 
         private bool IsSecondClosestToBall(Vector3 ballFlat)
