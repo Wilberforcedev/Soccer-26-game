@@ -237,14 +237,15 @@ namespace FC2026.Gameplay
             if (!CanBeControlledBy(player) || owner == player)
                 return;
 
-            if (MatchManager3D.Instance != null &&
-                (!MatchManager3D.IsLive || MatchManager3D.Instance.CheckOffsideContact(player)))
+            var match = MatchManager3D.Instance;
+            if (match != null &&
+                (!MatchManager3D.IsLive || match.CheckOffsideContact(player)))
                 return;
 
             if (CheckRestartDoubleTouch(player))
                 return;
 
-            MatchManager3D.Instance?.RegisterKickoffTouch(player);
+            match?.RegisterKickoffTouch(player);
             if (owner != null)
                 ReleasePossession(false);
 
@@ -256,6 +257,9 @@ namespace FC2026.Gameplay
             IsDirectCornerDelivery = false;
             IsDirectKickoffDelivery = false;
             if (TryApplyHeavyFirstTouch(player))
+                return;
+
+            if (match != null && match.CheckOffsideContact(player, true))
                 return;
 
             owner = player;
@@ -370,10 +374,15 @@ namespace FC2026.Gameplay
             if (player == null)
                 return;
 
+            var match = MatchManager3D.Instance;
+            if (match != null &&
+                (!MatchManager3D.IsLive || match.CheckOffsideContact(player, true)))
+                return;
+
             if (CheckRestartDoubleTouch(player))
                 return;
 
-            MatchManager3D.Instance?.RegisterKickoffTouch(player);
+            match?.RegisterKickoffTouch(player);
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
