@@ -358,8 +358,8 @@ namespace FC2026.Core
             }
 
             var position = ball.transform.position;
-            if (Mathf.Abs(position.x) > PitchWidth * 0.5f + 0.35f ||
-                Mathf.Abs(position.z) > PitchLength * 0.5f + 0.35f || position.y < -2f)
+            if (Mathf.Abs(position.x) > PitchWidth * 0.5f + ball.WorldRadius ||
+                Mathf.Abs(position.z) > PitchLength * 0.5f + ball.WorldRadius || position.y < -2f)
             {
                 HandleOutOfPlay(position);
             }
@@ -813,7 +813,7 @@ namespace FC2026.Core
 
             var lastDirection = LastTouchDirection();
 
-            if (Mathf.Abs(position.x) > PitchWidth * 0.5f + 0.3f)
+            if (Mathf.Abs(position.x) > PitchWidth * 0.5f + ball.WorldRadius)
             {
                 var awarded = lastDirection == 0 ? 1 : -lastDirection;
                 var spot = new Vector3(
@@ -824,7 +824,7 @@ namespace FC2026.Core
                 return;
             }
 
-            if (Mathf.Abs(position.z) > PitchLength * 0.5f + 0.3f)
+            if (Mathf.Abs(position.z) > PitchLength * 0.5f + ball.WorldRadius)
             {
                 var side = Mathf.Sign(position.z) >= 0f ? 1 : -1;
                 var defendingDirection = -side;
