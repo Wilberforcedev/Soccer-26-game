@@ -9,10 +9,10 @@ namespace FC2026.Core
 {
     public sealed class MatchManager3D : MonoBehaviour
     {
-        private const float PitchWidth = 68f;
-        private const float PitchLength = 105f;
-        private const float GoalWidth = 7.32f;
-        private const float GoalHeight = 2.44f;
+        private const float PitchWidth = PitchBoundary.PitchWidth;
+        private const float PitchLength = PitchBoundary.PitchLength;
+        private const float GoalWidth = PitchBoundary.GoalWidth;
+        private const float GoalHeight = PitchBoundary.GoalHeight;
 
         private readonly List<(Transform transform, Vector3 start)> playerStarts = new();
         private readonly HashSet<FootballPlayerController> offsideCandidates = new();
@@ -826,21 +826,12 @@ namespace FC2026.Core
                 return;
 
             var lastDirection = LastTouchDirection();
-            var radius = ball.WorldRadius;
-            var touchlineLimit = PitchWidth * 0.5f + radius;
-            var goalLineLimit = PitchLength * 0.5f + radius;
-            var crossedTouchline = Mathf.Abs(position.x) > touchlineLimit;
-            var crossedGoalLine = Mathf.Abs(position.z) > goalLineLimit;
-
-            if (crossedTouchline &&
-                (!crossedGoalLine ||
-                 BoundaryCrossingFraction(previousPosition.x, position.x, touchlineLimit) <=
-                 BoundaryCrossingFraction(previousPosition.z, position.z, goalLineLimit)))
+            var exit = PitchBoundary.Classify(previousPosition.x, previousPosition.y, previousPosition.z,
+                position.x, position.y, position.z, ball.WorldRadius, out var crossing);
+            if (exit == PitchExit.Touchline)
             {
                 var awarded = lastDirection == 0 ? 1 : -lastDirection;
-                var crossingFraction = BoundaryCrossingFraction(
-                    previousPosition.x, position.x, touchlineLimit);
-                var crossingZ = Mathf.Lerp(previousPosition.z, position.z, crossingFraction);
+                var crossingZ = crossing;
                 var spot = new Vector3(
                     Mathf.Sign(position.x) * (PitchWidth * 0.5f - 0.5f),
                     0.14f,
@@ -849,11 +840,15 @@ namespace FC2026.Core
                 return;
             }
 
-            if (crossedGoalLine)
+            if (exit == PitchExit.Goal)
             {
-                var goalCrossingFraction = BoundaryCrossingFraction(
-                    previousPosition.z, position.z, goalLineLimit);
-                var crossingX = Mathf.Lerp(previousPosition.x, position.x, goalCrossingFraction);
+                ResolveGoal(position.z < 0f);
+                return;
+            }
+
+            if (exit == PitchExit.GoalLine)
+            {
+                var crossingX = crossing;
                 var side = Mathf.Sign(position.z) >= 0f ? 1 : -1;
                 var defendingDirection = -side;
                 if (lastDirection == defendingDirection)
@@ -876,17 +871,47 @@ namespace FC2026.Core
                 StartCoroutine(RestartPlay(new Vector3(0f, 0.14f, 0f), 1, false, 0.8f, "RESTART"));
         }
 
-        private static float BoundaryCrossingFraction(float previous, float current, float boundary)
+        private void ResolveGoal(bool homeGoal)
         {
-            var previousDistance = Mathf.Abs(previous);
-            if (previousDistance >= boundary)
-                return 0f;
+            var scorer = ball.LastKicker;
+            var scorerController = scorer != null ? scorer.GetComponent<FootballPlayerController>() : null;
+            var scoringDirection = homeGoal ? -1 : 1;
+            var isGoalKick = ball.IsDirectGoalKickDelivery;
+            if ((isGoalKick || ball.IsDirectCornerDelivery) && scorerController != null &&
+                scorerController.TeamDirection != scoringDirection)
+            {
+                HandleGoalKickOrCornerOwnGoal(homeGoal, scorerController, isGoalKick);
+                return;
+            }
 
-            var travel = Mathf.Abs(current) - previousDistance;
-            if (travel <= 0.0001f)
-                return 1f;
+            if (ball.IsDirectKickoffDelivery && scorerController != null &&
+                scorerController.TeamDirection != scoringDirection)
+            {
+                HandleKickoffOwnGoal(homeGoal, scorerController);
+                return;
+            }
 
-            return Mathf.Clamp01((boundary - previousDistance) / travel);
+            if (ball.IsDirectFreeKickDelivery && scorerController != null &&
+                scorerController.TeamDirection != scoringDirection)
+            {
+                HandleDirectFreeKickOwnGoal(homeGoal, scorerController);
+                return;
+            }
+
+            var isThrowIn = ball.IsDirectThrowInDelivery;
+            if ((isThrowIn || ball.IsIndirectFreeKickDelivery) && scorerController != null)
+            {
+                HandleDirectRestartGoal(homeGoal, scorerController, isThrowIn);
+                return;
+            }
+            if (scorerController != null && scorerController.TeamDirection == scoringDirection)
+            {
+                // Only celebrate when the last touch belongs to the team awarded the goal.
+                scorer.GetComponent<FootballMotionAnimator>()?.TriggerCelebration();
+                broadcastCamera?.FocusCelebration(scorer);
+            }
+
+            RegisterGoal(homeGoal);
         }
 
         public bool AwardFoul(int fouledTeamDirection, Vector3 foulPosition)
@@ -1724,29 +1749,20 @@ namespace FC2026.Core
         private void CreateGoals()
         {
             var white = CreateMaterial(Color.white, 0.1f);
-            CreateGoal(-1, white, true);
-            CreateGoal(1, white, false);
+            CreateGoal(-1, white);
+            CreateGoal(1, white);
         }
 
-        private void CreateGoal(int side, Material material, bool homeGoal)
+        private void CreateGoal(int side, Material material)
         {
-            var z = side * (PitchLength / 2f + 0.25f);
-            var left = -GoalWidth / 2f;
-            var right = GoalWidth / 2f;
+            var z = side * PitchLength / 2f;
+            var left = -GoalWidth / 2f - 0.06f;
+            var right = GoalWidth / 2f + 0.06f;
 
             CreatePost(new Vector3(left, GoalHeight / 2f, z), new Vector3(0.12f, GoalHeight, 0.12f), material);
             CreatePost(new Vector3(right, GoalHeight / 2f, z), new Vector3(0.12f, GoalHeight, 0.12f), material);
-            CreatePost(new Vector3(0, GoalHeight, z), new Vector3(GoalWidth, 0.12f, 0.12f), material);
+            CreatePost(new Vector3(0, GoalHeight + 0.06f, z), new Vector3(GoalWidth + 0.24f, 0.12f, 0.12f), material);
 
-            var trigger = new GameObject(homeGoal ? "Home Goal Trigger" : "Away Goal Trigger");
-            trigger.transform.SetParent(transform);
-            trigger.transform.position = new Vector3(0f, GoalHeight * 0.5f, z + side * 1.15f);
-            var collider = trigger.AddComponent<BoxCollider>();
-            collider.isTrigger = true;
-            collider.size = new Vector3(GoalWidth - 0.15f, GoalHeight, 2.2f);
-            var goalTrigger = trigger.AddComponent<GoalTrigger>();
-            goalTrigger.HomeGoal = homeGoal;
-            goalTrigger.Match = this;
             CreateGoalNet(side, z, material);
         }
 

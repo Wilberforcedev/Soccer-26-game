@@ -1,18 +1,10 @@
-name: World determinism tests
+name: Soccer project checks
 
 on:
   push:
     branches: [main]
-    paths:
-      - "tests/WorldDeterminism.Tests/**"
-      - "unity/FC2026Unity/Assets/Scripts/World/WorldRandom.cs"
-      - ".github/workflows/world-determinism-tests.yml"
   pull_request:
     branches: [main]
-    paths:
-      - "tests/WorldDeterminism.Tests/**"
-      - "unity/FC2026Unity/Assets/Scripts/World/WorldRandom.cs"
-      - ".github/workflows/world-determinism-tests.yml"
   workflow_dispatch:
 
 permissions:
@@ -20,11 +12,17 @@ permissions:
 
 jobs:
   test:
-    name: Test deterministic world utilities
+    name: Check project structure, world data and match rules
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Check project configuration
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validate football world
+        run: python3 unity_app/Tools/validate_football_world.py
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4

@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="Xunit" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
@@ -17,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Gameplay/PitchBoundary.cs" Link="PitchBoundary.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/World/WorldRandom.cs" Link="WorldRandom.cs" />
   </ItemGroup>
 </Project>

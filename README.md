@@ -115,3 +115,17 @@ This repository is licensed under the MIT License; see [LICENSE](LICENSE). Third
 - [Technical Audit](TECHNICAL_AUDIT.md) — static review, risks and release gates.
 - [Development Roadmap](ROADMAP.md) — phased priorities and measurable exit criteria.
 
+
+## Running checks
+
+From the repository root, run the following commands.
+
+```sh
+python3 -B -m unittest discover -s tests -v
+python3 unity_app/Tools/validate_football_world.py
+dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
+```
+
+The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite directly compiles the active game's world random generator and pitch boundary logic. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+
+Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.

@@ -34,3 +34,9 @@ coverage/
 *.jks
 *.p12
 keystore.properties
+
+# Local test outputs
+tests/**/bin/
+tests/**/TestResults/
+__pycache__/
+!tests/**/*.csproj
