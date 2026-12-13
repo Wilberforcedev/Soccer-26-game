@@ -138,7 +138,10 @@ namespace FC2026.Core
             var goalKickSetup = goalKickTaker != null && ball.IsOwnedBy(goalKickTaker) &&
                                 player.TeamDirection != goalKickTaker.TeamDirection &&
                                 IsInsideGoalKickPenaltyArea(player, goalKickTaker.TeamDirection);
-            return penaltySetup || freeKickSetup || goalKickSetup;
+            var throwSetup = throwInTaker != null && ball.IsOwnedBy(throwInTaker) &&
+                             player.TeamDirection != throwInTaker.TeamDirection &&
+                             FlatDistance(player.transform.position, throwInTaker.transform.position) <= 2.5f;
+            return penaltySetup || freeKickSetup || goalKickSetup || throwSetup;
         }
 
         public static bool IsCornerPrep => Instance != null && Instance.cornerPrepActive;
@@ -1198,7 +1201,7 @@ namespace FC2026.Core
             {
                 var standPosition = label == "THROW-IN"
                     ? new Vector3(
-                        Mathf.Sign(spot.x) * (PitchWidth * 0.5f - 0.15f),
+                        Mathf.Sign(spot.x) * PitchWidth * 0.5f,
                         taker.transform.position.y,
                         spot.z)
                     : spot - new Vector3(0f, 0f, awardedDirection * 0.8f);
