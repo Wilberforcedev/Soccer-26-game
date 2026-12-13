@@ -1302,7 +1302,7 @@ namespace FC2026.Gameplay
                 return AttemptManualDinkedPass(ball, dinkPower01, throughBall);
 
             var allowOffsideTarget = match != null && match.HasOffsideRestartExemption(this);
-            var target = FindPassTarget(throughBall, lofted, allowOffsideTarget);
+            var target = FindPassTarget(throughBall, lofted, allowOffsideTarget, isThrowIn);
             if (target == null)
                 return false;
 
@@ -1346,7 +1346,6 @@ namespace FC2026.Gameplay
             {
                 motion?.TriggerThrowIn();
                 ball.ThrowIn(flat, speed, lift, transform);
-                match.CompleteThrowIn(this);
             }
             else
             {
@@ -1403,7 +1402,7 @@ namespace FC2026.Gameplay
             return true;
         }
 
-        private FootballPlayerController FindPassTarget(bool throughBall, bool lofted, bool allowOffsideTarget)
+        private FootballPlayerController FindPassTarget(bool throughBall, bool lofted, bool allowOffsideTarget, bool isThrowIn)
         {
             var ball = BallController.Instance;
             var origin = ball != null ? ball.Position : transform.position;
@@ -1413,6 +1412,15 @@ namespace FC2026.Gameplay
 
             FootballPlayerController best = null;
             var bestScore = float.MinValue;
+            FootballPlayerController nearestOutlet = null;
+            var nearestDistance = float.MaxValue;
+            if (isThrowIn)
+            {
+                var aim = IsUserControlled ? ReadMove() : Vector2.zero;
+                forward = aim.sqrMagnitude > 0.04f
+                    ? new Vector3(aim.x, 0f, aim.y).normalized
+                    : Vector3.left * Mathf.Sign(origin.x);
+            }
             var maxRange = throughBall || lofted ? 32f :
                 playStyles.Has(PlayerPlayStyle.PingedPass) ? 30f : 26f;
 
@@ -1429,9 +1437,15 @@ namespace FC2026.Gameplay
                 var offset = candidate.transform.position - origin;
                 offset.y = 0f;
                 var distance = offset.magnitude;
-                if (distance < 3.5f || distance > maxRange)
+                if (isThrowIn && distance >= 1f && distance < nearestDistance &&
+                    offset.x * Mathf.Sign(origin.x) < 0f)
+                {
+                    nearestOutlet = candidate;
+                    nearestDistance = distance;
+                }
+                if (distance < (isThrowIn ? 1.5f : 3.5f) || distance > maxRange)
                     continue;
-                if (candidate.transform.position.z * TeamDirection < transform.position.z * TeamDirection - 12f)
+                if (!isThrowIn && candidate.transform.position.z * TeamDirection < transform.position.z * TeamDirection - 12f)
                     continue;
 
                 var forwardAmount = Vector3.Dot(offset.normalized, forward);
@@ -1461,7 +1475,9 @@ namespace FC2026.Gameplay
                     : Mathf.Lerp(9f, 5f, passingStat);
                 var score = forwardAmount * 9f + Mathf.Clamp(openness, 0f, 12f) * 0.85f
                             - Mathf.Abs(offset.x) * 0.07f - distance * 0.08f - laneRisk * laneRiskPenalty;
-                if (playStyles.Has(PlayerPlayStyle.PingedPass) && distance >= 12f)
+                if (isThrowIn)
+                    score -= distance * 0.4f;
+                else if (playStyles.Has(PlayerPlayStyle.PingedPass) && distance >= 12f)
                     score += Mathf.Min(distance - 12f, 10f) * 0.06f;
 
                 if (throughBall)
@@ -1478,7 +1494,7 @@ namespace FC2026.Gameplay
                 }
             }
 
-            return best;
+            return best != null ? best : nearestOutlet;
         }
 
 
