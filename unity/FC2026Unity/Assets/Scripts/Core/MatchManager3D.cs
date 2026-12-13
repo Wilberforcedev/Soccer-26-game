@@ -28,6 +28,8 @@ namespace FC2026.Core
         private const float HalfDurationSeconds = 90f;
 
         private BallController ball;
+        private Vector3 previousBallPosition;
+        private bool hasPreviousBallPosition;
         private FootballPlayerController userPlayer;
         private BroadcastCameraController broadcastCamera;
         private int homeScore;
@@ -358,11 +360,14 @@ namespace FC2026.Core
             }
 
             var position = ball.transform.position;
+            var previousPosition = hasPreviousBallPosition ? previousBallPosition : position;
             if (Mathf.Abs(position.x) > PitchWidth * 0.5f + ball.WorldRadius ||
                 Mathf.Abs(position.z) > PitchLength * 0.5f + ball.WorldRadius || position.y < -2f)
             {
-                HandleOutOfPlay(position);
+                HandleOutOfPlay(position, previousPosition);
             }
+            previousBallPosition = ball.transform.position;
+            hasPreviousBallPosition = true;
         }
 
         private void PauseMatch()
@@ -768,7 +773,11 @@ namespace FC2026.Core
             resetting = true;
 
             if (ball != null)
+            {
                 ball.ResetBall(new Vector3(0f, 0.14f, 0f));
+                previousBallPosition = ball.transform.position;
+                hasPreviousBallPosition = true;
+            }
 
             foreach (var entry in playerStarts)
             {
@@ -806,32 +815,47 @@ namespace FC2026.Core
             live = true;
         }
 
-        private void HandleOutOfPlay(Vector3 position)
+        private void HandleOutOfPlay(Vector3 position, Vector3 previousPosition)
         {
             if (resetting)
                 return;
 
             var lastDirection = LastTouchDirection();
+            var radius = ball.WorldRadius;
+            var touchlineLimit = PitchWidth * 0.5f + radius;
+            var goalLineLimit = PitchLength * 0.5f + radius;
+            var crossedTouchline = Mathf.Abs(position.x) > touchlineLimit;
+            var crossedGoalLine = Mathf.Abs(position.z) > goalLineLimit;
 
-            if (Mathf.Abs(position.x) > PitchWidth * 0.5f + ball.WorldRadius)
+            if (crossedTouchline &&
+                (!crossedGoalLine ||
+                 BoundaryCrossingFraction(previousPosition.x, position.x, touchlineLimit) <=
+                 BoundaryCrossingFraction(previousPosition.z, position.z, goalLineLimit)))
             {
                 var awarded = lastDirection == 0 ? 1 : -lastDirection;
+                var crossingFraction = BoundaryCrossingFraction(
+                    previousPosition.x, position.x, touchlineLimit);
+                var crossingZ = Mathf.Lerp(previousPosition.z, position.z, crossingFraction);
                 var spot = new Vector3(
                     Mathf.Sign(position.x) * (PitchWidth * 0.5f - 0.5f),
                     0.14f,
-                    Mathf.Clamp(position.z, -PitchLength * 0.5f + 0.5f, PitchLength * 0.5f - 0.5f));
+                    Mathf.Clamp(crossingZ, -PitchLength * 0.5f + 0.5f, PitchLength * 0.5f - 0.5f));
                 StartCoroutine(RestartPlay(spot, awarded, false, 1.05f, "THROW-IN"));
                 return;
             }
 
-            if (Mathf.Abs(position.z) > PitchLength * 0.5f + ball.WorldRadius)
+            if (crossedGoalLine)
             {
+                var goalCrossingFraction = BoundaryCrossingFraction(
+                    previousPosition.z, position.z, goalLineLimit);
+                var crossingX = Mathf.Lerp(previousPosition.x, position.x, goalCrossingFraction);
                 var side = Mathf.Sign(position.z) >= 0f ? 1 : -1;
                 var defendingDirection = -side;
                 if (lastDirection == defendingDirection)
                 {
                     var awarded = -defendingDirection;
-                    var cornerX = Mathf.Sign(position.x == 0f ? 1f : position.x) * (PitchWidth * 0.5f - 0.5f);
+                    var cornerX = Mathf.Sign(crossingX == 0f ? position.x : crossingX) *
+                                  (PitchWidth * 0.5f - 0.5f);
                     var spot = new Vector3(cornerX, 0.14f, side * (PitchLength * 0.5f - 0.5f));
                     StartCoroutine(RestartPlay(spot, awarded, false, 1.3f, "CORNER"));
                 }
@@ -845,6 +869,19 @@ namespace FC2026.Core
 
             if (position.y < -2f)
                 StartCoroutine(RestartPlay(new Vector3(0f, 0.14f, 0f), 1, false, 0.8f, "RESTART"));
+        }
+
+        private static float BoundaryCrossingFraction(float previous, float current, float boundary)
+        {
+            var previousDistance = Mathf.Abs(previous);
+            if (previousDistance >= boundary)
+                return 0f;
+
+            var travel = Mathf.Abs(current) - previousDistance;
+            if (travel <= 0.0001f)
+                return 1f;
+
+            return Mathf.Clamp01((boundary - previousDistance) / travel);
         }
 
         public bool AwardFoul(int fouledTeamDirection, Vector3 foulPosition)
@@ -1078,7 +1115,11 @@ namespace FC2026.Core
             cornerRestartTaker = null;
 
             if (ball != null)
+            {
                 ball.ResetBall(spot);
+                previousBallPosition = ball.transform.position;
+                hasPreviousBallPosition = true;
+            }
 
             yield return null;
 
@@ -1668,6 +1709,8 @@ namespace FC2026.Core
             ballObject.GetComponent<Renderer>().material = StadiumPresentation.CreateBallMaterial();
             ballObject.AddComponent<Rigidbody>();
             ball = ballObject.AddComponent<BallController>();
+            previousBallPosition = ballObject.transform.position;
+            hasPreviousBallPosition = true;
         }
 
         private void CreateTeams()
