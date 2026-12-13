@@ -58,6 +58,7 @@
 - [x] Add corner avoidance and shielding controls during the setup phase.
 - [x] Add controlled overhead throw-ins from hand height, with an animated delivery and a nearby teammate target.
 - [x] Keep human restart takers at the ball and make CPU throw-in takers release play promptly.
+- [x] Stage throw-in takers at the exit point, facing the field, and move opponents at least 2 m away.
 - [x] Place touchline restarts at the ball's crossing point, including near the goal lines.
 - [x] Trigger out-of-play restarts when the full scaled ball crosses a boundary.
 - [x] Resolve simultaneous corner exits from the first boundary crossed and use that crossing point.
