@@ -996,6 +996,52 @@ namespace FC2026.Core
             }
         }
 
+        private void PrepareThrowIn(
+            Vector3 spot, int awardedDirection, FootballPlayerController taker)
+        {
+            var side = Mathf.Sign(spot.x);
+            if (side == 0f)
+                side = 1f;
+
+            var throwPoint = new Vector3(side * PitchWidth * 0.5f, 0f, spot.z);
+            foreach (var player in FootballPlayerController.All)
+            {
+                if (player == null || player == taker || player.TeamDirection == awardedDirection)
+                    continue;
+
+                var offset = player.transform.position - throwPoint;
+                offset.y = 0f;
+                if (offset.sqrMagnitude >= 2f * 2f)
+                    continue;
+
+                var direction = offset.sqrMagnitude < 0.01f
+                    ? new Vector3(-side, 0f, 0f)
+                    : offset.normalized;
+                if (direction.x * side > 0f)
+                    direction.x *= -1f;
+
+                var position = throwPoint + direction * 2.15f;
+                position.x = Mathf.Clamp(position.x, -PitchWidth * 0.5f + 0.05f, PitchWidth * 0.5f - 0.05f);
+                position.z = Mathf.Clamp(position.z, -PitchLength * 0.5f + 0.05f, PitchLength * 0.5f - 0.05f);
+                var distance = Vector2.Distance(
+                    new Vector2(position.x, position.z), new Vector2(throwPoint.x, throwPoint.z));
+                if (distance < 2.01f)
+                {
+                    position = throwPoint + new Vector3(-side * 2.15f, 0f, 0f);
+                    position.z = Mathf.Clamp(position.z, -PitchLength * 0.5f + 0.05f,
+                        PitchLength * 0.5f - 0.05f);
+                }
+
+                position.y = player.transform.position.y;
+                player.transform.position = position;
+                if (player.Body != null)
+                {
+                    player.Body.linearVelocity = Vector3.zero;
+                    player.Body.angularVelocity = Vector3.zero;
+                }
+            }
+        }
+
         private void PrepareFreeKickWall(Vector3 spot, int awardedDirection, FootballPlayerController taker)
         {
             if (taker == null)
@@ -1148,10 +1194,18 @@ namespace FC2026.Core
 
             if (taker != null && ball != null)
             {
-                var standPosition = spot - new Vector3(0f, 0f, awardedDirection * 0.8f);
+                var standPosition = label == "THROW-IN"
+                    ? new Vector3(
+                        Mathf.Sign(spot.x) * (PitchWidth * 0.5f - 0.15f),
+                        taker.transform.position.y,
+                        spot.z)
+                    : spot - new Vector3(0f, 0f, awardedDirection * 0.8f);
                 standPosition.y = taker.transform.position.y;
                 taker.transform.position = standPosition;
-                taker.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0f, awardedDirection), Vector3.up);
+                var facing = label == "THROW-IN"
+                    ? new Vector3(-Mathf.Sign(spot.x), 0f, 0f)
+                    : new Vector3(0f, 0f, awardedDirection);
+                taker.transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
                 if (taker.Body != null)
                 {
                     taker.Body.linearVelocity = Vector3.zero;
@@ -1159,6 +1213,8 @@ namespace FC2026.Core
                 }
                 if (label == "GOAL KICK")
                     StageGoalKickOpponents(awardedDirection);
+                if (label == "THROW-IN")
+                    PrepareThrowIn(spot, awardedDirection, taker);
                 ball.ForcePossession(taker);
                 if (label == "FREE KICK")
                     PrepareFreeKickWall(spot, awardedDirection, taker);
