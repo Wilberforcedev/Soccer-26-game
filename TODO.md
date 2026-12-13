@@ -59,6 +59,7 @@
 - [x] Add controlled overhead throw-ins from hand height, with an animated delivery and a nearby teammate target.
 - [x] Keep human restart takers at the ball and make CPU throw-in takers release play promptly.
 - [x] Place touchline restarts at the ball's crossing point, including near the goal lines.
+- [x] Trigger out-of-play restarts when the full scaled ball crosses a boundary.
 - [x] Enforce basic offside positions on passes and restart play with an indirect free kick when an offside player touches the ball.
 - [x] Respect throw-in, corner, and goal-kick exemptions when selecting pass and cross receivers.
 - [x] Prevent direct goals from throw-ins and offside indirect free kicks, awarding the correct goal kick or corner.
