@@ -1035,7 +1035,7 @@ namespace FC2026.Gameplay
 
             motion?.TriggerShot(useLeftFoot);
             ball.Kick(flat, power, lift, transform, curve);
-            MatchManager3D.Instance?.RecordShot(TeamId, IsShotOnTarget(ball, goalZ));
+            MatchManager3D.Instance?.RecordShot(TeamId, IsShotOnTarget(ball));
             kickLock = 0.32f;
             return true;
         }
@@ -1100,32 +1100,17 @@ namespace FC2026.Gameplay
 
             motion?.TriggerHeader();
             ball.Kick(flat, power, lift, transform);
-            MatchManager3D.Instance?.RecordShot(TeamId, IsShotOnTarget(ball, goalZ));
+            MatchManager3D.Instance?.RecordShot(TeamId, IsShotOnTarget(ball));
             kickLock = 0.46f;
             return true;
         }
 
-        private static bool IsShotOnTarget(BallController ball, float goalZ)
+        private bool IsShotOnTarget(BallController ball)
         {
-            if (ball == null)
-                return false;
-
+            var position = ball.Position;
             var velocity = ball.Velocity;
-            if (Mathf.Abs(velocity.z) < 0.01f)
-                return false;
-
-            var timeToGoal = (goalZ - ball.Position.z) / velocity.z;
-            if (timeToGoal <= 0f)
-                return false;
-
-            var crossingX = ball.Position.x + velocity.x * timeToGoal;
-            var crossingY = ball.Position.y + velocity.y * timeToGoal +
-                            0.5f * Physics.gravity.y * timeToGoal * timeToGoal;
-            const float ballRadius = 0.11f;
-            const float goalHalfWidth = 3.66f;
-            const float goalHeight = 2.44f;
-            return Mathf.Abs(crossingX) <= goalHalfWidth - ballRadius &&
-                   crossingY >= ballRadius * 0.5f && crossingY <= goalHeight - ballRadius;
+            return PitchBoundary.IsShotOnTarget(position.x, position.y, position.z,
+                velocity.x, velocity.y, velocity.z, TeamDirection, ball.WorldRadius, Physics.gravity.y);
         }
 
         private float ChooseShotTargetX()

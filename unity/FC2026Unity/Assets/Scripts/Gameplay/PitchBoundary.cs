@@ -28,9 +28,30 @@ namespace FC2026.Gameplay
 
             crossing = fromX + (x - fromX) * end;
             var height = fromY + (y - fromY) * end;
-            return Math.Abs(crossing) <= GoalWidth / 2 - radius &&
-                   height >= 0f && height <= GoalHeight - radius
-                ? PitchExit.Goal : PitchExit.GoalLine;
+            return FitsGoal(crossing, height, radius) ? PitchExit.Goal : PitchExit.GoalLine;
+        }
+
+        // Estimate an unobstructed shot at release, using the same plane as Classify.
+        internal static bool IsShotOnTarget(float x, float y, float z,
+            float vx, float vy, float vz, int attackDirection, float radius, float gravityY)
+        {
+            if (vz * attackDirection < 0.01f || y < 0f)
+                return false;
+
+            var goalPlane = attackDirection * (PitchLength / 2 + radius);
+            var time = (goalPlane - z) / vz;
+            if (time <= 0f)
+                return false;
+
+            // Once the shot lands, the pitch supports the ball as it rolls.
+            var height = Math.Max(radius, y + vy * time + 0.5f * gravityY * time * time);
+            return FitsGoal(x + vx * time, height, radius);
+        }
+
+        private static bool FitsGoal(float x, float height, float radius)
+        {
+            return Math.Abs(x) <= GoalWidth / 2 - radius &&
+                   height >= 0f && height <= GoalHeight - radius;
         }
 
         private static float ExitFraction(float start, float finish, float limit)

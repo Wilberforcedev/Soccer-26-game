@@ -5,6 +5,42 @@ namespace WorldDeterminism.Tests;
 public sealed class PitchBoundaryTests
 {
     [Theory]
+    [InlineData(5f)]
+    [InlineData(8f)]
+    [InlineData(11f)]
+    [InlineData(16f)]
+    [InlineData(20f)]
+    public void ShotsThatLandBeforeTheLineRemainOnTarget(float metres)
+    {
+        foreach (var side in new[] { -1, 1 })
+        {
+            var distance = metres - 0.1f;
+            var speed = 24.3f * (0.92f + 0.15f * distance / 36f);
+            foreach (var lift in new[] { 0.02f, 0.085f + distance * 0.0014f })
+            {
+                var vz = side * speed * MathF.Sqrt(1f - lift * lift);
+                Assert.True(PitchBoundary.IsShotOnTarget(0f, 0.14f, side * (52.5f - metres),
+                    0f, speed * lift, vz, side, 0.11f, -9.81f));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(3.56f, 0f, 0f, 20f, 0.11f, false)]
+    [InlineData(3.54f, 0f, 0f, 20f, 0.11f, true)]
+    [InlineData(3.54f, 0f, 0f, 20f, 0.15f, false)]
+    [InlineData(0f, 7f, 0f, 20f, 0.11f, false)]
+    [InlineData(0f, 0f, 9f, 20f, 0.11f, false)]
+    [InlineData(0f, 0f, 0f, -20f, 0.11f, false)]
+    [InlineData(0f, 0f, 0f, 0f, 0.11f, false)]
+    public void ProjectionChecksDirectionPostsAndCrossbar(
+        float x, float vx, float vy, float vz, float radius, bool expected)
+    {
+        Assert.Equal(expected, PitchBoundary.IsShotOnTarget(
+            x, 0.14f, 41.5f, vx, vy, vz, 1, radius, -9.81f));
+    }
+
+    [Theory]
     [InlineData(1f)]
     [InlineData(-1f)]
     public void WholeBallMustClearLine(float sign)
