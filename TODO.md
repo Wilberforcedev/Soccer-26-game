@@ -7,6 +7,7 @@
 - [x] Keep defending players closer to a goal-side position while preserving their starting shape.
 - [x] Award free kicks or penalties after failed rear tackles, with a higher foul risk for aggressive CPU pressing.
 - [x] Build defensive walls on dangerous free kicks, hold CPU and user-controlled players until the kick, and ensure CPU takers release play.
+- [x] Keep the awarded team’s nearby teammates available as short free-kick options.
 - [x] Check penalty-area fouls toward the opponent's goal so penalties are awarded at the correct end.
 - [x] Let play continue briefly after fouls when the fouled team retains possession; bring play back if possession is lost.
 - [x] Stage penalty players behind the mark, hold them until the kick, and keep the taker on the spot while aiming.
