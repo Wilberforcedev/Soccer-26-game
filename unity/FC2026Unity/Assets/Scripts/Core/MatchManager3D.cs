@@ -1019,7 +1019,8 @@ namespace FC2026.Core
             // Move any nearby player outside the free-kick radius while preserving their side of the play.
             foreach (var player in FootballPlayerController.All)
             {
-                if (player == null || player == taker || wallPlayers.Contains(player))
+                if (player == null || player == taker || player.TeamDirection == awardedDirection ||
+                    wallPlayers.Contains(player))
                     continue;
 
                 var offset = player.transform.position - spot;
