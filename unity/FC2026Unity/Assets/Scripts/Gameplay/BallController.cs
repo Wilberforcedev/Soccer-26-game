@@ -136,6 +136,15 @@ namespace FC2026.Gameplay
                 return;
             }
 
+            var match = MatchManager3D.Instance;
+            if (match != null && match.IsThrowInTaker(owner))
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.position = owner.transform.position + Vector3.up * 1.85f;
+                return;
+            }
+
             // Keep the ball glued to the ball carrier's leading foot. The spring
             // lets it roll slightly ahead when sprinting instead of teleporting.
             var target = owner.transform.position + owner.transform.forward * DribbleDistance;
@@ -223,12 +232,15 @@ namespace FC2026.Gameplay
             var player = thrower != null ? thrower.GetComponent<FootballPlayerController>() : null;
             var side = player != null ? Mathf.Sign(player.transform.position.x) : 0f;
             var origin = player != null
-                ? player.transform.position + Vector3.up * 1.72f + Vector3.right * (side * 0.42f)
+                ? player.transform.position + Vector3.up * 1.72f - Vector3.right * (side * 0.25f)
                 : transform.position + Vector3.up * 1.5f;
             transform.position = origin;
             if (body != null)
                 body.position = origin;
 
+            // Even a run down the line needs a small inward component.
+            if (player != null)
+                direction.x = -side * Mathf.Max(0.05f, -side * direction.x);
             Kick(direction, power, lift, thrower);
             IsDirectThrowInDelivery = true;
         }
@@ -488,7 +500,7 @@ namespace FC2026.Gameplay
                 match.CompleteKickoff(kickerController);
 
             if (kickerController != null)
-                match.RegisterPassForOffside(kickerController);
+                match?.RegisterPassForOffside(kickerController);
 
             LastKicker = kicker;
             lastTouchTime = Time.time;
