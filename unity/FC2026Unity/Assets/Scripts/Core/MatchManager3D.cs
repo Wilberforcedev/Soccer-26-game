@@ -148,7 +148,6 @@ namespace FC2026.Core
         public bool IsGoalKickTaker(FootballPlayerController player) => goalKickTaker == player;
         public bool IsCornerRestartTaker(FootballPlayerController player) => cornerRestartTaker == player;
         public bool IsKickoffTaker(FootballPlayerController player) => kickoffTaker == player;
-        public bool IsPenaltyTaker(FootballPlayerController player) => penaltyTaker == player;
 
         public void CompleteKickoff(FootballPlayerController taker)
         {
@@ -179,7 +178,10 @@ namespace FC2026.Core
         public void CompletePenalty(FootballPlayerController taker)
         {
             if (penaltyTaker == taker)
+            {
                 penaltyTaker = null;
+                penaltyPending = false;
+            }
         }
 
         public void CompleteDirectFreeKick(FootballPlayerController taker)
@@ -1226,9 +1228,9 @@ namespace FC2026.Core
                     if (goalkeeper != null)
                     {
                         goalkeeper.transform.position = new Vector3(
-                            0f, goalkeeper.transform.position.y, -awardedDirection * 52.4f);
+                            0f, goalkeeper.transform.position.y, awardedDirection * (PitchLength * 0.5f - 0.1f));
                         goalkeeper.transform.rotation = Quaternion.LookRotation(
-                            new Vector3(0f, 0f, awardedDirection), Vector3.up);
+                            new Vector3(0f, 0f, -awardedDirection), Vector3.up);
                         if (goalkeeper.Body != null)
                         {
                             goalkeeper.Body.linearVelocity = Vector3.zero;
