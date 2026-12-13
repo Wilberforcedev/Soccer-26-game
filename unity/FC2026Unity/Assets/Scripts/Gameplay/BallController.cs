@@ -43,6 +43,7 @@ namespace FC2026.Gameplay
         public Vector3 Position => transform.position;
         public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
         public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
+        public float WorldRadius => sphere != null ? Mathf.Max(sphere.bounds.extents.x, sphere.bounds.extents.z) : 0.11f;
         public float LastTouchTime => lastTouchTime;
         public float PossessionCooldownUntil => cooldownUntil;
         public bool IsFree => owner == null && Time.time >= cooldownUntil;
