@@ -1,0 +1,5 @@
+{
+  "name": "Soccer.PlayMode",
+  "references": ["Soccer.Runtime"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

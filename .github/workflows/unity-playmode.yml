@@ -1,0 +1,37 @@
+name: Unity 3D Quick Match
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "unity/FC2026Unity/**"
+      - ".github/workflows/unity-playmode.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  playmode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Quick Match in the Unity Editor
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: unity/FC2026Unity
+          unityVersion: 6000.3.24f1
+          testMode: playmode
+          artifactsPath: playmode-results
+      - name: Save test results and Editor logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-match-playmode
+          path: playmode-results
+          if-no-files-found: warn
+          retention-days: 7
