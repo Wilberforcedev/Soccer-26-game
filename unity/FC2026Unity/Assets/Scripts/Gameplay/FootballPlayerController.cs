@@ -402,7 +402,7 @@ namespace FC2026.Gameplay
                                       setPieceBall != null && setPieceBall.IsOwnedBy(this);
             if (match != null &&
                 (match.IsPenaltyTaker(this) || match.IsFreeKickTaker(this) ||
-                 match.IsThrowInTaker(this) || cornerTakerWithBall))
+                 match.IsKickoffTaker(this) || match.IsThrowInTaker(this) || cornerTakerWithBall))
                 move = Vector2.zero;
             var shielding = IsShielding;
             var jockeying = IsJockeying;
@@ -893,7 +893,7 @@ namespace FC2026.Gameplay
 
         public bool AttemptTackle()
         {
-            if (tackleCooldown > 0f)
+            if (tackleCooldown > 0f || (MatchManager3D.Instance != null && MatchManager3D.Instance.IsKickoffTaker(this)))
                 return false;
 
             tackleCooldown = 0.58f;
@@ -1276,6 +1276,8 @@ namespace FC2026.Gameplay
 
             var match = MatchManager3D.Instance;
             var isThrowIn = match != null && match.IsThrowInTaker(this);
+            if (match != null && match.IsKickoffTaker(this))
+                throughBall = false;
             if (isThrowIn)
             {
                 throughBall = false;
@@ -1399,12 +1401,13 @@ namespace FC2026.Gameplay
             var bestScore = float.MinValue;
             FootballPlayerController nearestOutlet = null;
             var nearestDistance = float.MaxValue;
-            if (isThrowIn)
+            var kickoff = MatchManager3D.Instance != null && MatchManager3D.Instance.IsKickoffTaker(this);
+            if (isThrowIn || kickoff)
             {
                 var aim = IsUserControlled ? ReadMove() : Vector2.zero;
                 forward = aim.sqrMagnitude > 0.04f
                     ? new Vector3(aim.x, 0f, aim.y).normalized
-                    : Vector3.left * Mathf.Sign(origin.x);
+                    : kickoff ? Vector3.back * TeamDirection : Vector3.left * Mathf.Sign(origin.x);
             }
             var maxRange = throughBall || lofted ? 32f :
                 playStyles.Has(PlayerPlayStyle.PingedPass) ? 30f : 26f;
@@ -1430,11 +1433,11 @@ namespace FC2026.Gameplay
                 }
                 if (distance < (isThrowIn ? 1.5f : 3.5f) || distance > maxRange)
                     continue;
-                if (!isThrowIn && candidate.transform.position.z * TeamDirection < transform.position.z * TeamDirection - 12f)
+                if (!kickoff && !isThrowIn && candidate.transform.position.z * TeamDirection < transform.position.z * TeamDirection - 12f)
                     continue;
 
                 var forwardAmount = Vector3.Dot(offset.normalized, forward);
-                if (forwardAmount < (throughBall ? 0.2f : -0.25f))
+                if (!kickoff && forwardAmount < (throughBall ? 0.2f : -0.25f))
                     continue;
 
                 var estimatedSpeed = EstimatePassSpeed(distance, throughBall, lofted);
@@ -1460,7 +1463,7 @@ namespace FC2026.Gameplay
                     : Mathf.Lerp(9f, 5f, passingStat);
                 var score = forwardAmount * 9f + Mathf.Clamp(openness, 0f, 12f) * 0.85f
                             - Mathf.Abs(offset.x) * 0.07f - distance * 0.08f - laneRisk * laneRiskPenalty;
-                if (isThrowIn)
+                if (isThrowIn || kickoff)
                     score -= distance * 0.4f;
                 else if (playStyles.Has(PlayerPlayStyle.PingedPass) && distance >= 12f)
                     score += Mathf.Min(distance - 12f, 10f) * 0.06f;

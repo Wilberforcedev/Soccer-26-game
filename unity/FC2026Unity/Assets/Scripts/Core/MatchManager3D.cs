@@ -131,6 +131,9 @@ namespace FC2026.Core
             if (player == null || ball == null)
                 return false;
 
+            if (kickoffTaker != null && ball.IsOwnedBy(kickoffTaker))
+                return player != kickoffTaker;
+
             var penaltySetup = penaltyPending && penaltyTaker != null &&
                                ball.IsOwnedBy(penaltyTaker) && player != penaltyTaker;
             var freeKickSetup = freeKickPending && freeKickTaker != null &&
@@ -324,6 +327,10 @@ namespace FC2026.Core
                 FindUserPlayer();
 
             if (halfTimePending || !live)
+                return;
+
+            // The clock and possession start with the first kick.
+            if (kickoffTaker != null && ball != null && ball.IsOwnedBy(kickoffTaker))
                 return;
 
             halfElapsed += Time.deltaTime;
@@ -784,35 +791,51 @@ namespace FC2026.Core
                 hasPreviousBallPosition = true;
             }
 
+            cornerTaker = null;
+            cornerShapeHoldUntil = 0f;
+            // Select from the original formation so the previous play cannot affect the choice.
+            var bestProgress = float.NegativeInfinity;
             foreach (var entry in playerStarts)
             {
                 if (entry.transform == null) continue;
-                var rigidbody = entry.transform.GetComponent<Rigidbody>();
-                if (rigidbody != null)
+                var player = entry.transform.GetComponent<FootballPlayerController>();
+                if (player == null || player.TeamDirection != kickoffTeamDirection || player.IsGoalkeeper)
+                    continue;
+                var progress = entry.start.z * kickoffTeamDirection;
+                if (progress <= bestProgress) continue;
+                bestProgress = progress;
+                kickoffTaker = player;
+            }
+
+            foreach (var entry in playerStarts)
+            {
+                if (entry.transform == null) continue;
+                var player = entry.transform.GetComponent<FootballPlayerController>();
+                if (player == null) continue;
+                var direction = player.TeamDirection;
+                var start = entry.start;
+                if (player == kickoffTaker)
+                    start = new Vector3(0f, start.y, -direction * 0.9f);
+                else
                 {
-                    rigidbody.linearVelocity = Vector3.zero;
-                    rigidbody.angularVelocity = Vector3.zero;
+                    var depth = Mathf.Max(4f, -direction * start.z);
+                    if (direction != kickoffTeamDirection && start.x * start.x + depth * depth < 9.6f * 9.6f)
+                        depth = player.Role == PlayerRole.Forward ? 9.6f : 13f;
+                    start.z = -direction * depth;
                 }
-                entry.transform.position = entry.start;
+                player.ClearQueuedActions();
+                player.Body.linearVelocity = Vector3.zero;
+                player.Body.angularVelocity = Vector3.zero;
+                entry.transform.SetPositionAndRotation(start, Quaternion.LookRotation(Vector3.forward * direction));
             }
 
             yield return new WaitForSeconds(delay);
             resetting = false;
-
-            if (ball != null)
+            if (ball != null && kickoffTaker != null)
             {
-                var taker = FootballPlayerController.FindNearestTo(new Vector3(0f, 0f, 0f), kickoffTeamDirection, true);
-                if (taker != null)
-                {
-                    kickoffTaker = taker;
-                    taker.transform.position = new Vector3(0f, taker.transform.position.y, -kickoffTeamDirection * 0.9f);
-                    if (taker.Body != null)
-                    {
-                        taker.Body.linearVelocity = Vector3.zero;
-                        taker.Body.angularVelocity = Vector3.zero;
-                    }
-                    ball.ForcePossession(taker);
-                }
+                if (userPlayer != null && userPlayer.TeamId == kickoffTaker.TeamId)
+                    SetControlledPlayer(kickoffTaker);
+                ball.ForcePossession(kickoffTaker);
             }
 
             goalBanner = "KICK OFF";
@@ -1374,8 +1397,14 @@ namespace FC2026.Core
             if (selected == null)
                 return;
             if (userPlayer != null && userPlayer != selected)
+            {
                 userPlayer.SetUserControlled(false);
+                var previousAI = userPlayer.GetComponent<SimpleFootballAI>();
+                if (previousAI != null) previousAI.enabled = true;
+            }
 
+            var selectedAI = selected.GetComponent<SimpleFootballAI>();
+            if (selectedAI != null) selectedAI.enabled = false;
             selected.SetUserControlled(true);
             userPlayer = selected;
             broadcastCamera?.SetControlledPlayer(selected.transform);

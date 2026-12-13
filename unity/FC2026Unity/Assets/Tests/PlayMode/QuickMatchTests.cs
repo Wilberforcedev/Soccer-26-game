@@ -50,8 +50,15 @@ public sealed class QuickMatchTests
         var taker = ball.Owner;
         Assert.That(taker, Is.Not.Null);
         Assert.That(taker.TeamId, Is.EqualTo(1));
+        Assert.That(taker.IsUserControlled);
+        var clock = match.RemainingMatchFraction;
+        yield return new WaitForSeconds(0.2f);
+        Assert.That(match.RemainingMatchFraction, Is.EqualTo(clock));
+        CheckKickoff(players, ball, match);
         var origin = ball.Body.position;
-        Assert.That(taker.AttemptClearance(), Is.True);
+        Assert.That(taker.AttemptPass(false), Is.True);
+        Assert.That(ball.IntendedReceiver, Is.Not.Null);
+        Assert.That(match.IsKickoffTaker(taker), Is.False);
         Assert.That(ball.Owner, Is.Null);
         yield return new WaitForFixedUpdate();
         yield return new WaitForFixedUpdate();
@@ -73,8 +80,28 @@ public sealed class QuickMatchTests
         yield return WaitForLive(match);
         Assert.That(ball.Owner, Is.Not.Null);
         Assert.That(ball.Owner.TeamId, Is.EqualTo(-1));
-        Assert.That(ball.Position.magnitude, Is.LessThan(1.5f));
+        CheckKickoff(players, ball, match);
+        var cpu = ball.Owner;
+        cpu.GetComponent<SimpleFootballAI>().enabled = true;
+        deadline = Time.realtimeSinceStartup + 4f;
+        while (match.IsKickoffTaker(cpu) && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Assert.That(match.IsKickoffTaker(cpu), Is.False, "CPU did not restart play");
         Assert.That(match.GetGoalDifferenceForTeam(1), Is.EqualTo(1));
+    }
+
+    private static void CheckKickoff(FootballPlayerController[] players, BallController ball, MatchManager3D match)
+    {
+        Assert.That(new Vector2(ball.Position.x, ball.Position.z).magnitude, Is.LessThan(0.05f));
+        Assert.That(match.IsKickoffTaker(ball.Owner));
+        foreach (var player in players)
+        {
+            var position = player.transform.position;
+            Assert.That(position.z * player.TeamDirection, Is.LessThanOrEqualTo(0f));
+            Assert.That(match.ShouldHoldForSetPiece(player), Is.EqualTo(player != ball.Owner));
+            if (player.TeamId != ball.Owner.TeamId)
+                Assert.That(new Vector2(position.x, position.z).magnitude, Is.GreaterThanOrEqualTo(9.15f));
+        }
     }
 
     private static IEnumerator WaitForLive(MatchManager3D match)

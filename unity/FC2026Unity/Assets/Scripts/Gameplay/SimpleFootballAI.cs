@@ -384,6 +384,18 @@ namespace FC2026.Gameplay
             }
 
             var match = MatchManager3D.Instance;
+            if (match != null && match.IsKickoffTaker(controller))
+            {
+                Brake();
+                if (actionTimer <= 0f)
+                {
+                    if (!controller.AttemptPass(false))
+                        controller.AttemptClearance();
+                    actionTimer = 0.35f;
+                }
+                return;
+            }
+
             if (!controller.IsUserControlled && match != null && match.IsThrowInTaker(controller))
             {
                 if (actionTimer > 0f)

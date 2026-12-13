@@ -137,6 +137,13 @@ namespace FC2026.Gameplay
             }
 
             var match = MatchManager3D.Instance;
+            if (match != null && match.IsKickoffTaker(owner))
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.position = Vector3.up * GroundY;
+                return;
+            }
             if (match != null && match.IsThrowInTaker(owner))
             {
                 body.linearVelocity = Vector3.zero;
