@@ -1,0 +1,69 @@
+# Soccer 27 Unity smoke-test checklist
+
+Use this checklist on a clean Editor run and again on an Android build. Record the Unity version, device model, build commit and any failure before changing gameplay code.
+
+## Test record
+
+- Date/time:
+- Git commit:
+- Unity Editor: 6000.3.24f1
+- Target: Editor / Android
+- Device and Android version (Android only):
+- Tester:
+- Result: Pass / Fail / Blocked
+
+## Clean project and boot
+
+- [ ] Open `unity/FC2026Unity` in Unity 6000.3.24f1.
+- [ ] Wait for Package Manager resolution and script compilation to finish.
+- [ ] Confirm there are no compile errors, missing-script components or missing scene references.
+- [ ] Open `Assets/Scenes/Bootstrap.unity` and enter Play Mode.
+- [ ] Confirm the bootstrap completes and the home/career entry screen is responsive.
+- [ ] Exit Play Mode, reopen it, and confirm the second boot behaves the same.
+
+## Match loop
+
+- [ ] Start a match from a valid fixture.
+- [ ] Confirm both teams, the ball, goals, camera and HUD appear.
+- [ ] Move the controlled player in all four directions and diagonally.
+- [ ] Sprint, release sprint, and confirm movement returns to normal.
+- [ ] Pass, through-pass, shoot, chip, finesse and tackle.
+- [ ] Switch controlled players repeatedly, including while the ball is moving.
+- [ ] Confirm possession changes correctly after a pass, interception and tackle.
+- [ ] Score a goal and confirm the score, celebration/state transition and kickoff reset.
+- [ ] Test a goal kick, corner and throw-in restart.
+- [ ] Pause and resume during live play; confirm no stuck movement/action input.
+- [ ] Change focus or background/resume on Android; confirm controls recover.
+- [ ] Complete a half or full match and confirm the result screen/exit path works.
+
+## Career and persistence
+
+- [ ] Start a new career and confirm a managed club and league are selected.
+- [ ] Advance one fixture and confirm the result updates the table and calendar.
+- [ ] Save, return to the hub, and reload the career.
+- [ ] Confirm managed club, season, matchweek, standings, budget and squad state persist.
+- [ ] Repeat after a second save to exercise backup creation.
+- [ ] If migration fixtures are available, load each supported legacy schema and verify the migrated career.
+- [ ] If recovery fixtures are available, verify invalid-primary/valid-backup recovery and future-schema protection.
+
+## Android device checks
+
+- [ ] Install and cold-launch the APK.
+- [ ] Confirm landscape orientation and UI safe areas.
+- [ ] Verify every touch control responds and touch targets do not overlap.
+- [ ] Play continuously for at least 10 minutes.
+- [ ] Record average and worst observed frame rate/frame time, memory use and device temperature.
+- [ ] Background and resume the app; verify the match and controls remain usable.
+- [ ] Force-stop and relaunch; verify career save persistence.
+
+## Defect report
+
+For every failure, record:
+1. Exact steps to reproduce.
+2. Expected result and actual result.
+3. Frequency (always / intermittent / once).
+4. Screenshot or short recording, if available.
+5. Unity Editor log or Android logcat excerpt.
+6. Whether it reproduces on the previous known-good commit.
+
+Do not mark a checklist item as passed based only on static code inspection. Keep failed or blocked items open and fix the highest-severity reproducible defect first.
