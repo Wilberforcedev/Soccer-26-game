@@ -150,19 +150,21 @@ namespace FC2026.World
         private static readonly Dictionary<string, WorldPlayer[]> Squads = new();
         private static readonly Dictionary<string, WorldFixture[]> Fixtures = new();
 
-        // 25-player senior squad: 3 goalkeepers, 8 defenders,
-        // 8 midfielders and 6 forwards for deeper rotation and bench options.
+        // Preserve the original first 18 squad slots so existing saved player
+        // IDs keep their positions. Seven additional rotation players are appended.
+        // Final depth: 3 goalkeepers, 8 defenders, 8 midfielders and 6 forwards.
         private static readonly PlayerPosition[] SquadTemplate =
         {
-            PlayerPosition.Goalkeeper, PlayerPosition.Goalkeeper, PlayerPosition.Goalkeeper,
+            PlayerPosition.Goalkeeper, PlayerPosition.Goalkeeper,
             PlayerPosition.Defender, PlayerPosition.Defender, PlayerPosition.Defender,
             PlayerPosition.Defender, PlayerPosition.Defender, PlayerPosition.Defender,
+            PlayerPosition.Midfielder, PlayerPosition.Midfielder, PlayerPosition.Midfielder,
+            PlayerPosition.Midfielder, PlayerPosition.Midfielder, PlayerPosition.Midfielder,
+            PlayerPosition.Forward, PlayerPosition.Forward, PlayerPosition.Forward, PlayerPosition.Forward,
+            PlayerPosition.Goalkeeper,
             PlayerPosition.Defender, PlayerPosition.Defender,
-            PlayerPosition.Midfielder, PlayerPosition.Midfielder, PlayerPosition.Midfielder,
-            PlayerPosition.Midfielder, PlayerPosition.Midfielder, PlayerPosition.Midfielder,
             PlayerPosition.Midfielder, PlayerPosition.Midfielder,
-            PlayerPosition.Forward, PlayerPosition.Forward, PlayerPosition.Forward,
-            PlayerPosition.Forward, PlayerPosition.Forward, PlayerPosition.Forward
+            PlayerPosition.Forward, PlayerPosition.Forward
         };
 
         private static readonly WorldColor[] ClubPalette =
