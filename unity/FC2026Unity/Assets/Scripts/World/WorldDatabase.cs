@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace FC2026.World
 {
     /// <summary>
-    /// Deterministic fictional football world: six confederations, 96 countries,
-    /// one national top division per country (16 clubs each), generated squads and
+    /// Deterministic fictional football world: six confederations, 104 countries,
+    /// one national top division per country (16 clubs each), 25-player squads and
     /// a double round-robin fixture list. Clubs and players are invented; country
     /// names are factual and no real club crests, kits or player likenesses are used.
     /// </summary>
@@ -13,7 +13,7 @@ namespace FC2026.World
     {
         public const int DefaultWorldSeed = 20261103;
         public const int ClubsPerLeague = 16;
-        public const int PlayersPerClub = 18;
+        public const int PlayersPerClub = 25;
         public const int MatchweeksPerSeason = (ClubsPerLeague - 1) * 2;
         public const string DefaultLeagueId = "uga-top";
 
@@ -52,6 +52,14 @@ namespace FC2026.World
             new("svn", "Slovenia", "UEFA", 2, NameStyle.Balkan),
             new("bih", "Bosnia and Herzegovina", "UEFA", 2, NameStyle.Balkan),
             new("mkd", "North Macedonia", "UEFA", 2, NameStyle.Balkan),
+            new("est", "Estonia", "UEFA", 2, NameStyle.Nordic),
+            new("lva", "Latvia", "UEFA", 2, NameStyle.Nordic),
+            new("ltu", "Lithuania", "UEFA", 2, NameStyle.Slavic),
+            new("ukr", "Ukraine", "UEFA", 3, NameStyle.Slavic),
+            new("cyp", "Cyprus", "UEFA", 2, NameStyle.Greek),
+            new("lux", "Luxembourg", "UEFA", 2, NameStyle.Germanic),
+            new("geo", "Georgia", "UEFA", 2, NameStyle.Balkan),
+            new("alb", "Albania", "UEFA", 2, NameStyle.Balkan),
 
             // CONMEBOL
             new("bra", "Brazil", "CONMEBOL", 5, NameStyle.Portuguese),
@@ -142,14 +150,19 @@ namespace FC2026.World
         private static readonly Dictionary<string, WorldPlayer[]> Squads = new();
         private static readonly Dictionary<string, WorldFixture[]> Fixtures = new();
 
+        // 25-player senior squad: 3 goalkeepers, 8 defenders,
+        // 8 midfielders and 6 forwards for deeper rotation and bench options.
         private static readonly PlayerPosition[] SquadTemplate =
         {
-            PlayerPosition.Goalkeeper, PlayerPosition.Goalkeeper,
+            PlayerPosition.Goalkeeper, PlayerPosition.Goalkeeper, PlayerPosition.Goalkeeper,
             PlayerPosition.Defender, PlayerPosition.Defender, PlayerPosition.Defender,
             PlayerPosition.Defender, PlayerPosition.Defender, PlayerPosition.Defender,
+            PlayerPosition.Defender, PlayerPosition.Defender,
             PlayerPosition.Midfielder, PlayerPosition.Midfielder, PlayerPosition.Midfielder,
             PlayerPosition.Midfielder, PlayerPosition.Midfielder, PlayerPosition.Midfielder,
-            PlayerPosition.Forward, PlayerPosition.Forward, PlayerPosition.Forward, PlayerPosition.Forward
+            PlayerPosition.Midfielder, PlayerPosition.Midfielder,
+            PlayerPosition.Forward, PlayerPosition.Forward, PlayerPosition.Forward,
+            PlayerPosition.Forward, PlayerPosition.Forward, PlayerPosition.Forward
         };
 
         private static readonly WorldColor[] ClubPalette =
