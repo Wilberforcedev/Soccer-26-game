@@ -29,7 +29,13 @@ namespace FC2026.World
         {
             if (maxExclusive <= minInclusive)
                 return minInclusive;
-            return minInclusive + (int)(NextUInt() % (uint)(maxExclusive - minInclusive));
+            // Widen before subtraction: int subtraction overflows for ranges that
+            // cross the full signed 32-bit interval (for example int.MinValue..int.MaxValue).
+            // The largest valid half-open interval is uint.MaxValue, so uint modulo
+            // keeps the result deterministic without signed overflow.
+            var range = (uint)((long)maxExclusive - minInclusive);
+            var offset = (long)(NextUInt() % range);
+            return (int)((long)minInclusive + offset);
         }
 
         public float Value01 => (NextUInt() & 0xFFFFFFu) / 16777216f;
