@@ -50,6 +50,32 @@ namespace FC2026.Tests
         }
 
         [Test]
+        public void RangeHandlesFullSignedIntegerIntervalWithoutOverflow()
+        {
+            var random = new DeterministicRandom(2027);
+
+            for (var i = 0; i < 512; i++)
+            {
+                var value = random.Range(int.MinValue, int.MaxValue);
+                Assert.That(value, Is.GreaterThanOrEqualTo(int.MinValue));
+                Assert.That(value, Is.LessThan(int.MaxValue));
+            }
+        }
+
+        [Test]
+        public void Value01AlwaysStaysInZeroToOneExclusive()
+        {
+            var random = new DeterministicRandom(404);
+
+            for (var i = 0; i < 512; i++)
+            {
+                var value = random.Value01;
+                Assert.That(value, Is.GreaterThanOrEqualTo(0f));
+                Assert.That(value, Is.LessThan(1f));
+            }
+        }
+
+        [Test]
         public void PickRejectsNullAndEmptyArrays()
         {
             var random = new DeterministicRandom(9);
@@ -74,6 +100,43 @@ namespace FC2026.Tests
             Assert.AreEqual(WorldHash.Combine("Soccer27"), WorldHash.Combine("Soccer27"));
             Assert.AreNotEqual(WorldHash.Combine("Soccer27", 1), WorldHash.Combine("Soccer27", 2));
             Assert.AreEqual(0, WorldHash.Index("club", 0));
+        }
+    }
+
+    public sealed class WorldSimulationTests
+    {
+        [Test]
+        public void SameFixtureAndSeedProduceSameScoreline()
+        {
+            var home = new WorldClub { Id = "home", Strength = 4 };
+            var away = new WorldClub { Id = "away", Strength = 3 };
+
+            var first = WorldSimulation.Simulate(home, away, 2027);
+            var second = WorldSimulation.Simulate(home, away, 2027);
+
+            Assert.AreEqual(first.HomeGoals, second.HomeGoals);
+            Assert.AreEqual(first.AwayGoals, second.AwayGoals);
+        }
+
+        [Test]
+        public void SimulationHandlesMissingClubsSafely()
+        {
+            var result = WorldSimulation.Simulate(null, new WorldClub { Id = "away", Strength = 3 }, 7);
+
+            Assert.AreEqual(0, result.HomeGoals);
+            Assert.AreEqual(0, result.AwayGoals);
+        }
+
+        [Test]
+        public void SimulatedScorelineStaysWithinConfiguredGoalCap()
+        {
+            var home = new WorldClub { Id = "home", Strength = int.MaxValue };
+            var away = new WorldClub { Id = "away", Strength = int.MinValue };
+
+            var result = WorldSimulation.Simulate(home, away, 99);
+
+            Assert.That(result.HomeGoals, Is.InRange(0, 7));
+            Assert.That(result.AwayGoals, Is.InRange(0, 7));
         }
     }
 
