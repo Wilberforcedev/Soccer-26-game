@@ -50,7 +50,23 @@ namespace FC2026.Gameplay
         public bool IsOwnedBy(FootballPlayerController player) => owner == player;
         // Goalkeepers can claim higher balls than outfield players, while lofted balls stay uncontested.
         public bool CanBeControlledBy(FootballPlayerController player) => player != null &&
-            transform.position.y <= (player.IsGoalkeeper ? MaxGoalkeeperControlHeight : MaxOutfieldControlHeight);
+            transform.position.y <= (CanHandleAsKeeper(player) ? MaxGoalkeeperControlHeight : MaxOutfieldControlHeight);
+
+        private bool CanHandleAsKeeper(FootballPlayerController player)
+        {
+            if (!player.IsGoalkeeper)
+                return false;
+
+            // The ball can overlap the penalty-area line even when its centre is outside.
+            const float depth = 16.5f;
+            var halfWidth = PitchBoundary.GoalWidth * 0.5f + depth;
+            var position = transform.position;
+            var fromGoal = PitchBoundary.PitchLength * 0.5f + player.TeamDirection * position.z;
+            var dx = Mathf.Max(0f, Mathf.Abs(position.x) - halfWidth);
+            var dz = fromGoal - Mathf.Clamp(fromGoal, 0f, depth);
+            var radius = WorldRadius;
+            return dx * dx + dz * dz <= radius * radius;
+        }
 
         private void Awake()
         {
@@ -276,11 +292,12 @@ namespace FC2026.Gameplay
             IsDirectGoalKickDelivery = false;
             IsDirectCornerDelivery = false;
             IsDirectKickoffDelivery = false;
-            if (TryApplyHeavyFirstTouch(player))
+            var keeperSave = CanHandleAsKeeper(player);
+            if (TryApplyHeavyFirstTouch(player, keeperSave))
             {
                 // A goalkeeper parry is a save, so the previous offside phase remains active.
                 // An outfield miscontrol is a deliberate attempt to play the ball and resets it.
-                if (!player.IsGoalkeeper && match != null)
+                if (!keeperSave && match != null)
                     match.CheckOffsideContact(player, true);
                 return;
             }
@@ -295,7 +312,7 @@ namespace FC2026.Gameplay
             IgnoreCollisionsWith(player, 0.4f);
         }
 
-        private bool TryApplyHeavyFirstTouch(FootballPlayerController player)
+        private bool TryApplyHeavyFirstTouch(FootballPlayerController player, bool keeperSave)
         {
             var incoming = body.linearVelocity;
             var horizontal = new Vector3(incoming.x, 0f, incoming.z);
@@ -303,7 +320,7 @@ namespace FC2026.Gameplay
             if (horizontalSpeed < 8f || transform.position.y > 0.65f || incoming.y > 3.2f)
                 return false;
 
-            if (player.IsGoalkeeper)
+            if (keeperSave)
             {
                 // Fast, low shots are harder to hold cleanly. Strong keepers
                 // catch more often and direct spills away from the center.
@@ -311,9 +328,13 @@ namespace FC2026.Gameplay
                                   Mathf.InverseLerp(24f, 12f, horizontalSpeed);
                 if (Random.value >= catchChance)
                 {
-                    var side = Mathf.Abs(incoming.x) > 0.4f
-                        ? -Mathf.Sign(incoming.x)
-                        : Random.value < 0.5f ? -1f : 1f;
+                    // Push wide saves toward the near flank. At the centre, carry
+                    // the shot's sideways momentum instead of reversing it.
+                    var side = Mathf.Abs(transform.position.x) > 0.25f
+                        ? Mathf.Sign(transform.position.x)
+                        : Mathf.Abs(incoming.x) > 0.4f
+                            ? Mathf.Sign(incoming.x)
+                            : Random.value < 0.5f ? -1f : 1f;
                     var parryDirection = (Vector3.right * (side * 0.72f) +
                                           Vector3.forward * (player.TeamDirection * 0.7f)).normalized;
                     var keeperSkill = Mathf.Clamp01(player.DefendingStat);
