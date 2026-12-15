@@ -90,6 +90,48 @@ public sealed class QuickMatchTests
         Assert.That(match.IsKickoffTaker(cpu), Is.False, "CPU did not restart play");
         Assert.That(match.GetGoalDifferenceForTeam(1), Is.EqualTo(1));
         CheckOffsideRebound(players, ball, match, cpu);
+        foreach (var ai in root.GetComponentsInChildren<SimpleFootballAI>())
+            ai.enabled = false;
+        yield return CheckPassDeflections(players, ball, taker);
+    }
+
+    private static IEnumerator CheckPassDeflections(FootballPlayerController[] players,
+        BallController ball, FootballPlayerController passer)
+    {
+        var steps = Mathf.CeilToInt(.12f / Time.fixedDeltaTime);
+        var receiver = players.First(p => p.TeamId == passer.TeamId && p != passer && !p.IsGoalkeeper);
+        var blocker = players.First(p => p.TeamId != passer.TeamId && !p.IsGoalkeeper);
+
+        // Keep the ball away from the kickoff formation and use actual physics contacts.
+        ball.ResetBall(new Vector3(30f, .16f, -4f));
+        ball.Kick(Vector3.forward, 12f, -.15f, passer.transform);
+        ball.SetIntendedReceiver(receiver);
+        for (var step = 0; step < steps; step++)
+            yield return new WaitForFixedUpdate();
+        Assert.That(ball.IntendedReceiver, Is.EqualTo(receiver), "A bounce keeps the pass active");
+
+        foreach (var start in new[] { new Vector3(3.72f, 1f, 51f), new Vector3(0f, 2.5f, 51f) })
+        {
+            ball.ResetBall(start);
+            ball.Kick(Vector3.forward, 20f, 0f, passer.transform);
+            ball.SetIntendedReceiver(receiver);
+            for (var step = 0; step < steps; step++)
+                yield return new WaitForFixedUpdate();
+            Assert.That(ball.IntendedReceiver, Is.Null, "Frame rebound releases the receiver");
+            Assert.That(ball.LastKicker, Is.EqualTo(passer.transform), "The frame is not a player touch");
+            Assert.That(ball.Velocity.z, Is.LessThan(5f), "Ball struck the frame");
+        }
+
+        blocker.Body.position = new Vector3(30f, 0f, 0f);
+        blocker.Body.linearVelocity = Vector3.zero;
+        ball.ResetBall(new Vector3(30f, .85f, -2f));
+        ball.Kick(Vector3.forward, 20f, 0f, passer.transform);
+        ball.SetIntendedReceiver(receiver);
+        for (var step = 0; step < steps; step++)
+            yield return new WaitForFixedUpdate();
+        Assert.That(ball.LastKicker, Is.EqualTo(blocker.transform));
+        Assert.That(ball.Owner, Is.Null);
+        Assert.That(ball.IntendedReceiver, Is.Null, "Blocked passes become loose balls");
     }
 
     private static void CheckOffsideRebound(FootballPlayerController[] players, BallController ball,
