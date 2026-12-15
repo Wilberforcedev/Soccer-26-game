@@ -129,3 +129,7 @@ dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configu
 The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite directly compiles the active game's world random generator and pitch boundary logic. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
 
 Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
+
+## Support the developer
+
+[Donate via Telegram](https://t.me/willinh023) · Message @willinh023 for donation details.
