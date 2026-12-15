@@ -388,11 +388,7 @@ namespace FC2026.Core
 
             var settingsHeight = Mathf.Clamp(panel.height * 0.06f, 38f, 50f);
             var settingsY = panel.yMax - settingsHeight - 18f;
-            if (DrawMenuTile(new Rect(railX, settingsY, railWidth, settingsHeight), "G", "SETTINGS", null, false))
-            {
-                showHomeScreen = false;
-                showSettingsScreen = true;
-            }
+            DrawHomeActions(new Rect(railX, settingsY, railWidth, settingsHeight));
 
             var rightX = x + railWidth + 14f;
             var rightWidth = width - railWidth - 14f;
@@ -463,7 +459,20 @@ namespace FC2026.Core
 
             var settingsHeight = compact ? 32f : 40f;
             var settingsY = panel.yMax - settingsHeight - (compact ? 12f : 18f);
-            if (GUI.Button(new Rect(x, settingsY, width, settingsHeight), "SETTINGS", buttonStyle))
+            DrawHomeActions(new Rect(x, settingsY, width, settingsHeight));
+        }
+
+        private const string DonationUrl = "https://t.me/willinh023";
+
+        private void DrawHomeActions(Rect row)
+        {
+            var width = (row.width - 8f) * 0.5f;
+            var settings = new Rect(row.x, row.y, width, row.height);
+            var donate = new Rect(settings.xMax + 8f, row.y, width, row.height);
+            if (GUI.Button(donate, new GUIContent("DONATE", "Contact @willinh023 on Telegram"), accentButtonStyle))
+                Application.OpenURL(DonationUrl);
+
+            if (GUI.Button(settings, "SETTINGS", buttonStyle))
             {
                 showHomeScreen = false;
                 showSettingsScreen = true;
