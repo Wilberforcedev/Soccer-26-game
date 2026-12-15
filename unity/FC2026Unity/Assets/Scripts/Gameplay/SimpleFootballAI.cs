@@ -867,10 +867,7 @@ namespace FC2026.Gameplay
         private void UpdateGoalkeeper(BallController ball)
         {
             // attackDirection points at the opponent goal, so the keeper guards the opposite goal.
-            const float pitchHalfLength = 52.5f;
-            const float postLimit = 3.66f;
-            var goalZ = -attackDirection * pitchHalfLength;
-            var goal = new Vector3(0f, 0f, goalZ);
+            var goalZ = -attackDirection * (PitchBoundary.PitchLength * 0.5f);
             var ballFlat = Flat(ball.Position);
             var selfFlat = Flat(transform.position);
             var distToBall = Vector3.Distance(selfFlat, ballFlat);
@@ -911,7 +908,7 @@ namespace FC2026.Gameplay
 
             if (distToBall <= 1.9f && actionTimer <= 0f)
             {
-                if (ball.IsFree)
+                if (ball.IsFree && ball.CanBeControlledBy(controller))
                 {
                     ball.Claim(controller);
                     actionTimer = 0.5f;
@@ -928,50 +925,35 @@ namespace FC2026.Gameplay
 
             var velocity = ball.Velocity;
             var towardGoalSpeed = -attackDirection * velocity.z;
-            var timeToGoalLine = velocity.z == 0f
-                ? float.PositiveInfinity
-                : (goalZ - ball.Position.z) / velocity.z;
-            var isThreateningShot = ball.Owner == null &&
-                towardGoalSpeed > 2.5f &&
-                timeToGoalLine > 0.05f && timeToGoalLine < 1.85f &&
-                distanceToGoal < 18f;
-
-            if (isThreateningShot)
+            var position = ball.Position;
+            if (ball.Owner == null && towardGoalSpeed > 2.5f && distanceToGoal < 18f &&
+                PitchBoundary.TryProjectShotOnTarget(position.x, position.y, position.z,
+                    velocity.x, velocity.y, velocity.z, -attackDirection, ball.WorldRadius, Physics.gravity.y,
+                    out var timeToGoalLine, out var predictedX) &&
+                timeToGoalLine > 0.05f && timeToGoalLine < 1.85f)
             {
-                var predictedX = ball.Position.x + velocity.x * timeToGoalLine;
-                var predictedY = ball.Position.y + velocity.y * timeToGoalLine +
-                    0.5f * Physics.gravity.y * timeToGoalLine * timeToGoalLine;
-                // Include ground-level shots while excluding shots above the crossbar.
-                const float ballRadius = 0.11f;
-                const float goalHeight = 2.44f;
-                var insideGoalMouth = Mathf.Abs(predictedX) <= postLimit &&
-                    predictedY >= ballRadius * 0.5f && predictedY <= goalHeight - ballRadius;
+                // Move toward the projected crossing point first. This gives
+                // the keeper a chance to make a normal save before diving.
+                var interceptTarget = baseTarget;
+                interceptTarget.x = Mathf.Clamp(predictedX, -3.15f, 3.15f);
+                MoveTowards(interceptTarget, moveSpeed * 1.12f, 28f);
 
-                if (insideGoalMouth)
+                var lateralReach = Mathf.Abs(predictedX - transform.position.x);
+                var keeperSkill = controller.DefendingStat;
+                var maximumDiveReach = Mathf.Lerp(3.25f, 4.15f, keeperSkill);
+                var reactionWindow = Mathf.Lerp(1.05f, 1.45f, keeperSkill);
+                var needsDive = lateralReach > 1.05f && lateralReach < maximumDiveReach;
+
+                // Stronger goalkeepers react sooner and can reach farther across the goal.
+                if (needsDive && diveTimer <= 0f && timeToGoalLine < reactionWindow)
                 {
-                    // Move toward the projected crossing point first. This gives
-                    // the keeper a chance to make a normal save before diving.
-                    var interceptTarget = baseTarget;
-                    interceptTarget.x = Mathf.Clamp(predictedX, -3.15f, 3.15f);
-                    MoveTowards(interceptTarget, moveSpeed * 1.12f, 28f);
-
-                    var lateralReach = Mathf.Abs(predictedX - transform.position.x);
-                    var keeperSkill = controller.DefendingStat;
-                    var maximumDiveReach = Mathf.Lerp(3.25f, 4.15f, keeperSkill);
-                    var reactionWindow = Mathf.Lerp(1.05f, 1.45f, keeperSkill);
-                    var needsDive = lateralReach > 1.05f && lateralReach < maximumDiveReach;
-
-                    // Stronger goalkeepers react sooner and can reach farther across the goal.
-                    if (needsDive && diveTimer <= 0f && timeToGoalLine < reactionWindow)
-                    {
-                        var side = Mathf.Sign(predictedX - transform.position.x);
-                        diveTimer = 1.1f;
-                        actionTimer = 0.65f;
-                        motion?.TriggerGoalkeeperDive(side);
-                        body.AddForce(new Vector3(side * 3.1f, 0f, -attackDirection * 0.45f), ForceMode.VelocityChange);
-                    }
-                    return;
+                    var side = Mathf.Sign(predictedX - transform.position.x);
+                    diveTimer = 1.1f;
+                    actionTimer = 0.65f;
+                    motion?.TriggerGoalkeeperDive(side);
+                    body.AddForce(new Vector3(side * 3.1f, 0f, -attackDirection * 0.45f), ForceMode.VelocityChange);
                 }
+                return;
             }
 
             NearestOpponent(ballFlat, out var opponentDistanceToBall);
@@ -984,13 +966,6 @@ namespace FC2026.Gameplay
             if (isSafeLooseBall)
             {
                 var intercept = ballFlat + Flat(velocity) * 0.18f;
-                if (distToBall <= 1.9f && actionTimer <= 0f)
-                {
-                    ball.Claim(controller);
-                    actionTimer = 0.5f;
-                    return;
-                }
-
                 MoveTowards(intercept, moveSpeed * 1.08f, 24f);
                 return;
             }
