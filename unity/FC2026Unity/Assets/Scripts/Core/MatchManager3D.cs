@@ -15,6 +15,7 @@ namespace FC2026.Core
         private const float GoalHeight = PitchBoundary.GoalHeight;
 
         private readonly List<(Transform transform, Vector3 start)> playerStarts = new();
+        private readonly HashSet<Collider> goalFrame = new();
         private readonly HashSet<FootballPlayerController> offsideCandidates = new();
         private int offsideTeamDirection;
         private int offsideExemptionDirection;
@@ -1779,6 +1780,8 @@ namespace FC2026.Core
             Destroy(crowd.GetComponent<Collider>());
         }
 
+        internal bool IsGoalFrame(Collider hit) => goalFrame.Contains(hit);
+
         private void CreateGoals()
         {
             var white = CreateMaterial(Color.white, 0.1f);
@@ -1803,6 +1806,7 @@ namespace FC2026.Core
         {
             var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
             post.name = "Goal Post";
+            goalFrame.Add(post.GetComponent<Collider>());
             post.transform.SetParent(transform);
             post.transform.position = position;
             post.transform.localScale = scale;
