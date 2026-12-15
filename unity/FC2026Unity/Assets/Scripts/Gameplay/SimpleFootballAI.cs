@@ -317,6 +317,21 @@ namespace FC2026.Gameplay
                 return;
             }
 
+            // A save or deflection does not put a flagged runner back onside.
+            // Leave the lane before considering a pass, header or rebound.
+            var match = MatchManager3D.Instance;
+            if (owner == null && match != null && match.IsPendingOffside(controller))
+            {
+                var laneX = ballFlat.x + ball.Velocity.x * 0.2f;
+                var offset = self.x - laneX;
+                var side = Mathf.Abs(offset) < 0.1f ? -Mathf.Sign(laneX) : Mathf.Sign(offset);
+                var targetX = Mathf.Abs(offset) < 2.5f ? laneX + side * 2.5f : self.x;
+                var targetZ = Mathf.Min(self.z * attackDirection, FindOnsideAttackLimit(ballFlat) - 1f);
+                MoveTowards(new Vector3(Mathf.Clamp(targetX, -33.5f, 33.5f), 0f, targetZ * attackDirection),
+                    moveSpeed, 18f);
+                return;
+            }
+
             if (owner == null && ball.IntendedReceiver == controller)
             {
                 ChaseLooseBall(ball, ballFlat, distToBall);
@@ -336,7 +351,7 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            if (IsClosestToBall(ballFlat))
+            if (IsClosestToBall(ball, ballFlat, match))
             {
                 if (owner == null)
                     ChaseLooseBall(ball, ballFlat, distToBall);
@@ -973,26 +988,26 @@ namespace FC2026.Gameplay
             MoveTowards(baseTarget, moveSpeed * 0.85f, 20f);
         }
 
-        private bool IsClosestToBall(Vector3 ballFlat)
+        private bool IsClosestToBall(BallController ball, Vector3 ballFlat, MatchManager3D match)
         {
             var pressPlayer = FootballPlayerController.SecondaryPressPlayer;
-            if (pressPlayer != null && pressPlayer != controller)
+            if (ball.Owner != null && pressPlayer != null && pressPlayer.TeamDirection == attackDirection &&
+                pressPlayer != controller)
                 return false;
 
-            var ball = BallController.Instance;
             var target = ballFlat;
-            if (ball != null)
-            {
-                if (ball.Owner == null)
-                    target += Flat(ball.Velocity) * 0.2f;
-                else if (ball.Owner.Body != null)
-                    target += Flat(ball.Owner.Body.linearVelocity) * 0.12f;
-            }
+            if (ball.Owner == null)
+                target += Flat(ball.Velocity) * 0.2f;
+            else if (ball.Owner.Body != null)
+                target += Flat(ball.Owner.Body.linearVelocity) * 0.12f;
 
             var myArrivalTime = EstimateArrivalTime(controller, target);
             foreach (var mate in FootballPlayerController.All)
             {
                 if (mate == null || mate == controller || mate.TeamDirection != attackDirection || mate.IsGoalkeeper)
+                    continue;
+
+                if (ball.Owner == null && match != null && match.IsPendingOffside(mate))
                     continue;
 
                 // Give the chase to the player who can reach the likely contact point first,
