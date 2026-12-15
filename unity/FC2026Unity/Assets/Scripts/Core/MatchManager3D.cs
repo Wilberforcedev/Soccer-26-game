@@ -540,13 +540,17 @@ namespace FC2026.Core
                 offsideTeamDirection = attackDirection;
         }
 
+        // Read the snapshot from the last kick without awarding a free kick.
+        public bool IsPendingOffside(FootballPlayerController player) =>
+            player != null && player.TeamDirection == offsideTeamDirection &&
+            offsideCandidates.Contains(player);
+
         public bool CheckOffsideContact(FootballPlayerController player, bool playerHasControl = false)
         {
             if (player == null || !live || resetting)
                 return false;
 
-            var isOffside = player.TeamDirection == offsideTeamDirection &&
-                            offsideCandidates.Contains(player);
+            var isOffside = IsPendingOffside(player);
             if (isOffside || playerHasControl)
             {
                 offsideCandidates.Clear();
