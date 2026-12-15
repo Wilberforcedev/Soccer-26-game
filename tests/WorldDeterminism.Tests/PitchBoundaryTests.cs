@@ -62,6 +62,23 @@ public sealed class PitchBoundaryTests
             PitchBoundary.Classify(x, y, 52, x, y, 53, .11f, out _));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void KeeperTracksRollingShotsAtTheWholeBallCrossing(int direction)
+    {
+        // A lateral shot reaches the scoring plane in half a second, after landing.
+        Assert.True(PitchBoundary.TryProjectShotOnTarget(
+            1f, .14f, direction * 42.61f, 4f, 0f, direction * 20f, direction, .11f, -9.81f,
+            out var time, out var x));
+        Assert.InRange(time, .4999f, .5001f);
+        Assert.InRange(x, 2.999f, 3.001f);
+        foreach (var velocity in new[] { (6f, 0f, 20f), (0f, 8f, 20f), (0f, 0f, -20f) })
+            Assert.False(PitchBoundary.TryProjectShotOnTarget(
+                1f, .14f, direction * 42.61f, velocity.Item1, velocity.Item2, direction * velocity.Item3,
+                direction, .11f, -9.81f, out _, out _));
+    }
+
     [Fact]
     public void FastShotUsesHeightAndWidthAtCrossing()
     {
