@@ -89,6 +89,46 @@ public sealed class QuickMatchTests
             yield return null;
         Assert.That(match.IsKickoffTaker(cpu), Is.False, "CPU did not restart play");
         Assert.That(match.GetGoalDifferenceForTeam(1), Is.EqualTo(1));
+        CheckOffsideRebound(players, ball, match, cpu);
+    }
+
+    private static void CheckOffsideRebound(FootballPlayerController[] players, BallController ball,
+        MatchManager3D match, FootballPlayerController shooter)
+    {
+        var direction = shooter.TeamDirection;
+        var runner = players.First(p => p.TeamDirection == direction && !p.IsGoalkeeper && p != shooter);
+        var keeper = players.Single(p => p.TeamDirection != direction && p.IsGoalkeeper);
+        runner.transform.position = new Vector3(2f, runner.transform.position.y, 50f * direction);
+        ball.ResetBall(new Vector3(0f, .2f, 30f * direction));
+        match.RegisterPassForOffside(shooter);
+        Assert.That(match.IsPendingOffside(runner), Is.True);
+        Assert.That(match.IsPendingOffside(shooter), Is.False);
+
+        ball.ResetBall(new Vector3(2f, .2f, 50f * direction));
+        ball.Body.linearVelocity = Vector3.forward * (26f * direction);
+        ball.Claim(keeper);
+        Assert.That(ball.Owner, Is.Null);
+        Assert.That(match.IsPendingOffside(runner), Is.True, "A parry preserves the original phase");
+
+        // Place the loose rebound at the runner's feet without waiting for cooldown.
+        ball.ResetBall(new Vector3(2f, .2f, 50f * direction));
+        ball.SetIntendedReceiver(runner);
+        runner.GetComponent<SimpleFootballAI>().enabled = true;
+        runner.Body.linearVelocity = Vector3.zero;
+        runner.SendMessage("UpdateOutfield", ball, SendMessageOptions.RequireReceiver);
+        Assert.That(Mathf.Abs(runner.Body.linearVelocity.x), Is.Positive, "Step out of the lane");
+        Assert.That(match.Live, Is.True, "The flagged AI runner must leave the ball");
+        Assert.That(ball.Owner, Is.Null);
+        Assert.That(match.IsPendingOffside(runner), Is.True);
+
+        shooter.transform.position = new Vector3(2f, shooter.transform.position.y, 46f * direction);
+        shooter.Body.linearVelocity = Vector3.zero;
+        shooter.SendMessage("UpdateOutfield", ball, SendMessageOptions.RequireReceiver);
+        Assert.That(shooter.Body.linearVelocity.z * direction, Is.Positive,
+            "The eligible shooter should follow up despite the nearer offside runner");
+        ball.Claim(keeper);
+        Assert.That(ball.Owner, Is.EqualTo(keeper));
+        Assert.That(match.IsPendingOffside(runner), Is.False, "A clean catch ends the phase");
     }
 
     private static void CheckKeeperSaves(FootballPlayerController[] players, BallController ball)
