@@ -502,7 +502,7 @@ namespace FC2026.Core
             var name = club != null ? club.Name : "START A CAREER";
             GUI.Label(new Rect(textX, card.y + pad, textWidth, 34f), name, cardValueStyle);
             var subtitle = club == null
-                ? "Choose from 96 national top divisions"
+                ? $"Choose from {WorldDatabase.GetCountries().Count} national top divisions"
                 : $"{league?.Name ?? string.Empty}  •  {country?.Name ?? club.CountryId}";
             GUI.Label(new Rect(textX, card.y + pad + 32f, textWidth, 22f), subtitle, cardCaptionStyle);
 
@@ -1492,7 +1492,7 @@ namespace FC2026.Core
             GUI.EndScrollView();
 
             GUI.Label(new Rect(x, footerY, save != null ? width * 0.5f : width * 0.5f, footerHeight),
-                "96 national top divisions", smallStyle);
+                $"{WorldDatabase.GetCountries().Count} national top divisions", smallStyle);
             if (save == null && GUI.Button(new Rect(x + width * 0.5f, footerY, width * 0.5f, footerHeight),
                 "BACK TO SOCCER 27", buttonStyle))
             {

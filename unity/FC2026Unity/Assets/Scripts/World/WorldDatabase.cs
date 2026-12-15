@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace FC2026.World
 {
     /// <summary>
-    /// Deterministic fictional football world: six confederations, 104 countries,
+    /// Deterministic fictional football world: six confederations, 128 countries,
     /// one national top division per country (16 clubs each), 25-player squads and
     /// a double round-robin fixture list. Clubs and players are invented; country
     /// names are factual and no real club crests, kits or player likenesses are used.
@@ -133,7 +133,33 @@ namespace FC2026.World
             new("nzl", "New Zealand", "OFC", 3, NameStyle.English),
             new("fij", "Fiji", "OFC", 1, NameStyle.Polynesian),
             new("png", "Papua New Guinea", "OFC", 1, NameStyle.Polynesian),
-            new("sol", "Solomon Islands", "OFC", 1, NameStyle.Polynesian)
+            new("sol", "Solomon Islands", "OFC", 1, NameStyle.Polynesian),
+
+            // Append new leagues to preserve existing country indices.
+            new("rwa", "Rwanda", "CAF", 2, NameStyle.EastAfrican),
+            new("bdi", "Burundi", "CAF", 1, NameStyle.EastAfrican),
+            new("ssd", "South Sudan", "CAF", 1, NameStyle.EastAfrican),
+            new("eth", "Ethiopia", "CAF", 2, NameStyle.EastAfrican),
+            new("sdn", "Sudan", "CAF", 2, NameStyle.Arabic),
+            new("zim", "Zimbabwe", "CAF", 2, NameStyle.SouthernAfrican),
+            new("bot", "Botswana", "CAF", 1, NameStyle.SouthernAfrican),
+            new("nam", "Namibia", "CAF", 1, NameStyle.SouthernAfrican),
+            new("mwi", "Malawi", "CAF", 1, NameStyle.SouthernAfrican),
+            new("gui", "Guinea", "CAF", 2, NameStyle.WestAfrican),
+            new("ben", "Benin", "CAF", 2, NameStyle.WestAfrican),
+            new("tog", "Togo", "CAF", 2, NameStyle.WestAfrican),
+            new("phi", "Philippines", "AFC", 2, NameStyle.SoutheastAsian),
+            new("sin", "Singapore", "AFC", 1, NameStyle.SoutheastAsian),
+            new("ban", "Bangladesh", "AFC", 1, NameStyle.SouthAsian),
+            new("nep", "Nepal", "AFC", 1, NameStyle.SouthAsian),
+            new("kuw", "Kuwait", "AFC", 2, NameStyle.Arabic),
+            new("mne", "Montenegro", "UEFA", 2, NameStyle.Balkan),
+            new("aze", "Azerbaijan", "UEFA", 2, NameStyle.Turkic),
+            new("mda", "Moldova", "UEFA", 2, NameStyle.Slavic),
+            new("brb", "Barbados", "CONCACAF", 1, NameStyle.English),
+            new("blz", "Belize", "CONCACAF", 1, NameStyle.English),
+            new("sam", "Samoa", "OFC", 1, NameStyle.Polynesian),
+            new("ton", "Tonga", "OFC", 1, NameStyle.Polynesian)
         };
 
         private static readonly string[] LeagueTemplates =

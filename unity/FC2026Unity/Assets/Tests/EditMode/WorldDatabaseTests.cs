@@ -7,10 +7,12 @@ namespace FC2026.Tests
     public sealed class WorldDatabaseTests
     {
         [Test]
-        public void ExpandedWorldContains104CountriesAnd1664Clubs()
+        public void ExpandedWorldContains128CountriesAnd2048Clubs()
         {
             var countries = WorldDatabase.GetCountries();
-            Assert.AreEqual(104, countries.Count);
+            Assert.AreEqual(128, countries.Count);
+
+            Assert.AreEqual(countries.Count, countries.Select(country => country.Id).Distinct().Count());
 
             var totalClubs = 0;
             foreach (var country in countries)
@@ -24,9 +26,32 @@ namespace FC2026.Tests
                 totalClubs += clubs.Length;
             }
 
-            Assert.AreEqual(1664, totalClubs);
+            Assert.AreEqual(2048, totalClubs);
         }
 
+        [Test]
+        public void EveryLeagueHasFullSquadsAndACompleteSeason()
+        {
+            foreach (var country in WorldDatabase.GetCountries())
+            {
+                var league = WorldDatabase.GetLeagueForCountry(country.Id);
+                var clubs = WorldDatabase.GetLeagueClubs(league.Id);
+                var fixtures = WorldDatabase.GetFixtures(league.Id);
+                Assert.AreEqual(240, fixtures.Length, league.Id);
+                foreach (var club in clubs)
+                {
+                    var squad = WorldDatabase.GetSquad(club.Id);
+                    Assert.AreEqual(25, squad.Length, club.Id);
+                    Assert.AreEqual(25, squad.Select(player => player.Id).Distinct().Count(), club.Id);
+                    Assert.AreEqual(25, squad.Select(player => player.ShirtNumber).Distinct().Count(), club.Id);
+                    Assert.AreEqual(15, fixtures.Count(f => f.HomeClubId == club.Id), club.Id);
+                    Assert.AreEqual(15, fixtures.Count(f => f.AwayClubId == club.Id), club.Id);
+                }
+            }
+        }
+
+        [TestCase("rwa-top")]
+        [TestCase("ton-top")]
         [TestCase("uga-top")]
         [TestCase("est-top")]
         [TestCase("ukr-top")]

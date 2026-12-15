@@ -62,8 +62,8 @@ Players use procedural humanoid body meshes with a tapered torso, shaped shoulde
 
 All clubs, players, cities, stadiums and kits in the Unity career are generated; no real player likenesses or club marks are used. Country names are factual so the world can be browsed by confederation.
 
-- 6 confederations, 104 countries, one national top division per country
-- 16 clubs per league (1,664 clubs) and 25-player squads (41,600 players: 3 goalkeepers, 8 defenders, 8 midfielders and 6 forwards)
+- 6 confederations, 128 countries, one national top division per country
+- 16 clubs per league (2,048 clubs) and 25-player squads (51,200 players: 3 goalkeepers, 8 defenders, 8 midfielders and 6 forwards)
 - 30-matchweek double round-robin, generated deterministically from the world seed
 - every AI match in the managed league is simulated, so the table is complete each week
 - a 16-club national knockout cup with a seeded bracket and penalty shootouts
