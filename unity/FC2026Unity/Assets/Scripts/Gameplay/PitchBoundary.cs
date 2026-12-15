@@ -31,6 +31,24 @@ namespace FC2026.Gameplay
             return FitsGoal(crossing, height, radius) ? PitchExit.Goal : PitchExit.GoalLine;
         }
 
+        // Neutral input keeps assisted placement. Deliberate steering picks either
+        // side even when the keeper is already covering that side.
+        internal static float ShotTargetX(float assistedSide, float horizontal)
+        {
+            if (Math.Abs(horizontal) <= 0.2f)
+                return assistedSide * 2.6f;
+            return Math.Sign(horizontal) * (1.5f + 1.5f * Math.Min(1f, Math.Abs(horizontal)));
+        }
+
+        // Intercept at keeper depth, falling back to the line when already beaten.
+        internal static float KeeperInterceptTime(float ballZ, float velocityZ, float keeperZ, float lineTime)
+        {
+            if (Math.Abs(velocityZ) < 0.01f)
+                return lineTime;
+            var time = (keeperZ - ballZ) / velocityZ;
+            return time > 0f && time < lineTime ? time : lineTime;
+        }
+
         // Estimate an unobstructed shot at release, using the same plane as Classify.
         internal static bool IsShotOnTarget(float x, float y, float z,
             float vx, float vy, float vz, int attackDirection, float radius, float gravityY) =>

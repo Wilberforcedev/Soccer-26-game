@@ -231,6 +231,21 @@ public sealed class QuickMatchTests
             ball.ResetBall(new Vector3(0f, 2.2f, 49f * direction));
             Assert.That(ball.CanBeControlledBy(keeper), Is.False, "Opposite penalty area");
 
+            // Start a dive, then deliver a reachable shot before the action timer expires.
+            var ai = keeper.GetComponent<SimpleFootballAI>();
+            var previousPosition = keeper.transform.position;
+            keeper.transform.position = new Vector3(0f, previousPosition.y, -50f * direction);
+            ai.enabled = true;
+            ball.ResetBall(new Vector3(2.5f, .2f, -43f * direction));
+            ball.Body.linearVelocity = Vector3.back * (direction * 20f);
+            ai.SendMessage("UpdateGoalkeeper", ball, SendMessageOptions.RequireReceiver);
+            ball.ResetBall(new Vector3(1.2f, .2f, -50f * direction));
+            ball.Body.linearVelocity = Vector3.back * (direction * 6f);
+            ai.SendMessage("UpdateGoalkeeper", ball, SendMessageOptions.RequireReceiver);
+            Assert.That(ball.Owner, Is.EqualTo(keeper), "Diving must not disable saves");
+            ai.enabled = false;
+            keeper.transform.position = previousPosition;
+
             // Above 24 m/s the low shot must spill regardless of keeper rating.
             foreach (var side in new[] { -1, 1 })
             foreach (var lateralSpeed in new[] { -4f, 4f })

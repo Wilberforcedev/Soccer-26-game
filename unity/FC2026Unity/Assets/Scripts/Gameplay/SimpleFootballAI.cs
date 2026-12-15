@@ -921,16 +921,17 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            if (distToBall <= 1.9f && actionTimer <= 0f)
+            if (distToBall <= 1.9f)
             {
-                if (ball.IsFree && ball.CanBeControlledBy(controller))
+                // A dive delays distribution and tackles, but must still allow a save.
+                if ((actionTimer <= 0f || diveTimer > 0f) && ball.IsFree && ball.CanBeControlledBy(controller))
                 {
                     ball.Claim(controller);
                     actionTimer = 0.5f;
                     return;
                 }
 
-                if (ball.Owner != null && ball.Owner.TeamDirection != attackDirection)
+                if (actionTimer <= 0f && ball.Owner != null && ball.Owner.TeamDirection != attackDirection)
                 {
                     actionTimer = 0.5f;
                     if (controller.AttemptTackle())
@@ -947,10 +948,13 @@ namespace FC2026.Gameplay
                     out var timeToGoalLine, out var predictedX) &&
                 timeToGoalLine > 0.05f && timeToGoalLine < 1.85f)
             {
-                // Move toward the projected crossing point first. This gives
-                // the keeper a chance to make a normal save before diving.
-                var interceptTarget = baseTarget;
-                interceptTarget.x = Mathf.Clamp(predictedX, -3.15f, 3.15f);
+                var interceptTime = PitchBoundary.KeeperInterceptTime(
+                    position.z, velocity.z, selfFlat.z, timeToGoalLine);
+                var inFront = interceptTime < timeToGoalLine;
+                if (inFront)
+                    predictedX = position.x + velocity.x * interceptTime;
+                var interceptTarget = new Vector3(Mathf.Clamp(predictedX, -4.5f, 4.5f),
+                    0f, inFront ? selfFlat.z : goalZ);
                 MoveTowards(interceptTarget, moveSpeed * 1.12f, 28f);
 
                 var lateralReach = Mathf.Abs(predictedX - transform.position.x);
@@ -960,7 +964,7 @@ namespace FC2026.Gameplay
                 var needsDive = lateralReach > 1.05f && lateralReach < maximumDiveReach;
 
                 // Stronger goalkeepers react sooner and can reach farther across the goal.
-                if (needsDive && diveTimer <= 0f && timeToGoalLine < reactionWindow)
+                if (needsDive && diveTimer <= 0f && interceptTime < reactionWindow)
                 {
                     var side = Mathf.Sign(predictedX - transform.position.x);
                     diveTimer = 1.1f;

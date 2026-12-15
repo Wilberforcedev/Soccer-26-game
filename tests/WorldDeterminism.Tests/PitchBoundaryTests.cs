@@ -79,6 +79,33 @@ public sealed class PitchBoundaryTests
                 direction, .11f, -9.81f, out _, out _));
     }
 
+    [Theory]
+    [InlineData(1f, -1f, -3f)]
+    [InlineData(-1f, 1f, 3f)]
+    [InlineData(1f, -0.5f, -2.25f)]
+    [InlineData(-1f, 0.2f, -2.6f)]
+    [InlineData(1f, 0f, 2.6f)]
+    public void ShotSteeringOverridesAssistanceOutsideDeadZone(float side, float aim, float expected)
+    {
+        Assert.Equal(expected, PitchBoundary.ShotTargetX(side, aim));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void DiagonalShotReachesKeeperBeforeCrossingTheGoalLine(int direction)
+    {
+        Assert.True(PitchBoundary.TryProjectShotOnTarget(
+            -6f, .2f, direction * 42.61f, 16f, 0f, direction * 20f, direction, .11f, -9.81f,
+            out var lineTime, out var lineX));
+        var time = PitchBoundary.KeeperInterceptTime(
+            direction * 42.61f, direction * 20f, direction * 49.61f, lineTime);
+        Assert.InRange(lineX, 1.999f, 2.001f);
+        Assert.InRange(-6f + 16f * time, -.401f, -.399f);
+        Assert.Equal(lineTime, PitchBoundary.KeeperInterceptTime(
+            direction * 42.61f, direction * 20f, direction * 41f, lineTime));
+    }
+
     [Fact]
     public void FastShotUsesHeightAndWidthAtCrossing()
     {

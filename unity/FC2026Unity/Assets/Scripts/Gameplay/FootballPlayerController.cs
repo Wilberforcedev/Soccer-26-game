@@ -1003,19 +1003,16 @@ namespace FC2026.Gameplay
             if (MatchManager3D.Instance != null && MatchManager3D.Instance.IsThrowInTaker(this))
                 return false;
 
-            var goalZ = TeamDirection * 52.4f;
-            var distance = Mathf.Abs(goalZ - ball.Position.z);
-            if (distance > 44f)
-                return false;
-
+            var goalZ = TeamDirection * (PitchBoundary.PitchLength * 0.5f + ball.WorldRadius);
             var targetX = targetXOverride ?? ChooseShotTargetX();
             var flat = new Vector3(targetX - ball.Position.x, 0f, goalZ - ball.Position.z);
-            if (flat.sqrMagnitude < 0.01f)
+            var distance = flat.magnitude;
+            if (distance > 44f || distance < 0.1f)
                 return false;
             flat.Normalize();
 
             if (header)
-                return AttemptHeaderShot(ball, goalZ, distance, targetX, flat, powerCharge01);
+                return AttemptHeaderShot(ball, distance, flat, powerCharge01);
 
             var useLeftFoot = SelectLeftFoot(ball.Position);
             var footAccuracy = useLeftFoot == prefersLeftFoot ? 1f : 0.88f;
@@ -1030,7 +1027,7 @@ namespace FC2026.Gameplay
                            * Mathf.Lerp(1f, 0.9f, Mathf.Clamp01(powerCharge01))
                            * (finesse && playStyles.Has(PlayerPlayStyle.FinesseShot) ? 1.06f : 1f);
             var error = (1f - Mathf.Min(0.99f, accuracy)) * (0.10f + distance * 0.0035f);
-            flat = (flat + transform.right * Random.Range(-error, error)).normalized;
+            flat = (flat + Vector3.Cross(Vector3.up, flat) * Random.Range(-error, error)).normalized;
 
             // Longer shots need more pace; BallController still enforces the global speed limit.
             var distancePower = Mathf.Lerp(1f, 1.4f, Mathf.InverseLerp(20f, 44f, distance));
@@ -1043,7 +1040,7 @@ namespace FC2026.Gameplay
             var lift = lowDriven ? 0.02f : chip ? 0.5f : finesse ? 0.11f :
                 Mathf.Clamp(0.085f + distance * 0.0014f, 0.085f, 0.155f);
             var curve = finesse && !lowDriven
-                ? Mathf.Sign(targetX - ball.Position.x) * (3.5f + shootingStat * 5.5f) *
+                ? TeamDirection * Mathf.Sign(targetX - ball.Position.x) * (3.5f + shootingStat * 5.5f) *
                   (playStyles.Has(PlayerPlayStyle.FinesseShot) ? 1.14f : 1f)
                 : 0f;
 
@@ -1086,11 +1083,8 @@ namespace FC2026.Gameplay
             return delta.sqrMagnitude <= kickReach * kickReach;
         }
 
-        private bool AttemptHeaderShot(BallController ball, float goalZ, float distance,
-            float targetX, Vector3 flat, float powerCharge01)
+        private bool AttemptHeaderShot(BallController ball, float distance, Vector3 flat, float powerCharge01)
         {
-            var horizontalDistance = new Vector2(
-                targetX - ball.Position.x, goalZ - ball.Position.z).magnitude;
             var pressureDistance = NearestOpponentDistance(transform.position);
             var contactQuality = Mathf.Clamp01(1f - Mathf.Abs(ball.Position.y - 1.55f) * 0.62f);
             var pressureAccuracy = Mathf.Lerp(0.72f, 1f, Mathf.InverseLerp(1.2f, 5f, pressureDistance));
@@ -1104,7 +1098,7 @@ namespace FC2026.Gameplay
 
             var horizontalSpeed = Mathf.Lerp(12.5f, 16f, shootingStat) *
                                   Mathf.Lerp(1f, 1.12f, Mathf.Clamp01(powerCharge01));
-            var flightTime = Mathf.Max(0.08f, horizontalDistance / horizontalSpeed);
+            var flightTime = Mathf.Max(0.08f, distance / horizontalSpeed);
             var targetHeight = Mathf.Lerp(0.65f, 1.45f, shootingStat);
             var gravity = Mathf.Max(1f, -Physics.gravity.y);
             var verticalSpeed = (targetHeight - ball.Position.y +
@@ -1151,7 +1145,7 @@ namespace FC2026.Gameplay
             var aimInput = IsUserControlled
                 ? Application.isMobilePlatform ? mobileMove.x : Input.GetAxisRaw("Horizontal")
                 : 0f;
-            return Mathf.Clamp(side * 2.6f + aimInput * 0.85f, -3.3f, 3.3f);
+            return PitchBoundary.ShotTargetX(side, aimInput);
         }
 
         public bool AttemptCross(float power01 = 0.68f)
