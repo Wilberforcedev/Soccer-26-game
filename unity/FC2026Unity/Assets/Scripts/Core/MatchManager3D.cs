@@ -584,7 +584,7 @@ namespace FC2026.Core
             if (owner == null || owner.TeamDirection == userPlayer.TeamDirection)
                 return;
 
-            var ballPosition = ball.Position;
+            var ballPosition = FootballPlayerController.SwitchTarget(ball, userPlayer.TeamId);
             var userDistance = FlatDistance(userPlayer.transform.position, ballPosition);
             var best = FootballPlayerController.FindNearestTo(ballPosition, userPlayer.TeamDirection, true);
             if (best == null || best == userPlayer)
@@ -594,13 +594,10 @@ namespace FC2026.Core
             if (bestDistance > userDistance - 5f)
                 return;
 
-            var switched = userPlayer.SwitchToNearestTeammate();
-            if (switched != null && switched != userPlayer)
-            {
-                userPlayer = switched;
-                broadcastCamera?.SetControlledPlayer(switched.transform);
-                autoSwitchTimer = 0.9f;
-            }
+            // Auto-switch to the player who passed the distance check. Manual cycling
+            // can skip that player when the user recently switched away from them.
+            SetControlledPlayer(best);
+            autoSwitchTimer = 0.9f;
         }
 
         private static float FlatDistance(Vector3 a, Vector3 b)
@@ -1395,6 +1392,18 @@ namespace FC2026.Core
             goalBanner = "CORNER";
             goalBannerUntil = Time.time + 1.15f;
             commentary = "Corner set. Deliver into the box or play short.";
+        }
+
+        internal void OnPassReceived(FootballPlayerController receiver, Transform passer)
+        {
+            var active = FootballPlayerController.ActiveUserPlayer;
+            if (active == null || active.transform != passer || active.IsFollowingPass ||
+                receiver.IsGoalkeeper || receiver.TeamId != active.TeamId || receiver == active)
+                return;
+
+            // Manual switches can happen between the last Update and this physics tick.
+            userPlayer = active;
+            SetControlledPlayer(receiver);
         }
 
         private void SetControlledPlayer(FootballPlayerController selected)

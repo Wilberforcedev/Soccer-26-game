@@ -115,6 +115,7 @@ namespace FC2026.Gameplay
         public float CrossHold01 => Mathf.Clamp01(crossHoldTime / CrossChargeDuration);
         public float ContactSpeedFactor => offBalanceTimer > 0f ? offBalanceSpeedFactor : 1f;
         public float ContactAccelerationFactor => offBalanceTimer > 0f ? offBalanceAccelerationFactor : 1f;
+        internal bool IsFollowingPass => passFollowRunActive;
         public bool PassFollowArmed => passFollowArmed;
         public bool IsShielding => IsUserControlled && HasBall &&
                                    (mobileShieldHeld || Input.GetKey(KeyCode.V));
@@ -663,6 +664,8 @@ namespace FC2026.Gameplay
             return delta.sqrMagnitude <= controlRadiusAtSpeed * controlRadiusAtSpeed;
         }
 
+        private static Vector3 Flat(Vector3 value) => new Vector3(value.x, 0f, value.z);
+
         private Vector2 ReadMove()
         {
             var move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
@@ -831,10 +834,21 @@ namespace FC2026.Gameplay
             queuedShotPower01 = 0f;
         }
 
+        internal static Vector3 SwitchTarget(BallController ball, int teamId)
+        {
+            // Look just ahead of a dribbler or a moving loose ball, never beyond the pitch.
+            var carrier = ball.Owner;
+            if (carrier != null && carrier.TeamId == teamId)
+                return ball.Position;
+            var velocity = carrier != null ? carrier.Body.linearVelocity : ball.Velocity;
+            var lead = Vector3.ClampMagnitude(Flat(velocity) * 0.25f, 4f);
+            return InsidePitch(ball.Position + lead, 0f);
+        }
+
         public FootballPlayerController SwitchToNearestTeammate()
         {
             var ball = BallController.Instance;
-            var reference = ball != null ? ball.Position : transform.position;
+            var reference = ball != null ? SwitchTarget(ball, TeamId) : transform.position;
             var cyclePrevious = Time.time - previousSwitchAt <= SwitchCycleWindow
                 ? previousSwitchSource
                 : null;
@@ -1293,20 +1307,9 @@ namespace FC2026.Gameplay
             if (target == null)
                 return false;
 
-            var targetBody = target.Body;
-            var flatDistance = Vector2.Distance(new Vector2(ball.Position.x, ball.Position.z),
-                new Vector2(target.transform.position.x, target.transform.position.z));
+            var flatDistance = Flat(target.transform.position - ball.Position).magnitude;
             var speed = EstimatePassSpeed(flatDistance, throughBall, lofted);
-
-            var aimPoint = target.transform.position;
-            if (throughBall)
-            {
-                // Short combinations need a smaller lead than long passes into space.
-                aimPoint += new Vector3(0f, 0f, TeamDirection * ThroughBallLead(flatDistance));
-            }
-            if (targetBody != null)
-                aimPoint += new Vector3(targetBody.linearVelocity.x, 0f, targetBody.linearVelocity.z) *
-                            (throughBall ? 0.55f : Mathf.Clamp01(flatDistance / speed) * 0.85f);
+            var aimPoint = PassDestination(target, flatDistance, speed, throughBall);
 
             var flat = new Vector3(aimPoint.x - ball.Position.x, 0f, aimPoint.z - ball.Position.z);
             if (flat.sqrMagnitude < 0.01f)
@@ -1402,9 +1405,12 @@ namespace FC2026.Gameplay
             FootballPlayerController nearestOutlet = null;
             var nearestDistance = float.MaxValue;
             var kickoff = MatchManager3D.Instance != null && MatchManager3D.Instance.IsKickoffTaker(this);
+            var aim = IsUserControlled ? ReadMove() : Vector2.zero;
+            var directed = !isThrowIn && !kickoff && aim.sqrMagnitude > 0.04f;
+            if (directed)
+                forward = new Vector3(aim.x, 0f, aim.y).normalized;
             if (isThrowIn || kickoff)
             {
-                var aim = IsUserControlled ? ReadMove() : Vector2.zero;
                 forward = aim.sqrMagnitude > 0.04f
                     ? new Vector3(aim.x, 0f, aim.y).normalized
                     : kickoff ? Vector3.back * TeamDirection : Vector3.left * Mathf.Sign(origin.x);
@@ -1433,26 +1439,17 @@ namespace FC2026.Gameplay
                 }
                 if (distance < (isThrowIn ? 1.5f : 3.5f) || distance > maxRange)
                     continue;
-                if (!kickoff && !isThrowIn && candidate.transform.position.z * TeamDirection < transform.position.z * TeamDirection - 12f)
-                    continue;
-
                 var forwardAmount = Vector3.Dot(offset.normalized, forward);
+                // A deliberate back pass can reach a deep defender or keeper.
+                var aimedBackPass = directed && !throughBall && forwardAmount > 0.8f;
+                if (!kickoff && !isThrowIn && !aimedBackPass &&
+                    (candidate.transform.position.z - transform.position.z) * TeamDirection < -12f)
+                    continue;
                 if (!kickoff && forwardAmount < (throughBall ? 0.2f : -0.25f))
                     continue;
 
                 var estimatedSpeed = EstimatePassSpeed(distance, throughBall, lofted);
-                var passLaneTarget = candidate.transform.position;
-                if (throughBall)
-                    passLaneTarget += new Vector3(0f, 0f, TeamDirection * ThroughBallLead(distance));
-                var candidateBody = candidate.Body;
-                if (candidateBody != null)
-                {
-                    var receiverLead = throughBall
-                        ? 0.55f
-                        : Mathf.Clamp01(distance / estimatedSpeed) * 0.85f;
-                    passLaneTarget += new Vector3(candidateBody.linearVelocity.x, 0f,
-                        candidateBody.linearVelocity.z) * receiverLead;
-                }
+                var passLaneTarget = PassDestination(candidate, distance, estimatedSpeed, throughBall);
                 var openness = NearestOpponentDistance(passLaneTarget);
                 var laneDistance = Vector2.Distance(new Vector2(origin.x, origin.z),
                     new Vector2(passLaneTarget.x, passLaneTarget.z));
@@ -1461,7 +1458,7 @@ namespace FC2026.Gameplay
                 var laneRiskPenalty = lofted
                     ? Mathf.Lerp(4.5f, 2.5f, passingStat)
                     : Mathf.Lerp(9f, 5f, passingStat);
-                var score = forwardAmount * 9f + Mathf.Clamp(openness, 0f, 12f) * 0.85f
+                var score = forwardAmount * (directed ? 17f : 9f) + Mathf.Clamp(openness, 0f, 12f) * 0.85f
                             - Mathf.Abs(offset.x) * 0.07f - distance * 0.08f - laneRisk * laneRiskPenalty;
                 if (isThrowIn || kickoff)
                     score -= distance * 0.4f;
@@ -1485,6 +1482,28 @@ namespace FC2026.Gameplay
             return best != null ? best : nearestOutlet;
         }
 
+
+        private static Vector3 InsidePitch(Vector3 point, float margin)
+        {
+            var width = PitchBoundary.PitchWidth * 0.5f - margin;
+            var length = PitchBoundary.PitchLength * 0.5f - margin;
+            return new Vector3(Mathf.Clamp(point.x, -width, width), point.y,
+                Mathf.Clamp(point.z, -length, length));
+        }
+
+        // Score the same destination we actually kick toward. Short passes need less lead.
+        private Vector3 PassDestination(FootballPlayerController receiver, float distance,
+            float speed, bool throughBall)
+        {
+            var target = receiver.transform.position;
+            if (throughBall)
+                target.z += TeamDirection * ThroughBallLead(distance);
+            var travel = distance / Mathf.Max(speed, 1f);
+            var leadTime = Mathf.Min(travel * 0.85f, throughBall ? 0.55f : 0.85f);
+            if (receiver.Body != null)
+                target += Flat(receiver.Body.linearVelocity) * leadTime;
+            return InsidePitch(target, 1f);
+        }
 
         private float EstimatePassSpeed(float distance, bool throughBall, bool lofted)
         {

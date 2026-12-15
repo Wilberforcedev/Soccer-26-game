@@ -98,13 +98,15 @@ At the same rollover, every AI club in the managed division runs a deterministic
 - **E** — pass to a teammate
 - **Q** — through ball
 - **X** — tackle
-- **Tab** — switch to the nearest teammate to the ball
+- **Tab** — switch to an outfielder near the projected ball position
+
+Aim with the movement keys or joystick when passing. Aiming back lets you pick a deeper defender or goalkeeper. On a clean reception by your intended outfield teammate, control and the camera move to that player. Use Pass & Follow to keep controlling the passer during the run. Switching while the ball travels overrides the automatic handoff.
 
 ### Android
 
 - **Virtual joystick (bottom left)** — move with analog direction and speed
 - **Sprint / Shoot / Pass / Through / Tackle / Chip / Finesse (bottom right)** — perform the selected action
-- **Switch** — select the nearest teammate to the ball
+- **Switch** — select an outfielder near the projected ball position
 
 Passes select a teammate based on the direction of play; through balls lead the runner. Shots are aimed toward goal, with separate chip and finesse options. The match HUD shows the score and restart banner. Goalkeepers use goalkeeper AI and have distinct kit colours. Balls that leave the playable area are returned to the centre for a restart.
 

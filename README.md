@@ -78,11 +78,13 @@ See [UNITY_3D.md](UNITY_3D.md) for Android builds and the project details.
 - **C** — call a teammate to pressure the ball carrier while held
 - **V** — shield the ball while held
 - **B** — low-driven shot
-- **Tab** — switch to the nearest teammate to the ball
+- **Tab** — switch to an outfielder near the projected ball position
 - **1 / 2 / 3** — balanced, high-press, or counter-attack team tactics
 - **4 / 5 / 6** — easy, standard, or hard opponent CPU difficulty
 - **7 / 8 / 9** — easy, standard, or hard teammate AI difficulty
 - **P / Esc** — pause or resume
+
+Aim with the movement keys or joystick when passing. Aiming back lets you pick a deeper defender or goalkeeper. On a clean reception by your intended outfield teammate, control and the camera move to that player. Use Pass & Follow to keep controlling the passer during the run. Switching while the ball travels overrides the automatic handoff.
 
 ### Android
 

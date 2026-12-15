@@ -287,6 +287,8 @@ namespace FC2026.Gameplay
             if (owner != null)
                 ReleasePossession(false);
 
+            var completedPass = IntendedReceiver == player;
+            var passer = LastKicker;
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
@@ -312,6 +314,8 @@ namespace FC2026.Gameplay
             lastTouchTime = Time.time;
             cooldownUntil = Time.time + 0.1f;
             IgnoreCollisionsWith(player, 0.4f);
+            if (completedPass)
+                match?.OnPassReceived(player, passer);
         }
 
         private bool TryApplyHeavyFirstTouch(FootballPlayerController player, bool keeperSave)
@@ -371,7 +375,7 @@ namespace FC2026.Gameplay
                 ? 0f
                 : 1f - Mathf.InverseLerp(1.25f, 5.5f, nearestOpponent);
             var speedSeverity = Mathf.InverseLerp(8f, 20f, horizontalSpeed);
-            var miscontrolChance = (1f - controlSkill) * 0.2f +
+            var miscontrolChance = (1f - controlSkill) * 0.2f * speedSeverity +
                                    pressure * speedSeverity * Mathf.Lerp(0.36f, 0.12f, controlSkill);
             if (Random.value >= miscontrolChance)
                 return false;

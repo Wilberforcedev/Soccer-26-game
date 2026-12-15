@@ -93,6 +93,46 @@ public sealed class QuickMatchTests
         foreach (var ai in root.GetComponentsInChildren<SimpleFootballAI>())
             ai.enabled = false;
         yield return CheckPassDeflections(players, ball, taker);
+        CheckReceiverControl(players, ball);
+    }
+
+    private static void CheckReceiverControl(FootballPlayerController[] players, BallController ball)
+    {
+        var passer = players.Single(p => p.IsUserControlled);
+        var teammates = players.Where(p => p.TeamId == passer.TeamId && !p.IsGoalkeeper && p != passer).ToArray();
+        var receiver = teammates[0];
+        var other = teammates[1];
+        var spot = new Vector3(0f, 0.2f, -10f * passer.TeamDirection);
+        receiver.transform.position = new Vector3(0f, receiver.transform.position.y, spot.z);
+        other.transform.position = new Vector3(3f, other.transform.position.y, spot.z);
+
+        // A different teammate picking up a deflected pass must not force a switch.
+        ball.ResetBall(spot);
+        ball.Kick(Vector3.right, 5f, 0f, passer.transform);
+        ball.SetIntendedReceiver(receiver);
+        ball.Claim(other);
+        Assert.That(ball.Owner, Is.EqualTo(other));
+        Assert.That(passer.IsUserControlled, Is.True);
+
+        ball.ResetBall(spot);
+        ball.Kick(Vector3.forward * passer.TeamDirection, 5f, 0f, passer.transform);
+        ball.SetIntendedReceiver(receiver);
+        receiver.GetComponent<SimpleFootballAI>().enabled = true;
+        ball.Claim(receiver);
+        Assert.That(ball.Owner, Is.EqualTo(receiver));
+        Assert.That(FootballPlayerController.ActiveUserPlayer, Is.EqualTo(receiver));
+        Assert.That(players.Count(p => p.IsUserControlled), Is.EqualTo(1));
+        Assert.That(receiver.GetComponent<SimpleFootballAI>().enabled, Is.False);
+        Assert.That(passer.GetComponent<SimpleFootballAI>().enabled, Is.True);
+
+        // Lead a moving loose ball instead of choosing the player behind it.
+        ball.ResetBall(spot);
+        foreach (var mate in players.Where(p => p.TeamId == receiver.TeamId && p != receiver))
+            mate.transform.position = new Vector3(-15f, mate.transform.position.y, spot.z);
+        passer.transform.position = new Vector3(-0.5f, passer.transform.position.y, spot.z);
+        other.transform.position = new Vector3(3f, other.transform.position.y, spot.z);
+        ball.Body.linearVelocity = Vector3.right * 12f;
+        Assert.That(receiver.SwitchToNearestTeammate(), Is.EqualTo(other));
     }
 
     private static IEnumerator CheckPassDeflections(FootballPlayerController[] players,
