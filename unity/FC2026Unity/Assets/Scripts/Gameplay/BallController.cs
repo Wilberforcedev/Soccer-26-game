@@ -90,13 +90,15 @@ namespace FC2026.Gameplay
         private void OnCollisionEnter(Collision collision)
         {
             var player = collision.collider.GetComponentInParent<FootballPlayerController>();
-            if (player == null)
-                return;
-
-            if (CheckRestartDoubleTouch(player))
-                return;
-
             var match = MatchManager3D.Instance;
+            // A block or frame rebound ends the planned pass. A turf bounce does not.
+            // Only player contacts change last touch and restart eligibility.
+            if (player != null || (IntendedReceiver != null && match != null && match.IsGoalFrame(collision.collider)))
+                IntendedReceiver = null;
+
+            if (player == null || CheckRestartDoubleTouch(player))
+                return;
+
             match?.RegisterKickoffTouch(player);
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
