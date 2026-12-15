@@ -33,19 +33,28 @@ namespace FC2026.Gameplay
 
         // Estimate an unobstructed shot at release, using the same plane as Classify.
         internal static bool IsShotOnTarget(float x, float y, float z,
-            float vx, float vy, float vz, int attackDirection, float radius, float gravityY)
+            float vx, float vy, float vz, int attackDirection, float radius, float gravityY) =>
+            TryProjectShotOnTarget(x, y, z, vx, vy, vz, attackDirection, radius, gravityY, out _, out _);
+
+        // Share the scoring plane and ground constraint with the goalkeeper.
+        internal static bool TryProjectShotOnTarget(float x, float y, float z,
+            float vx, float vy, float vz, int attackDirection, float radius, float gravityY,
+            out float time, out float crossingX)
         {
+            time = 0f;
+            crossingX = x;
             if (vz * attackDirection < 0.01f || y < 0f)
                 return false;
 
             var goalPlane = attackDirection * (PitchLength / 2 + radius);
-            var time = (goalPlane - z) / vz;
+            time = (goalPlane - z) / vz;
             if (time <= 0f)
                 return false;
 
             // Once the shot lands, the pitch supports the ball as it rolls.
             var height = Math.Max(radius, y + vy * time + 0.5f * gravityY * time * time);
-            return FitsGoal(x + vx * time, height, radius);
+            crossingX = x + vx * time;
+            return FitsGoal(crossingX, height, radius);
         }
 
         private static bool FitsGoal(float x, float height, float radius)
