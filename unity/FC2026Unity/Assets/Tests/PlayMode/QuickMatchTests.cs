@@ -67,6 +67,7 @@ public sealed class QuickMatchTests
         // Isolate the goal line from keeper and defender decisions.
         foreach (var ai in root.GetComponentsInChildren<SimpleFootballAI>())
             ai.enabled = false;
+        CheckKeeperSaves(players, ball);
         ball.ResetBall(new Vector3(2.9f, 1f, 51.5f));
         Physics.SyncTransforms();
         yield return null;
@@ -88,6 +89,40 @@ public sealed class QuickMatchTests
             yield return null;
         Assert.That(match.IsKickoffTaker(cpu), Is.False, "CPU did not restart play");
         Assert.That(match.GetGoalDifferenceForTeam(1), Is.EqualTo(1));
+    }
+
+    private static void CheckKeeperSaves(FootballPlayerController[] players, BallController ball)
+    {
+        foreach (var keeper in players.Where(p => p.IsGoalkeeper))
+        {
+            var direction = keeper.TeamDirection;
+            ball.ResetBall(new Vector3(0f, 2.2f, -36f * direction));
+            Assert.That(ball.CanBeControlledBy(keeper), Is.True, "Penalty-area line");
+            ball.ResetBall(new Vector3(0f, 2.2f, -35.95f * direction));
+            Assert.That(ball.CanBeControlledBy(keeper), Is.True, "Ball overlaps line");
+            ball.ResetBall(new Vector3(20.26f, 2.2f, -35.90f * direction));
+            Assert.That(ball.CanBeControlledBy(keeper), Is.False, "Ball clear of box corner");
+            ball.ResetBall(new Vector3(0f, 2.2f, -35f * direction));
+            Assert.That(ball.CanBeControlledBy(keeper), Is.False, "Outside penalty area");
+            ball.ResetBall(new Vector3(21f, 2.2f, -49f * direction));
+            Assert.That(ball.CanBeControlledBy(keeper), Is.False, "Beyond side of box");
+            ball.ResetBall(new Vector3(0f, 2.2f, 49f * direction));
+            Assert.That(ball.CanBeControlledBy(keeper), Is.False, "Opposite penalty area");
+
+            // Above 24 m/s the low shot must spill regardless of keeper rating.
+            foreach (var side in new[] { -1, 1 })
+            foreach (var lateralSpeed in new[] { -4f, 4f })
+            {
+                ball.ResetBall(new Vector3(2f * side, 0.2f, -50f * direction));
+                ball.Body.linearVelocity = new Vector3(lateralSpeed, 0f, -26f * direction);
+                ball.Claim(keeper);
+                Assert.That(ball.Owner, Is.Null);
+                Assert.That(ball.LastKicker, Is.EqualTo(keeper.transform));
+                Assert.That(ball.Velocity.x * side, Is.Positive, "Spill must go wide");
+                Assert.That(ball.Velocity.z * direction, Is.Positive, "Spill must travel upfield");
+                Assert.That(ball.IsFree, Is.False, "Prevent immediate reclaim");
+            }
+        }
     }
 
     private static void CheckKickoff(FootballPlayerController[] players, BallController ball, MatchManager3D match)
