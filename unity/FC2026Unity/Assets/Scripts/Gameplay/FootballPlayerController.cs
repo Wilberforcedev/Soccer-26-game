@@ -951,61 +951,78 @@ namespace FC2026.Gameplay
             return nearest;
         }
 
+        public float TackleCooldown => tackleCooldown;
+
+        // Measure how much of the path to the ball is blocked by the carrier.
+        // The same geometry guides CPU footwork and resolves the challenge.
+        internal float TackleCover(FootballPlayerController carrier, Vector3 ballPosition)
+        {
+            var path = Flat(ballPosition - transform.position);
+            var toCarrier = Flat(carrier.transform.position - transform.position);
+            var along = Vector3.Dot(toCarrier, path);
+            if (along <= 0f || along >= path.sqrMagnitude)
+                return 0f;
+            var clearance = (toCarrier - path * (along / path.sqrMagnitude)).magnitude;
+            return Mathf.InverseLerp(0.65f, 0.18f, clearance);
+        }
+
         public bool AttemptTackle()
         {
-            if (tackleCooldown > 0f || (MatchManager3D.Instance != null && MatchManager3D.Instance.IsKickoffTaker(this)))
+            var ball = BallController.Instance;
+            var match = MatchManager3D.Instance;
+            if (ball == null || tackleCooldown > 0f || kickLock > 0f ||
+                (match != null && (!MatchManager3D.IsLive || match.ShouldHoldForSetPiece(this))))
+                return false;
+
+            var carrier = ball.Owner;
+            if ((carrier == null && !ball.IsFree) || (carrier != null && carrier.TeamId == TeamId))
+                return false;
+            if (carrier != null && match != null && (match.IsCornerRestartTaker(carrier) ||
+                match.IsGoalKickTaker(carrier) || match.IsThrowInTaker(carrier) ||
+                match.IsIndirectFreeKickTaker(carrier) || match.IsDirectFreeKickTaker(carrier)))
+                return false;
+
+            var delta = Flat(ball.Position - transform.position);
+            var distance = delta.magnitude;
+            var reach = IsUserControlled ? 2.28f : 2.05f;
+            var direction = distance > 0.01f ? delta / distance : transform.forward;
+            var facingBall = Vector3.Dot(transform.forward, direction);
+            // A ball at the player's feet needs no lunge. Farther away, require
+            // the tackler to turn toward it before committing to the challenge.
+            if (distance > reach || ball.Position.y > MaxTackleBallHeight ||
+                (distance > 0.75f && facingBall < -0.15f))
                 return false;
 
             tackleCooldown = 0.58f;
             motion?.TriggerTackle();
-            var direction = lastMoveDirection.sqrMagnitude > 0.01f ? lastMoveDirection.normalized : transform.forward;
-            body.AddForce(direction * 2.1f, ForceMode.VelocityChange);
+            var lunge = Mathf.InverseLerp(0.6f, reach, distance);
+            body.AddForce(direction * (2.1f * lunge), ForceMode.VelocityChange);
 
-            var ball = BallController.Instance;
-            if (ball == null)
-                return false;
-
-            var delta = ball.Position - transform.position;
-            delta.y = 0f;
-            // Tackles stay grounded so players cannot win possession from a high ball.
-            var tackleReach = IsUserControlled ? 2.28f : 2.05f;
-            if (delta.magnitude > tackleReach || ball.Position.y > MaxTackleBallHeight || ball.Owner == this)
-                return false;
-
-            if (ball.Owner == null)
+            // Recoveries are not dispossessions. A difficult touch can also spill.
+            if (carrier == null)
             {
-                if (!ball.IsFree)
-                    return false;
                 ball.Claim(this);
-                MatchManager3D.Instance?.RecordTackleWon(TeamId);
-                return true;
+                return ball.IsOwnedBy(this);
             }
 
-            if (ball.Owner.TeamDirection == TeamDirection)
-                return false;
-
-            var facingBall = Vector3.Dot(transform.forward, delta.normalized);
             var approachBonus = Mathf.Lerp(-0.12f, 0.06f, Mathf.Clamp01((facingBall + 1f) * 0.5f));
             var defenderBonus = Role == PlayerRole.Defender ? 0.12f : Role == PlayerRole.Midfielder ? 0.05f : 0f;
             var skillBonus = (defendingStat - 0.6f) * 0.24f;
-            // Stronger carriers resist contact; facing the ball improves the tackler's approach.
-            var carrierResistance = (ball.Owner.PhysicalStat - 0.5f) * 0.10f +
-                                    (ball.Owner.BalanceStat - 0.5f) * 0.10f +
-                                    (ball.Owner.DribblingStat - 0.5f) * 0.08f;
-            var shieldResistance = ball.Owner.IsShielding ? 0.16f : 0f;
+            var carrierResistance = (carrier.PhysicalStat - 0.5f) * 0.10f +
+                                    (carrier.BalanceStat - 0.5f) * 0.10f +
+                                    (carrier.DribblingStat - 0.5f) * 0.08f;
+
+            var cover = TackleCover(carrier, ball.Position);
+            var shielded = carrier.IsShielding;
+            var protection = cover * (shielded ? 0.48f : 0.22f);
             var chance = Mathf.Clamp(
                 Mathf.Lerp(0.36f, 0.78f, stamina) + defenderBonus + skillBonus + approachBonus -
-                carrierResistance - shieldResistance,
-                0f, 0.9f);
-            if (Random.value > chance)
+                carrierResistance - protection, 0f, 0.9f);
+
+            if ((shielded && cover >= 1f) || Random.value >= chance)
             {
-                var carrier = ball.Owner;
-                var carrierForward = carrier.LastMoveDirection.sqrMagnitude > 0.01f
-                    ? carrier.LastMoveDirection.normalized
-                    : carrier.transform.forward;
-                var tacklerFromCarrier = transform.position - carrier.transform.position;
-                tacklerFromCarrier.y = 0f;
-                var challengeFromBehind = Vector3.Dot(carrierForward, tacklerFromCarrier) < -0.15f;
+                var toCarrier = Flat(carrier.transform.position - transform.position);
+                var challengeFromBehind = Vector3.Dot(carrier.transform.forward, toCarrier.normalized) > 0.15f;
                 var foulChance = Mathf.Lerp(0.2f, 0.08f, defendingStat);
                 if (IsUserControlled)
                 {
@@ -1024,7 +1041,9 @@ namespace FC2026.Gameplay
             }
 
             ball.Steal(this);
-            MatchManager3D.Instance?.RecordTackleWon(TeamId);
+            if (!ball.IsOwnedBy(this))
+                return false;
+            match?.RecordTackleWon(TeamId);
             return true;
         }
 

@@ -89,6 +89,8 @@ Steer left or right as you shoot to choose a side of the goal. Keep the stick ce
 
 Aim with the movement keys or joystick when passing. Aiming back lets you pick a deeper defender or goalkeeper. On a clean reception by your intended outfield teammate, control and the camera move to that player. Use Pass & Follow to keep controlling the passer during the run. Switching while the ball travels overrides the automatic handoff.
 
+**Standing tackles** — Face the ball and approach from the exposed side. A carrier holding Shield can block a tackle from directly behind. CPU defenders step around the carrier to find another angle. On mobile, the Tackle button shows recovery time. Collecting a loose ball does not add to tackles won.
+
 **Dribbling** — Sprint straight ahead for a longer touch. Ease off or cut across your running direction to bring the ball closer. Hold V or Shield to protect the ball on the side away from nearby defenders.
 
 **Off-ball movement** — Runners anticipate where they can meet a pass. After a short completed pass, the previous ball carrier briefly offers a diagonal return option. A manually triggered run takes priority.

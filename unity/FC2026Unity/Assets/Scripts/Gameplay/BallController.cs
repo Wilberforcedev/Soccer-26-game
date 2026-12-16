@@ -559,9 +559,8 @@ namespace FC2026.Gameplay
             owner = player;
             cooldownUntil = Time.time + 0.1f;
             IgnoreCollisionsWith(player, 0.4f);
-            var nudge = player.transform.forward * 1.2f;
-            nudge.y = 0f;
-            body.linearVelocity = nudge;
+            // Carry the defender's momentum into the first touch after a clean win.
+            CushionReception(player, false);
         }
 
         public void ReleasePossession(bool touched = true)

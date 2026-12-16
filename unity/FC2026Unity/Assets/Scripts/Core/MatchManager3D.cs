@@ -484,6 +484,8 @@ namespace FC2026.Core
             }
         }
 
+        public int GetTacklesWon(int teamId) => teamId == 1 ? homeTacklesWon : awayTacklesWon;
+
         public void RecordTackleWon(int teamId)
         {
             if (teamId == 1) homeTacklesWon++;
@@ -2995,7 +2997,9 @@ var preferredActionSize = Mathf.Clamp(Screen.height * 0.105f, 62f, 88f);
                 passCharging ? $"LOB {Mathf.RoundToInt(userPlayer.PassHold01 * 100f)}%" : "PASS/LOB",
                 passCharging ? actionChargeSecondaryStyle : actionSecondaryStyle);
             userPlayer.SetMobilePassHeld(passHeld);
-            if (GUI.Button(ActionRect(0, 1), "TACKLE", actionSecondaryStyle))
+            var recovery = userPlayer.TackleCooldown;
+            var tackleLabel = recovery > 0f ? $"WAIT {Mathf.CeilToInt(recovery * 10f) / 10f:0.0}s" : "TACKLE";
+            if (GUI.Button(ActionRect(0, 1), tackleLabel, actionSecondaryStyle) && recovery <= 0f)
                 userPlayer.QueueTackle();
 
             var defending = BallController.Instance != null &&

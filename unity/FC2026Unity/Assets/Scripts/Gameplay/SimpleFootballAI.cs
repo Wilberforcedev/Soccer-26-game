@@ -39,7 +39,6 @@ namespace FC2026.Gameplay
         private float situationRefreshTimer;
         private bool trailingLate;
         private bool protectingLateLead;
-        private float tackleTimer;
         private float diveTimer;
         private MatchTacticPreset tacticPreset = MatchTacticPreset.Balanced;
         private Vector3 triggeredRunStart;
@@ -244,7 +243,6 @@ namespace FC2026.Gameplay
 
             actionTimer = Mathf.Max(0f, actionTimer - Time.fixedDeltaTime);
             triggeredRunTime = Mathf.Max(0f, triggeredRunTime - Time.fixedDeltaTime);
-            tackleTimer = Mathf.Max(0f, tackleTimer - Time.fixedDeltaTime);
             diveTimer = Mathf.Max(0f, diveTimer - Time.fixedDeltaTime);
             situationRefreshTimer -= Time.fixedDeltaTime;
             if (situationRefreshTimer <= 0f)
@@ -936,15 +934,24 @@ namespace FC2026.Gameplay
 
             var target = ballFlat + Flat(owner.Body != null ? owner.Body.linearVelocity : Vector3.zero) * 0.12f;
             var urgency = trailingLate ? 1.08f : 1f;
-            MoveTowards(target, moveSpeed * pressSpeedMultiplier * urgency, 22f);
-
-            // CPU opponents still commit to tackles when they reach the carrier.
-            if (distToBall <= 1.9f && tackleTimer <= 0f)
+            if (distToBall < 3.5f && owner.IsShielding && controller.TackleCover(owner, ballFlat) > 0.55f)
             {
-                // Throttle AI tackle attempts so the defender does not trigger one every physics tick.
-                tackleTimer = 0.65f;
-                controller.AttemptTackle();
+                // Step around the near shoulder instead of lunging through the carrier.
+                var right = owner.transform.right;
+                var lateral = Vector3.Dot(right, Flat(transform.position - owner.transform.position));
+                var side = Mathf.Abs(lateral) > 0.1f ? Mathf.Sign(lateral) : decisionOffset < 5f ? -1f : 1f;
+                var shoulder = right * (1.25f * side);
+                target = Flat(owner.transform.position) + shoulder;
+                if (Mathf.Abs(target.x) > PitchBoundary.PitchWidth * 0.5f ||
+                    Mathf.Abs(target.z) > PitchBoundary.PitchLength * 0.5f)
+                    target = Flat(owner.transform.position) - shoulder;
+                MoveTowards(target, moveSpeed * urgency, 22f);
+                return;
             }
+
+            MoveTowards(target, moveSpeed * pressSpeedMultiplier * urgency, 22f);
+            if (distToBall <= 1.9f && controller.TackleCooldown <= 0f)
+                controller.AttemptTackle();
         }
 
         private void UpdateGoalkeeper(BallController ball)

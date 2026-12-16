@@ -117,6 +117,55 @@ public sealed class QuickMatchTests
             CheckInterceptionAndCover(players, ball, direction);
         }
         CheckDribbling(players, ball);
+        CheckTackling(players, ball, match);
+    }
+
+    private static void CheckTackling(FootballPlayerController[] players, BallController ball,
+        MatchManager3D match)
+    {
+        var carrier = players.Single(p => p.IsUserControlled);
+        var defenders = players.Where(p => p.TeamId != carrier.TeamId && !p.IsGoalkeeper &&
+                                           p.TackleCooldown <= 0f).ToArray();
+        var defender = defenders[0];
+        var wins = match.GetTacklesWon(defender.TeamId);
+        defender.transform.position = Vector3.zero;
+        defender.transform.rotation = Quaternion.identity;
+        defender.Body.linearVelocity = Vector3.zero;
+        ball.ResetBall(new Vector3(0f, .2f, 1.3f));
+        ball.ForcePossession(defenders[1]);
+        Assert.That(defender.AttemptTackle(), Is.False, "Do not lunge at a teammate");
+        ball.ResetBall(new Vector3(0f, .2f, -1.3f));
+        Assert.That(defender.AttemptTackle(), Is.False, "Turn before reaching behind");
+        ball.ResetBall(new Vector3(0f, 2f, 1.3f));
+        Assert.That(defender.AttemptTackle(), Is.False, "High delivery");
+        Assert.That(defender.TackleCooldown, Is.Zero, "No recovery for invalid inputs");
+        ball.ResetBall(new Vector3(0f, .2f, 1.3f));
+        Assert.That(defender.AttemptTackle(), Is.True);
+        Assert.That(ball.Owner, Is.EqualTo(defender));
+        Assert.That(defender.TackleCooldown, Is.Positive);
+        Assert.That(match.GetTacklesWon(defender.TeamId), Is.EqualTo(wins), "Recovery is not a tackle win");
+
+        foreach (var opponent in players.Where(p => p.TeamId != carrier.TeamId))
+            opponent.transform.position = new Vector3(15f, 0f, 15f);
+        var challenger = defenders[1];
+        challenger.transform.position = Vector3.back;
+        challenger.transform.rotation = Quaternion.identity;
+        challenger.Body.linearVelocity = Vector3.zero;
+        carrier.transform.position = Vector3.zero;
+        carrier.transform.rotation = Quaternion.identity;
+        ball.ResetBall(new Vector3(0f, .2f, .58f));
+        ball.ForcePossession(carrier);
+        carrier.SetMobileShieldHeld(true);
+        Physics.SyncTransforms();
+        var ai = challenger.GetComponent<SimpleFootballAI>();
+        ai.enabled = true;
+        ai.SendMessage("UpdateOutfield", ball, SendMessageOptions.RequireReceiver);
+        Assert.That(Mathf.Abs(challenger.Body.linearVelocity.x), Is.Positive, "Step around the shield");
+        Assert.That(challenger.TackleCooldown, Is.Zero);
+        Assert.That(challenger.AttemptTackle(), Is.False, "Cannot reach straight through a shield");
+        Assert.That(ball.Owner, Is.EqualTo(carrier));
+        Assert.That(match.GetTacklesWon(challenger.TeamId), Is.EqualTo(wins));
+        carrier.SetMobileShieldHeld(false);
     }
 
     private static void CheckDribbling(FootballPlayerController[] players, BallController ball)
