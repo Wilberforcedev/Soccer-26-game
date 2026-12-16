@@ -39,7 +39,32 @@ namespace FC2026.Gameplay
         public bool IsDirectGoalKickDelivery { get; private set; }
         public bool IsDirectCornerDelivery { get; private set; }
         public bool IsDirectKickoffDelivery { get; private set; }
-        public FootballPlayerController IntendedReceiver { get; private set; }
+        private FootballPlayerController intendedReceiver;
+        private (float expires, Vector2 aim, bool through, bool lofted)? nextPass;
+        public FootballPlayerController IntendedReceiver
+        {
+            get => intendedReceiver;
+            private set
+            {
+                intendedReceiver = value;
+                nextPass = null;
+            }
+        }
+
+        internal void CancelOneTouchPass() => nextPass = null;
+
+        internal bool QueueOneTouchPass(FootballPlayerController passer, Vector2 aim, bool through, bool lofted)
+        {
+            if (!MatchManager3D.IsLive || !passer.IsUserControlled || passer.IsFollowingPass ||
+                owner != null || LastKicker != passer.transform || IntendedReceiver == null ||
+                IntendedReceiver.IsGoalkeeper || IntendedReceiver.TeamId != passer.TeamId)
+                return false;
+
+            // Only the latest command during the final part of this delivery counts.
+            nextPass = (Time.time + 0.35f, aim, through, lofted);
+            return true;
+        }
+
         public Vector3 Position => transform.position;
         public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
         public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
@@ -288,6 +313,7 @@ namespace FC2026.Gameplay
                 ReleasePossession(false);
 
             var completedPass = IntendedReceiver == player;
+            var pending = nextPass;
             var passer = LastKicker;
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
@@ -315,7 +341,11 @@ namespace FC2026.Gameplay
             cooldownUntil = Time.time + 0.1f;
             IgnoreCollisionsWith(player, 0.4f);
             if (completedPass)
+            {
                 match?.OnPassReceived(player, passer);
+                if (player.IsUserControlled && pending.HasValue && Time.time <= pending.Value.expires)
+                    player.AttemptPass(pending.Value.through, pending.Value.lofted, aimOverride: pending.Value.aim);
+            }
         }
 
         private bool TryApplyHeavyFirstTouch(FootballPlayerController player, bool keeperSave)

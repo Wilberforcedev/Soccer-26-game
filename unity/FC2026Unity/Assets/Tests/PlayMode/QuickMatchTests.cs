@@ -110,6 +110,7 @@ public sealed class QuickMatchTests
         ball.ResetBall(spot);
         ball.Kick(Vector3.right, 5f, 0f, passer.transform);
         ball.SetIntendedReceiver(receiver);
+        passer.QueueThroughBall();
         ball.Claim(other);
         Assert.That(ball.Owner, Is.EqualTo(other));
         Assert.That(passer.IsUserControlled, Is.True);
@@ -133,6 +134,25 @@ public sealed class QuickMatchTests
         other.transform.position = new Vector3(3f, other.transform.position.y, spot.z);
         ball.Body.linearVelocity = Vector3.right * 12f;
         Assert.That(receiver.SwitchToNearestTeammate(), Is.EqualTo(other));
+
+        // Give the receiving player one legal forward outlet. A later ground-pass
+        // command supersedes an earlier lob before the ball reaches their feet.
+        foreach (var mate in players.Where(p => p.TeamId == receiver.TeamId && p != receiver && p != passer))
+            mate.transform.position = new Vector3(-30f, mate.transform.position.y, spot.z - 20f * receiver.TeamDirection);
+        receiver.transform.position = new Vector3(0f, receiver.transform.position.y, spot.z);
+        passer.transform.position = new Vector3(0f, passer.transform.position.y, spot.z + 7f * receiver.TeamDirection);
+        passer.Body.linearVelocity = Vector3.zero;
+        ball.ResetBall(spot);
+        ball.Kick(Vector3.forward * other.TeamDirection, 5f, 0f, other.transform);
+        ball.SetIntendedReceiver(receiver);
+        other.QueueLoftedPass();
+        other.QueuePass();
+        ball.Claim(receiver);
+        Assert.That(receiver.IsUserControlled, Is.True);
+        Assert.That(ball.Owner, Is.Null, "The receiver should play the ball immediately");
+        Assert.That(ball.LastKicker, Is.EqualTo(receiver.transform));
+        Assert.That(ball.IntendedReceiver, Is.EqualTo(passer));
+        Assert.That(ball.Velocity.y, Is.InRange(0f, 1f), "Only the final ground pass should fire");
     }
 
     private static IEnumerator CheckPassDeflections(FootballPlayerController[] players,

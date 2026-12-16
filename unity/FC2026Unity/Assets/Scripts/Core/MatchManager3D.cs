@@ -388,6 +388,7 @@ namespace FC2026.Core
             if (!live || paused)
                 return;
 
+            ball?.CancelOneTouchPass();
             paused = true;
             live = false;
             Time.timeScale = 0f;
@@ -1404,6 +1405,7 @@ namespace FC2026.Core
             // Manual switches can happen between the last Update and this physics tick.
             userPlayer = active;
             SetControlledPlayer(receiver);
+            receiver.ContinuePassHoldFrom(active);
         }
 
         private void SetControlledPlayer(FootballPlayerController selected)

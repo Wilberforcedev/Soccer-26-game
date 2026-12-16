@@ -193,6 +193,8 @@ namespace FC2026.Gameplay
         {
             if (!active)
             {
+                if (IsUserControlled)
+                    BallController.Instance?.CancelOneTouchPass();
                 SetCornerAvoidanceHeld(false);
                 mobileCornerShieldHeld = false;
                 mobileCornerAvoidanceHeld = false;
@@ -338,7 +340,7 @@ namespace FC2026.Gameplay
                 if (Input.GetKey(KeyCode.T) || mobileDinkHeld || dinkInputHeld)
                     dinkedThroughPassQueued = true;
                 else
-                    throughBallQueued = true;
+                    QueueThroughBall();
             }
             if (Input.GetKeyDown(KeyCode.B))
                 QueueLowDrivenShot();
@@ -773,14 +775,41 @@ namespace FC2026.Gameplay
             }
         }
 
-        public void QueuePass() { loftedPassQueued = false; dinkedPassQueued = false; dinkedThroughPassQueued = false; queuedDinkPower01 = 0f; passQueued = true; }
-        public void QueueLoftedPass() { loftedPassQueued = true; dinkedPassQueued = false; dinkedThroughPassQueued = false; queuedDinkPower01 = 0f; passQueued = true; }
+        internal void ContinuePassHoldFrom(FootballPlayerController passer)
+        {
+            // A press may start before the catch and end after control changes.
+            passInputHeld = passer.passInputHeld;
+            mobilePassHeld = passer.mobilePassHeld;
+            passHoldTime = passer.passHoldTime;
+        }
+
+        private bool BufferPass(bool through, bool lofted)
+        {
+            var ball = BallController.Instance;
+            return ball != null && ball.IntendedReceiver != null &&
+                   ball.QueueOneTouchPass(this, ReadMove(), through, lofted);
+        }
+
+        public void QueuePass() => QueueStandardPass(false);
+        public void QueueLoftedPass() => QueueStandardPass(true);
+
+        private void QueueStandardPass(bool lofted)
+        {
+            if (BufferPass(false, lofted))
+                return;
+            loftedPassQueued = lofted;
+            dinkedPassQueued = false;
+            dinkedThroughPassQueued = false;
+            queuedDinkPower01 = 0f;
+            passQueued = true;
+        }
+
         public void QueueDinkedPass() { loftedPassQueued = false; dinkedPassQueued = true; passQueued = true; }
         public void QueueThroughBall()
         {
             if (mobileDinkHeld || dinkInputHeld)
                 dinkedThroughPassQueued = true;
-            else
+            else if (!BufferPass(true, false))
                 throughBallQueued = true;
         }
         public void QueueCross() => crossQueued = true;
@@ -1276,7 +1305,8 @@ namespace FC2026.Gameplay
             return true;
         }
 
-        public bool AttemptPass(bool throughBall, bool lofted = false, bool dinked = false, float dinkPower01 = 0f)
+        public bool AttemptPass(bool throughBall, bool lofted = false, bool dinked = false,
+            float dinkPower01 = 0f, Vector2? aimOverride = null)
         {
             var ball = BallController.Instance;
             if (!CanPlayBall(ball) || kickLock > 0f)
@@ -1297,7 +1327,7 @@ namespace FC2026.Gameplay
                 return AttemptManualDinkedPass(ball, dinkPower01, throughBall);
 
             var allowOffsideTarget = match != null && match.HasOffsideRestartExemption(this);
-            var target = FindPassTarget(throughBall, lofted, allowOffsideTarget, isThrowIn);
+            var target = FindPassTarget(throughBall, lofted, allowOffsideTarget, isThrowIn, aimOverride);
             if (target == null)
                 return false;
 
@@ -1386,7 +1416,8 @@ namespace FC2026.Gameplay
             return true;
         }
 
-        private FootballPlayerController FindPassTarget(bool throughBall, bool lofted, bool allowOffsideTarget, bool isThrowIn)
+        private FootballPlayerController FindPassTarget(bool throughBall, bool lofted, bool allowOffsideTarget,
+            bool isThrowIn, Vector2? aimOverride)
         {
             var ball = BallController.Instance;
             var origin = ball != null ? ball.Position : transform.position;
@@ -1399,10 +1430,12 @@ namespace FC2026.Gameplay
             FootballPlayerController nearestOutlet = null;
             var nearestDistance = float.MaxValue;
             var kickoff = MatchManager3D.Instance != null && MatchManager3D.Instance.IsKickoffTaker(this);
-            var aim = IsUserControlled ? ReadMove() : Vector2.zero;
+            var aim = IsUserControlled ? (aimOverride ?? ReadMove()) : Vector2.zero;
             var directed = !isThrowIn && !kickoff && aim.sqrMagnitude > 0.04f;
             if (directed)
                 forward = new Vector3(aim.x, 0f, aim.y).normalized;
+            else if (aimOverride.HasValue)
+                forward = Vector3.forward * TeamDirection;
             if (isThrowIn || kickoff)
             {
                 forward = aim.sqrMagnitude > 0.04f
