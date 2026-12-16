@@ -335,47 +335,28 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            if (owner == null && ball.IntendedReceiver == controller)
-            {
-                ChaseLooseBall(ball, ballFlat, distToBall);
-                return;
-            }
-
             if (owner != null && owner.TeamDirection == attackDirection)
             {
                 UpdateAttackingRun(ballFlat, distToBall);
                 return;
             }
 
-            if (owner != null && owner.TeamDirection != attackDirection &&
-                FootballPlayerController.SecondaryPressPlayer == controller)
-            {
-                PressBall(owner, ballFlat, distToBall);
-                return;
-            }
-
-            if (IsClosestToBall(ball, ballFlat, match))
+            var plan = GetTeamPlan(ball, ballFlat, match);
+            if (plan.Chaser == controller)
             {
                 if (owner == null)
-                    ChaseLooseBall(ball, ballFlat, distToBall);
+                    ChaseLooseBall(ball, ballFlat, distToBall, plan.Target);
                 else
                     PressBall(owner, ballFlat, distToBall);
                 return;
             }
 
-            var intendedReceiver = ball.IntendedReceiver;
-            if (owner == null && intendedReceiver != null &&
-                intendedReceiver.TeamDirection != attackDirection && !intendedReceiver.IsGoalkeeper &&
-                role == PlayerRole.Defender && IsClosestDefenderToReceiver(intendedReceiver, ballFlat))
+            if (plan.Cover == controller)
             {
-                MarkIncomingReceiver(intendedReceiver);
-                return;
-            }
-
-            if (owner != null && owner.TeamDirection != attackDirection &&
-                role != PlayerRole.Defender && IsSecondClosestToBall(ballFlat))
-            {
-                CoverPassingLane(ballFlat);
+                if (owner == null)
+                    MoveTowards(AvoidCrowding(plan.CoverTarget), moveSpeed * 0.94f, 19f);
+                else
+                    CoverPassingLane(ballFlat);
                 return;
             }
 
@@ -909,7 +890,7 @@ namespace FC2026.Gameplay
             return best;
         }
 
-        private void ChaseLooseBall(BallController ball, Vector3 ballFlat, float distToBall)
+        private void ChaseLooseBall(BallController ball, Vector3 ballFlat, float distToBall, Vector3 target)
         {
             if (actionTimer <= 0f && distToBall <= 2.05f &&
                 ball.Position.y >= 0.95f && ball.Position.y <= 2.35f &&
@@ -922,7 +903,7 @@ namespace FC2026.Gameplay
 
             var intercept = ball.IntendedReceiver == controller
                 ? ReceptionPoint(ball, ballFlat)
-                : ballFlat + Flat(ball.Velocity) * 0.2f;
+                : target;
             MoveTowards(intercept, moveSpeed * sprintMultiplier, 21f);
 
             if (controller.CanControlLooseBall(ball))
@@ -1079,130 +1060,150 @@ namespace FC2026.Gameplay
             MoveTowards(baseTarget, moveSpeed * 0.85f, 20f);
         }
 
-        private bool IsClosestToBall(BallController ball, Vector3 ballFlat, MatchManager3D match)
+        private struct TeamPlan
         {
-            var pressPlayer = FootballPlayerController.SecondaryPressPlayer;
-            if (ball.Owner != null && pressPlayer != null && pressPlayer.TeamDirection == attackDirection &&
-                pressPlayer != controller)
-                return false;
-
-            var target = ballFlat;
-            if (ball.Owner == null)
-                target += Flat(ball.Velocity) * 0.2f;
-            else if (ball.Owner.Body != null)
-                target += Flat(ball.Owner.Body.linearVelocity) * 0.12f;
-
-            var myArrivalTime = EstimateArrivalTime(controller, target);
-            foreach (var mate in FootballPlayerController.All)
-            {
-                if (mate == null || mate == controller || mate.TeamDirection != attackDirection || mate.IsGoalkeeper)
-                    continue;
-
-                if (ball.Owner == null && match != null && match.IsPendingOffside(mate))
-                    continue;
-
-                // Give the chase to the player who can reach the likely contact point first,
-                // accounting for pace, stamina, and momentum rather than distance alone.
-                if (EstimateArrivalTime(mate, target) < myArrivalTime - 0.02f)
-                    return false;
-            }
-            return true;
+            public double Tick;
+            public BallController Ball;
+            public FootballPlayerController Owner, Receiver, Press, User, Chaser, Cover;
+            public Vector3 Target, CoverTarget;
         }
 
-        private static float EstimateArrivalTime(FootballPlayerController player, Vector3 target)
-        {
-            var offset = Flat(target) - Flat(player.transform.position);
-            var distance = offset.magnitude;
-            if (distance < 0.05f)
-                return 0f;
+        // Decide before the first teammate moves. Later players must not see a
+        // different winner just because that player's velocity has changed.
+        private static readonly TeamPlan[] Plans = new TeamPlan[2];
 
+        private TeamPlan GetTeamPlan(BallController ball, Vector3 origin, MatchManager3D match)
+        {
+            ref var plan = ref Plans[attackDirection > 0 ? 0 : 1];
+            var owner = ball.Owner;
+            var receiver = ball.IntendedReceiver;
+            var press = FootballPlayerController.SecondaryPressPlayer;
+            var user = FootballPlayerController.ActiveUserPlayer;
+            if (Time.inFixedTimeStep && plan.Ball == ball && plan.Tick == Time.fixedTimeAsDouble &&
+                plan.Owner == owner && plan.Receiver == receiver && plan.Press == press && plan.User == user)
+                return plan;
+
+            plan = new TeamPlan
+            {
+                Tick = Time.fixedTimeAsDouble, Ball = ball, Owner = owner,
+                Receiver = receiver, Press = press, User = user, Target = origin
+            };
+
+            var liveReceiver = owner == null && receiver != null && !receiver.IsGoalkeeper &&
+                               (match == null || !match.IsPendingOffside(receiver)) &&
+                               Vector3.Dot(Flat(receiver.transform.position) - origin, Flat(ball.Velocity)) > 0f;
+            if (liveReceiver && receiver.TeamDirection == attackDirection)
+            {
+                plan.Chaser = receiver;
+                return plan;
+            }
+
+            if (owner != null && press != null && press.TeamDirection == attackDirection)
+                plan.Chaser = press;
+            else
+                SelectChaser(ref plan, origin, match);
+
+            var marking = liveReceiver && receiver.TeamDirection != attackDirection;
+            if (!marking && owner == null)
+                return plan;
+
+            plan.CoverTarget = origin;
+            if (marking)
+            {
+                var target = Flat(receiver.transform.position);
+                var travel = Mathf.Clamp(Vector3.Distance(target, origin) / Mathf.Max(1f, ball.Speed), 0.1f, 0.65f);
+                if (receiver.Body != null)
+                    target += Flat(receiver.Body.linearVelocity) * travel;
+                target.z -= attackDirection * 1.8f;
+                target.x = Mathf.Clamp(target.x, -32f, 32f);
+                target.z = Mathf.Clamp(target.z, -51f, 51f);
+                plan.CoverTarget = target;
+            }
+
+            var best = float.PositiveInfinity;
+            foreach (var mate in FootballPlayerController.All)
+            {
+                if (mate == null || mate.TeamDirection != attackDirection || mate == plan.Chaser ||
+                    mate.IsUserControlled || mate.IsGoalkeeper || (mate.Role == PlayerRole.Defender) != marking)
+                    continue;
+                if (marking && match != null && match.IsPendingOffside(mate))
+                    continue;
+                var arrival = EstimateArrivalTime(plan.CoverTarget - Flat(mate.transform.position),
+                    Flat(mate.Body.linearVelocity), ChaseSpeed(mate));
+                if (arrival >= best)
+                    continue;
+                best = arrival;
+                plan.Cover = mate;
+            }
+            return plan;
+        }
+
+        private void SelectChaser(ref TeamPlan plan, Vector3 origin, MatchManager3D match)
+        {
+            var loose = plan.Owner == null;
+            var velocity = loose ? Flat(plan.Ball.Velocity) : Flat(plan.Owner.Body.linearVelocity);
+            var steps = loose && velocity.sqrMagnitude > 1f ? 10 : 0;
+            var earliest = loose ? Mathf.Clamp(plan.Ball.PossessionCooldownUntil - Time.time, 0f, 1f) : 0.12f;
+            var best = float.PositiveInfinity;
+            foreach (var mate in FootballPlayerController.All)
+            {
+                if (mate == null || mate.TeamDirection != attackDirection || mate.IsGoalkeeper ||
+                    (loose && match != null && match.IsPendingOffside(mate)))
+                    continue;
+
+                // Compare arrival at the moving ball, using the very same point
+                // for the eventual chase. Registry order settles exact ties.
+                var speed = ChaseSpeed(mate);
+                var position = Flat(mate.transform.position);
+                var momentum = mate.Body != null ? Flat(mate.Body.linearVelocity) : Vector3.zero;
+                for (var step = 0; step <= steps; step++)
+                {
+                    var time = earliest + step * 0.1f;
+                    if (time > 1f)
+                        break;
+                    var target = origin + velocity * time;
+                    if (Mathf.Abs(target.x) > PitchBoundary.PitchWidth / 2f ||
+                        Mathf.Abs(target.z) > PitchBoundary.PitchLength / 2f)
+                    {
+                        if (step > 0)
+                            break;
+                        target = origin;
+                    }
+                    var arrival = EstimateArrivalTime(target - position, momentum, speed);
+                    // Prefer an early reachable interception, then the smallest
+                    // time deficit when everyone is late to the ball.
+                    var score = !loose ? arrival : arrival <= time ? time : 1f + arrival - time;
+                    if (score < best)
+                    {
+                        best = score;
+                        plan.Chaser = mate;
+                        plan.Target = target;
+                    }
+                    if (arrival <= time)
+                        break;
+                }
+            }
+        }
+
+        private static float ChaseSpeed(FootballPlayerController player)
+        {
             var ai = player.GetComponent<SimpleFootballAI>();
             var baseSpeed = ai != null
                 ? ai.moveSpeed * ai.sprintMultiplier * ai.configuredSpeedMultiplier * ai.difficultySpeedMultiplier
                 : 10f;
             var stamina = Mathf.Lerp(0.74f, 1f, player.Stamina01);
-            var maxSpeed = Mathf.Max(1f, baseSpeed * player.PaceMultiplier * stamina);
-            var currentVelocity = player.Body != null ? Flat(player.Body.linearVelocity) : Vector3.zero;
+            return Mathf.Max(1f, baseSpeed * player.PaceMultiplier * stamina * player.ContactSpeedFactor);
+        }
+
+        private static float EstimateArrivalTime(Vector3 offset, Vector3 currentVelocity, float maxSpeed)
+        {
+            var distance = offset.magnitude;
+            if (distance < 0.05f)
+                return 0f;
+
             var closingSpeed = Mathf.Max(0f, Vector3.Dot(currentVelocity, offset / distance));
             var momentumDistance = Mathf.Min(distance, closingSpeed * 0.2f);
             return (distance - momentumDistance) / maxSpeed;
-        }
-
-        private bool IsClosestDefenderToReceiver(FootballPlayerController receiver, Vector3 ballFlat)
-        {
-            var target = Flat(receiver.transform.position);
-            var ballTarget = ballFlat;
-            var ball = BallController.Instance;
-            if (ball != null && ball.Owner == null)
-                ballTarget += Flat(ball.Velocity) * 0.2f;
-
-            FootballPlayerController ballChaser = null;
-            var bestBallArrival = float.MaxValue;
-            foreach (var mate in FootballPlayerController.All)
-            {
-                if (mate == null || mate.TeamDirection != attackDirection || mate.IsGoalkeeper)
-                    continue;
-
-                var arrivalTime = EstimateArrivalTime(mate, ballTarget);
-                if (arrivalTime < bestBallArrival)
-                {
-                    bestBallArrival = arrivalTime;
-                    ballChaser = mate;
-                }
-            }
-
-            var myArrivalTime = EstimateArrivalTime(controller, target);
-            foreach (var mate in FootballPlayerController.All)
-            {
-                if (mate == null || mate == controller || mate == ballChaser ||
-                    mate.TeamDirection != attackDirection || mate.IsGoalkeeper)
-                    continue;
-
-                var mateAi = mate.GetComponent<SimpleFootballAI>();
-                if (mateAi == null || mateAi.role != PlayerRole.Defender)
-                    continue;
-
-                if (EstimateArrivalTime(mate, target) < myArrivalTime - 0.02f)
-                    return false;
-            }
-            return true;
-        }
-
-        private void MarkIncomingReceiver(FootballPlayerController receiver)
-        {
-            var target = Flat(receiver.transform.position);
-            if (receiver.Body != null)
-                target += Flat(receiver.Body.linearVelocity) * 0.12f;
-            target += new Vector3(0f, 0f, -attackDirection * 1.8f);
-            target.x = Mathf.Clamp(target.x, -29f, 29f);
-            target.z = Mathf.Clamp(target.z, -49f, 49f);
-            MoveTowards(AvoidCrowding(target), moveSpeed * 0.94f, 19f);
-        }
-
-        private bool IsSecondClosestToBall(Vector3 ballFlat)
-        {
-            var myDistance = (Flat(transform.position) - ballFlat).sqrMagnitude;
-            var nearestDistance = float.MaxValue;
-            var secondNearestDistance = float.MaxValue;
-
-            foreach (var mate in FootballPlayerController.All)
-            {
-                if (mate == null || mate.TeamDirection != attackDirection || mate.IsGoalkeeper)
-                    continue;
-
-                var distance = (Flat(mate.transform.position) - ballFlat).sqrMagnitude;
-                if (distance < nearestDistance)
-                {
-                    secondNearestDistance = nearestDistance;
-                    nearestDistance = distance;
-                }
-                else if (distance < secondNearestDistance)
-                {
-                    secondNearestDistance = distance;
-                }
-            }
-
-            return Mathf.Abs(myDistance - secondNearestDistance) < 0.08f;
         }
 
         private void CoverPassingLane(Vector3 ballFlat)

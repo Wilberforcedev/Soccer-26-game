@@ -114,7 +114,61 @@ public sealed class QuickMatchTests
             ai.SendMessage("UpdateOutfield", ball, SendMessageOptions.RequireReceiver);
             Assert.That(runner.Body.linearVelocity.z * direction, Is.Negative,
                 "A stationary receiver should step toward an approaching pass");
+            CheckInterceptionAndCover(players, ball, direction);
         }
+    }
+
+    private static void CheckInterceptionAndCover(FootballPlayerController[] players,
+        BallController ball, int direction)
+    {
+        var team = players.Where(p => p.TeamDirection == direction && !p.IsGoalkeeper).ToArray();
+        var defenders = team.Where(p => p.Role == PlayerRole.Defender && !p.IsUserControlled).ToArray();
+        var interceptor = defenders[0];
+        var marker = defenders[1];
+        var trailing = team.First(p => p != interceptor && p != marker && !p.IsUserControlled);
+        var runner = players.First(p => p.TeamDirection != direction && !p.IsGoalkeeper);
+        foreach (var mate in team)
+        {
+            mate.transform.position = new Vector3(25f, mate.transform.position.y, 15f * direction);
+            mate.Body.linearVelocity = Vector3.zero;
+        }
+
+        // The closest player is behind the pass and cannot catch it.
+        trailing.transform.position = new Vector3(0f, trailing.transform.position.y, 2.5f * direction);
+        interceptor.transform.position = new Vector3(0f, interceptor.transform.position.y, -10f * direction);
+        marker.transform.position = new Vector3(0f, marker.transform.position.y, -15f * direction);
+        runner.transform.position = new Vector3(-3f, runner.transform.position.y, -16f * direction);
+        runner.Body.linearVelocity = Vector3.right * 7f;
+        ball.ResetBall(new Vector3(0f, .2f, 0f));
+        ball.Body.linearVelocity = Vector3.back * (16f * direction);
+        ball.SetIntendedReceiver(runner);
+
+        foreach (var defender in new[] { interceptor, marker })
+        {
+            var ai = defender.GetComponent<SimpleFootballAI>();
+            ai.enabled = true;
+            ai.SendMessage("UpdateOutfield", ball, SendMessageOptions.RequireReceiver);
+        }
+        Assert.That(interceptor.Body.linearVelocity.z * direction, Is.Positive,
+            "The defender ahead of the pass should step out to intercept");
+        Assert.That(marker.Body.linearVelocity.x, Is.Positive,
+            "The covering defender should anticipate the runner crossing to the right");
+        Assert.That(marker.Body.linearVelocity.z * direction, Is.Negative,
+            "Cover should stay goal-side instead of chasing the same pass");
+
+        // Identical closing momentum gives both players a zero arrival estimate.
+        // Keep the rebound above their reach while checking the movement decision.
+        ball.ResetBall(new Vector3(0f, 3f, 35.4f * direction));
+        var tied = new[] { interceptor, marker };
+        foreach (var defender in tied)
+        {
+            defender.transform.position = new Vector3(0f, defender.transform.position.y, 35f * direction);
+            defender.Body.linearVelocity = Vector3.forward * (3f * direction);
+        }
+        foreach (var defender in tied)
+            defender.SendMessage("UpdateOutfield", ball, SendMessageOptions.RequireReceiver);
+        Assert.That(tied.Count(p => p.Body.linearVelocity.z * direction > 3f), Is.EqualTo(1),
+            "Exactly one defender should accelerate toward a tied rebound");
     }
 
     private static void CheckReceiverControl(FootballPlayerController[] players, BallController ball)

@@ -28,6 +28,7 @@ The current 3D build includes:
 - AI goalkeepers favour ground distribution when free and lofted passes when pressed before resorting to a clearance
 - Goalkeepers can sweep out for safe loose balls inside their penalty area while keeping shot reactions ahead of collection
 - Teammate defenders hold a goal-side contain distance so the user can switch in and tackle manually
+- Defenders share interception duties. One player moves to meet the ball while a separate defender tracks the intended receiver from the goal side. Holding Pressure still designates the presser.
 - AI outfield defenders have shorter control reach on opponent-touched loose balls, while a user-controlled defender keeps full interception reach
 - CPU opponents have deterministic, club-specific tactical identities and shift between balanced, high-press, and counter-attacking approaches as the score changes
 - Balance, agility, and dribbling affect stumble recovery and ball control when a carrier rides a shoulder challenge
