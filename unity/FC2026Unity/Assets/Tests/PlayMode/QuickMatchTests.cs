@@ -94,6 +94,27 @@ public sealed class QuickMatchTests
             ai.enabled = false;
         yield return CheckPassDeflections(players, ball, taker);
         CheckReceiverControl(players, ball);
+        match.RegisterPassForOffside(null);
+        foreach (var direction in new[] { 1, -1 })
+        {
+            var runner = players.First(p => p.TeamDirection == direction && !p.IsGoalkeeper && !p.IsUserControlled);
+            var ai = runner.GetComponent<SimpleFootballAI>();
+            ai.enabled = true;
+            runner.transform.position = new Vector3(0f, runner.transform.position.y, 8f * direction);
+            runner.Body.linearVelocity = Vector3.forward * (6f * direction);
+            ball.ResetBall(new Vector3(0f, .2f, 0f));
+            ball.Body.linearVelocity = Vector3.forward * (18f * direction);
+            ball.SetIntendedReceiver(runner);
+            ai.SendMessage("UpdateOutfield", ball, SendMessageOptions.RequireReceiver);
+            Assert.That(runner.Body.linearVelocity.z * direction, Is.GreaterThan(6f),
+                "Keep running onto a through ball arriving from behind");
+
+            runner.Body.linearVelocity = Vector3.zero;
+            ball.Body.linearVelocity = Vector3.forward * (12f * direction);
+            ai.SendMessage("UpdateOutfield", ball, SendMessageOptions.RequireReceiver);
+            Assert.That(runner.Body.linearVelocity.z * direction, Is.Negative,
+                "A stationary receiver should step toward an approaching pass");
+        }
     }
 
     private static void CheckReceiverControl(FootballPlayerController[] players, BallController ball)
@@ -119,12 +140,19 @@ public sealed class QuickMatchTests
         ball.Kick(Vector3.forward * passer.TeamDirection, 5f, 0f, passer.transform);
         ball.SetIntendedReceiver(receiver);
         receiver.GetComponent<SimpleFootballAI>().enabled = true;
+        passer.transform.position = new Vector3(0f, passer.transform.position.y, spot.z - 8f * passer.TeamDirection);
+        foreach (var opponent in players.Where(p => p.TeamId != passer.TeamId))
+            opponent.transform.position = new Vector3(-7f, opponent.transform.position.y, spot.z);
         ball.Claim(receiver);
         Assert.That(ball.Owner, Is.EqualTo(receiver));
         Assert.That(FootballPlayerController.ActiveUserPlayer, Is.EqualTo(receiver));
         Assert.That(players.Count(p => p.IsUserControlled), Is.EqualTo(1));
         Assert.That(receiver.GetComponent<SimpleFootballAI>().enabled, Is.False);
         Assert.That(passer.GetComponent<SimpleFootballAI>().enabled, Is.True);
+
+        passer.Body.linearVelocity = Vector3.zero;
+        passer.SendMessage("UpdateOutfield", ball, SendMessageOptions.RequireReceiver);
+        Assert.That(passer.Body.linearVelocity.x, Is.Positive, "Offer a return pass on the unmarked right side");
 
         // Lead a moving loose ball instead of choosing the player behind it.
         ball.ResetBall(spot);
@@ -142,6 +170,9 @@ public sealed class QuickMatchTests
         receiver.transform.position = new Vector3(0f, receiver.transform.position.y, spot.z);
         passer.transform.position = new Vector3(0f, passer.transform.position.y, spot.z + 7f * receiver.TeamDirection);
         passer.Body.linearVelocity = Vector3.zero;
+        // All opponents are behind the outlet, but it is still in its own half.
+        foreach (var opponent in players.Where(p => p.TeamId != passer.TeamId))
+            opponent.transform.position = new Vector3(-7f, opponent.transform.position.y, -20f * passer.TeamDirection);
         ball.ResetBall(spot);
         ball.Kick(Vector3.forward * other.TeamDirection, 5f, 0f, other.transform);
         ball.SetIntendedReceiver(receiver);

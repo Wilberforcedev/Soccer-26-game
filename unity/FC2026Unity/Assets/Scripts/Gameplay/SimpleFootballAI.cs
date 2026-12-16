@@ -46,6 +46,9 @@ namespace FC2026.Gameplay
         private Vector3 triggeredRunTarget;
         private float triggeredRunSide;
         private float triggeredRunTime;
+        private FootballPlayerController returnCarrier;
+        private float returnUntil;
+        private float returnSide;
 
 
         public int TeamDirection => attackDirection;
@@ -99,9 +102,7 @@ namespace FC2026.Gameplay
             var start = Flat(runner.transform.position);
             var startProgress = start.z * carrier.TeamDirection;
             var targetProgress = Mathf.Min(startProgress + 16f, 48f);
-            var onsideLimit = runner.FindOnsideAttackLimit(ballFlat);
-            if (!float.IsPositiveInfinity(onsideLimit))
-                targetProgress = Mathf.Min(targetProgress, onsideLimit - 0.75f);
+            targetProgress = Mathf.Min(targetProgress, runner.SafeRunLimit(ballFlat));
             if (targetProgress - startProgress < 2.5f)
                 return false;
 
@@ -310,6 +311,8 @@ namespace FC2026.Gameplay
             var ballFlat = Flat(ball.Position);
             var distToBall = Vector3.Distance(self, ballFlat);
             var owner = ball.Owner;
+            if (returnCarrier != null && (owner != returnCarrier || Time.time >= returnUntil || distToBall >= 18f))
+                returnCarrier = null;
 
             if (owner == controller)
             {
@@ -616,6 +619,42 @@ namespace FC2026.Gameplay
             return true;
         }
 
+        internal void OfferReturnPass(FootballPlayerController carrier)
+        {
+            returnCarrier = null;
+            if (goalkeeper || carrier == null)
+                return;
+
+            var origin = Flat(carrier.transform.position);
+            var offset = Flat(transform.position) - origin;
+            if (offset.sqrMagnitude > 16f * 16f)
+                return;
+
+            // Choose once so two similarly open lanes don't cause a zigzag.
+            var left = ReturnTarget(origin, -1f);
+            var right = ReturnTarget(origin, 1f);
+            returnSide = ReturnScore(origin, left) > ReturnScore(origin, right) ? -1f : 1f;
+            returnCarrier = carrier;
+            returnUntil = Time.time + 2.2f;
+        }
+
+        private Vector3 ReturnTarget(Vector3 origin, float side)
+        {
+            var depth = role == PlayerRole.Defender ? -5f : 3f;
+            return new Vector3(Mathf.Clamp(origin.x + side * 7f, -29f, 29f), 0f,
+                origin.z + depth * attackDirection);
+        }
+
+        private float ReturnScore(Vector3 origin, Vector3 target)
+        {
+            if ((target - origin).sqrMagnitude < 25f)
+                return float.NegativeInfinity;
+            NearestOpponent(target, out var space);
+            NearestOpponent((origin + target) * 0.5f, out var lane);
+            return Mathf.Min(space, 6f) + Mathf.Min(lane, 4f) -
+                   Vector3.Distance(Flat(transform.position), target) * 0.45f;
+        }
+
         private void UpdateAttackingRun(Vector3 ballFlat, float distToBall)
         {
             var push = role switch
@@ -669,6 +708,10 @@ namespace FC2026.Gameplay
                 target.x = runTarget.x + curveOffset;
                 target.z = runTarget.z;
             }
+            else if (returnCarrier != null)
+            {
+                target = ReturnTarget(ballFlat, returnSide);
+            }
             else if (TryGetAutomaticWideRunTarget(ballFlat, out var wideRunTarget))
             {
                 target = wideRunTarget;
@@ -690,13 +733,7 @@ namespace FC2026.Gameplay
 
             // Apply the offside limit after spacing and crowd avoidance so neither
             // adjustment can send a support runner beyond the defensive line.
-            var onsideLimit = FindOnsideAttackLimit(ballFlat);
-            if (!float.IsPositiveInfinity(onsideLimit))
-            {
-                var safeForwardLimit = onsideLimit - 0.75f;
-                if (finalTarget.z * attackDirection > safeForwardLimit)
-                    finalTarget.z = safeForwardLimit * attackDirection;
-            }
+            finalTarget.z = Mathf.Min(finalTarget.z * attackDirection, SafeRunLimit(ballFlat)) * attackDirection;
 
             MoveTowards(finalTarget, speed, 18f);
         }
@@ -750,9 +787,7 @@ namespace FC2026.Gameplay
             var overlap = role == PlayerRole.Defender;
             var forwardDistance = overlap ? 9f : 7f;
             var targetProgress = Mathf.Min(ballProgress + forwardDistance, 47f);
-            var onsideLimit = FindOnsideAttackLimit(ballFlat);
-            if (!float.IsPositiveInfinity(onsideLimit))
-                targetProgress = Mathf.Min(targetProgress, onsideLimit - 0.75f);
+            targetProgress = Mathf.Min(targetProgress, SafeRunLimit(ballFlat));
             if (targetProgress - transform.position.z * attackDirection < 2f)
                 return false;
 
@@ -772,6 +807,10 @@ namespace FC2026.Gameplay
             target = new Vector3(targetX, 0f, targetProgress * attackDirection);
             return true;
         }
+
+        // Runners may always advance to halfway, even against a very high line.
+        private float SafeRunLimit(Vector3 ballFlat) =>
+            Mathf.Max(0f, FindOnsideAttackLimit(ballFlat) - 0.75f);
 
         private float FindOnsideAttackLimit(Vector3 ballFlat)
         {
@@ -824,6 +863,52 @@ namespace FC2026.Gameplay
             MoveTowards(AvoidCrowding(target), moveSpeed * 0.95f, 18f);
         }
 
+        private Vector3 ReceptionPoint(BallController ball, Vector3 ballFlat)
+        {
+            var velocity = Flat(ball.Velocity);
+            var self = Flat(transform.position);
+            var running = Flat(body.linearVelocity);
+            var relative = velocity - running;
+            var earliest = Mathf.Clamp(ball.PossessionCooldownUntil - Time.time, 0f, 1.4f);
+
+            // A runner facing upfield should meet a pass from behind in stride.
+            // For a ball arriving head-on, use the first reachable point instead.
+            if (Vector3.Dot(running, velocity) > 0f && Vector3.Dot(self - ballFlat, velocity) > 0f)
+            {
+                var meetingTime = Vector3.Dot(self - ballFlat, relative) /
+                                  Mathf.Max(0.01f, relative.sqrMagnitude);
+                earliest = Mathf.Max(earliest, Mathf.Clamp(meetingTime, 0f, 1.4f));
+            }
+
+            var speed = moveSpeed * sprintMultiplier * configuredSpeedMultiplier *
+                        difficultySpeedMultiplier * controller.PaceMultiplier *
+                        Mathf.Lerp(0.74f, 1f, controller.Stamina01) * controller.ContactSpeedFactor;
+            var best = ballFlat;
+            var smallestGap = float.PositiveInfinity;
+            for (var step = 0; step <= 28; step++)
+            {
+                var time = step * 0.05f;
+                if (time < earliest)
+                    continue;
+                var point = ballFlat + velocity * time;
+                // Allow for the time needed to turn and accelerate from current momentum.
+                var coast = Mathf.Min(time, 0.2f);
+                var gap = (point - self - running * coast).magnitude - speed * (time - coast);
+                if (gap < smallestGap)
+                {
+                    best = point;
+                    smallestGap = gap;
+                }
+                if (gap <= 0.65f)
+                    break;
+            }
+            const float halfWidth = PitchBoundary.PitchWidth * 0.5f - 0.2f;
+            const float halfLength = PitchBoundary.PitchLength * 0.5f - 0.2f;
+            best.x = Mathf.Clamp(best.x, -halfWidth, halfWidth);
+            best.z = Mathf.Clamp(best.z, -halfLength, halfLength);
+            return best;
+        }
+
         private void ChaseLooseBall(BallController ball, Vector3 ballFlat, float distToBall)
         {
             if (actionTimer <= 0f && distToBall <= 2.05f &&
@@ -835,7 +920,9 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            var intercept = ballFlat + Flat(ball.Velocity) * 0.2f;
+            var intercept = ball.IntendedReceiver == controller
+                ? ReceptionPoint(ball, ballFlat)
+                : ballFlat + Flat(ball.Velocity) * 0.2f;
             MoveTowards(intercept, moveSpeed * sprintMultiplier, 21f);
 
             if (controller.CanControlLooseBall(ball))

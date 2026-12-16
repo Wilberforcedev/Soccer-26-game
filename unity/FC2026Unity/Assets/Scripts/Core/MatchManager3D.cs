@@ -1406,6 +1406,7 @@ namespace FC2026.Core
             userPlayer = active;
             SetControlledPlayer(receiver);
             receiver.ContinueInputFrom(active);
+            active.GetComponent<SimpleFootballAI>()?.OfferReturnPass(receiver);
         }
 
         private void SetControlledPlayer(FootballPlayerController selected)
