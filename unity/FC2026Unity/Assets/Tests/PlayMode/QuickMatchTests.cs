@@ -116,6 +116,58 @@ public sealed class QuickMatchTests
                 "A stationary receiver should step toward an approaching pass");
             CheckInterceptionAndCover(players, ball, direction);
         }
+        CheckDribbling(players, ball);
+    }
+
+    private static void CheckDribbling(FootballPlayerController[] players, BallController ball)
+    {
+        var carrier = players.Single(p => p.IsUserControlled);
+        var opponents = players.Where(p => p.TeamId != carrier.TeamId).ToArray();
+        carrier.transform.position = new Vector3(0f, carrier.transform.position.y, 0f);
+        carrier.transform.rotation = Quaternion.identity;
+        foreach (var opponent in opponents)
+            opponent.transform.position = new Vector3(12f, opponent.transform.position.y, 0f);
+        // A waist-high delivery avoids the random ground-ball miscontrol branch.
+        ball.ResetBall(new Vector3(0f, .75f, .5f));
+        Physics.SyncTransforms();
+        carrier.Body.linearVelocity = Vector3.forward * 6f;
+        ball.Body.linearVelocity = Vector3.back * 19f;
+        ball.Claim(carrier);
+        Assert.That(ball.Owner, Is.EqualTo(carrier));
+        Assert.That((ball.Velocity - carrier.Body.linearVelocity).magnitude, Is.LessThanOrEqualTo(3.21f));
+
+        // Start each comparison with the ball at the normal 72 cm carry distance.
+        ball.Body.position = new Vector3(0f, .12f, .72f);
+        carrier.Body.linearVelocity = Vector3.forward * 9f;
+        ball.Body.linearVelocity = carrier.Body.linearVelocity;
+        ball.SendMessage("UpdateDribble", SendMessageOptions.RequireReceiver);
+        Assert.That(ball.Velocity.z, Is.GreaterThan(9f), "Sprint touch should roll ahead");
+
+        carrier.Body.linearVelocity = Vector3.right * 6f;
+        ball.Body.linearVelocity = carrier.Body.linearVelocity;
+        ball.SendMessage("UpdateDribble", SendMessageOptions.RequireReceiver);
+        Assert.That(ball.Velocity.z, Is.Negative, "A sharp cut should shorten the touch");
+
+        carrier.Body.linearVelocity = Vector3.zero;
+        carrier.SetMobileShieldHeld(true);
+        foreach (var side in new[] { -1, 1 })
+        {
+            opponents[0].Body.position = new Vector3(side * 1.5f, 0f, 0f);
+            ball.Body.linearVelocity = Vector3.zero;
+            ball.SendMessage("UpdateDribble", SendMessageOptions.RequireReceiver);
+            Assert.That(ball.Velocity.x * side, Is.Negative, "Protect the ball on the far foot");
+        }
+        opponents[1].Body.position = new Vector3(-1.5f, 0f, 0f);
+        ball.Body.linearVelocity = Vector3.zero;
+        ball.SendMessage("UpdateDribble", SendMessageOptions.RequireReceiver);
+        Assert.That(ball.Velocity.x, Is.EqualTo(0f).Within(.001f), "Balanced pressure keeps the ball central");
+        carrier.SetMobileShieldHeld(false);
+
+        ball.Body.position = new Vector3(3f, .12f, 0f);
+        ball.Body.linearVelocity = Vector3.right * 8f;
+        ball.SendMessage("UpdateDribble", SendMessageOptions.RequireReceiver);
+        Assert.That(ball.Owner, Is.Null, "A deflection beyond reach must break possession");
+        Assert.That(ball.Velocity.x, Is.EqualTo(8f).Within(.001f), "Keep the loose ball moving");
     }
 
     private static void CheckInterceptionAndCover(FootballPlayerController[] players,

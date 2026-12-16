@@ -13,6 +13,7 @@ namespace FC2026.Gameplay
         private const float MaxGoalkeeperControlHeight = 2.65f;
         private const float MaxSpeed = 38f;
         private const float DribbleDistance = 0.72f;
+        private const float MaxCarryDistance = 2.6f;
         private const float ReclaimDelay = 0.24f;
 
         [SerializeField] private float magnusCoefficient = 0.026f;
@@ -205,26 +206,50 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            // Keep the ball glued to the ball carrier's leading foot. The spring
-            // lets it roll slightly ahead when sprinting instead of teleporting.
-            var target = owner.transform.position + owner.transform.forward * DribbleDistance;
-            target.y = GroundY;
-            var toTarget = target - transform.position;
-            toTarget.y = 0f;
-            var ownerVelocity = owner.Body != null ? owner.Body.linearVelocity : Vector3.zero;
-            var touchControl = Mathf.Clamp01(
-                owner.DribblingStat * 0.5f + owner.AgilityStat * 0.3f + owner.BalanceStat * 0.2f +
-                (owner.PlayStyles.Has(PlayerPlayStyle.Technical) ? 0.06f : 0f));
-            var springResponse = Mathf.Lerp(6.5f, 9.5f, touchControl);
-            var desired = new Vector3(ownerVelocity.x, 0f, ownerVelocity.z) + toTarget * springResponse;
+            if (match != null && (match.IsPenaltyTaker(owner) || match.IsFreeKickTaker(owner) ||
+                                  match.IsIndirectFreeKickTaker(owner) || match.IsDirectFreeKickTaker(owner) ||
+                                  match.IsGoalKickTaker(owner) || match.IsCornerRestartTaker(owner)))
+            {
+                // Keep the restart on its mark even if the taker aims or holds Shield.
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                return;
+            }
+
+            var separation = body.position - owner.Body.position;
+            separation.y = 0f;
+            if (separation.sqrMagnitude > MaxCarryDistance * MaxCarryDistance)
+            {
+                // Preserve the actual last touch and momentum of a deflected ball.
+                var lastTouch = LastKicker;
+                ReleasePossession(false);
+                LastKicker = lastTouch;
+                return;
+            }
+
+            var ownerVelocity = owner.Body.linearVelocity;
+            ownerVelocity.y = 0f;
+            var speed = ownerVelocity.magnitude;
+            var forward = owner.transform.forward;
+            var touchControl = TouchControl(owner);
+            var shielding = owner.IsShielding && !owner.IsGoalkeeper;
+            var alignment = speed > 0.1f ? Vector3.Dot(forward, ownerVelocity / speed) : 1f;
+            var turning = Mathf.InverseLerp(1f, 0.35f, alignment) * Mathf.InverseLerp(1f, 4f, speed);
+            var stride = Mathf.InverseLerp(6.5f, 9.5f, speed) * (1f - turning);
+            var lead = DribbleDistance + stride * Mathf.Lerp(0.46f, 0.24f, touchControl) - turning * 0.16f;
+            var offset = shielding ? ShieldOffset(forward) : forward * lead;
+            var toTarget = offset - separation;
+            var closeControl = shielding ? 1f : turning;
+            var springResponse = Mathf.Lerp(6.5f, 9.5f, touchControl) + 2f * closeControl;
+            var desired = ownerVelocity + toTarget * springResponse;
             var maxDribbleSpeed = Mathf.Max(
                 Mathf.Lerp(8f, 10f, touchControl),
-                new Vector2(ownerVelocity.x, ownerVelocity.z).magnitude + Mathf.Lerp(1.8f, 2.8f, touchControl));
+                speed + Mathf.Lerp(1.8f, 2.8f, touchControl));
             if (desired.sqrMagnitude > maxDribbleSpeed * maxDribbleSpeed)
                 desired = desired.normalized * maxDribbleSpeed;
 
             var currentHorizontal = new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z);
-            var turnResponse = (ownerVelocity.magnitude > 7f ? 22f : 32f) *
+            var turnResponse = (Mathf.Lerp(32f, 22f, stride) + 10f * closeControl) *
                                Mathf.Lerp(0.78f, 1.12f, touchControl);
             var controlledHorizontal = Vector3.MoveTowards(
                 currentHorizontal, desired, turnResponse * Time.fixedDeltaTime);
@@ -238,6 +263,48 @@ namespace FC2026.Gameplay
 
             if (trail != null)
                 trail.emitting = false;
+        }
+
+        private static float TouchControl(FootballPlayerController player) =>
+            Mathf.Clamp01(player.DribblingStat * 0.5f + player.AgilityStat * 0.3f +
+                player.BalanceStat * 0.2f + (player.PlayStyles.Has(PlayerPlayStyle.Technical) ? 0.06f : 0f));
+
+        private Vector3 ShieldOffset(Vector3 forward)
+        {
+            // Blend nearby pressure so equally close markers don't flip the ball
+            // from foot to foot. Keep it in front when both sides are blocked.
+            var pressure = Vector3.zero;
+            var position = owner.Body.position;
+            var players = FootballPlayerController.All;
+            for (var i = 0; i < players.Count; i++)
+            {
+                var opponent = players[i];
+                if (opponent == null || opponent.TeamId == owner.TeamId)
+                    continue;
+                var delta = opponent.Body.position - position;
+                delta.y = 0f;
+                if (delta.sqrMagnitude >= 16f || delta.sqrMagnitude < 0.001f)
+                    continue;
+                var distance = delta.magnitude;
+                pressure += delta / distance * Mathf.InverseLerp(4f, 1f, distance);
+            }
+
+            var right = owner.transform.right;
+            var side = Mathf.Clamp(Vector3.Dot(pressure, right), -1f, 1f);
+            return (forward * 0.65f - right * side).normalized * 0.58f;
+        }
+
+        private void CushionReception(FootballPlayerController player, bool keeperSave)
+        {
+            // Absorb the incoming pace in the runner's frame. A successful trap
+            // should not carry the full pass velocity into the next physics step.
+            var runner = player.Body.linearVelocity;
+            runner.y = 0f;
+            var incoming = body.linearVelocity;
+            var relative = new Vector3(incoming.x, 0f, incoming.z) - runner;
+            var limit = keeperSave ? 0f : Mathf.Lerp(3.2f, 1.4f, TouchControl(player));
+            var carried = runner + Vector3.ClampMagnitude(relative, limit);
+            body.linearVelocity = new Vector3(carried.x, Mathf.Clamp(incoming.y, -2f, 0f), carried.z);
         }
 
         private void UpdateFreeBall()
@@ -345,6 +412,7 @@ namespace FC2026.Gameplay
             if (match != null && match.CheckOffsideContact(player, true))
                 return;
 
+            CushionReception(player, keeperSave);
             owner = player;
             LastKicker = player.transform;
             lastTouchTime = Time.time;

@@ -89,6 +89,8 @@ Steer left or right as you shoot to choose a side of the goal. Keep the stick ce
 
 Aim with the movement keys or joystick when passing. Aiming back lets you pick a deeper defender or goalkeeper. On a clean reception by your intended outfield teammate, control and the camera move to that player. Use Pass & Follow to keep controlling the passer during the run. Switching while the ball travels overrides the automatic handoff.
 
+**Dribbling** — Sprint straight ahead for a longer touch. Ease off or cut across your running direction to bring the ball closer. Hold V or Shield to protect the ball on the side away from nearby defenders.
+
 **Off-ball movement** — Runners anticipate where they can meet a pass. After a short completed pass, the previous ball carrier briefly offers a diagonal return option. A manually triggered run takes priority.
 
 **One-touch passing** — While your pass is travelling, aim and release Pass or Lob, or tap Through, within 0.35 seconds of reception. The intended outfielder plays your latest command immediately after a clean touch. If no teammate is available, you keep possession. A block, manual switch or pause cancels the command. Holding Pass across the reception keeps charging the lob.
