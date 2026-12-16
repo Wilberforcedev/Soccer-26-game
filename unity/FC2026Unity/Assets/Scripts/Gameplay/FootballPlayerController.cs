@@ -47,10 +47,7 @@ namespace FC2026.Gameplay
         private bool mobileCrossHeld;
         private float crossHoldTime;
         private float queuedCrossPower01;
-        private bool shootQueued;
-        private bool chipShotQueued;
-        private bool finesseShotQueued;
-        private bool lowDrivenShotQueued;
+        private OneTouchAction? queuedShot;
         private bool tackleQueued;
         private bool mobileSecondManPressHeld;
         private bool mobileShieldHeld;
@@ -194,7 +191,7 @@ namespace FC2026.Gameplay
             if (!active)
             {
                 if (IsUserControlled)
-                    BallController.Instance?.CancelOneTouchPass();
+                    BallController.Instance?.CancelOneTouchAction();
                 SetCornerAvoidanceHeld(false);
                 mobileCornerShieldHeld = false;
                 mobileCornerAvoidanceHeld = false;
@@ -327,9 +324,8 @@ namespace FC2026.Gameplay
             }
             else if (shotChargeInputHeld)
             {
-                queuedShotPower01 = ShotCharge01;
+                QueueFinish(OneTouchAction.Shoot, ShotCharge01);
                 shotChargeTime = 0f;
-                shootQueued = true;
             }
             shotChargeInputHeld = shotHeld;
 
@@ -540,14 +536,12 @@ namespace FC2026.Gameplay
                 AttemptCross(crossPower);
             }
 
-            if (shootQueued)
+            if (queuedShot.HasValue)
             {
-                shootQueued = false;
-                AttemptShot(chipShotQueued, finesseShotQueued, null, queuedShotPower01, lowDrivenShotQueued);
+                var shot = queuedShot.Value;
+                queuedShot = null;
+                Finish(shot, queuedShotPower01, null);
                 queuedShotPower01 = 0f;
-                chipShotQueued = false;
-                finesseShotQueued = false;
-                lowDrivenShotQueued = false;
             }
 
             TryClaimLooseBall();
@@ -775,19 +769,22 @@ namespace FC2026.Gameplay
             }
         }
 
-        internal void ContinuePassHoldFrom(FootballPlayerController passer)
+        internal void ContinueInputFrom(FootballPlayerController passer)
         {
             // A press may start before the catch and end after control changes.
             passInputHeld = passer.passInputHeld;
             mobilePassHeld = passer.mobilePassHeld;
             passHoldTime = passer.passHoldTime;
+            shotChargeInputHeld = passer.shotChargeInputHeld;
+            mobileShotHeld = passer.mobileShotHeld;
+            shotChargeTime = passer.shotChargeTime;
         }
 
-        private bool BufferPass(bool through, bool lofted)
+        private bool BufferAction(OneTouchAction action, float power = 0f)
         {
             var ball = BallController.Instance;
             return ball != null && ball.IntendedReceiver != null &&
-                   ball.QueueOneTouchPass(this, ReadMove(), through, lofted);
+                   ball.QueueOneTouch(this, ReadMove(), action, power);
         }
 
         public void QueuePass() => QueueStandardPass(false);
@@ -795,7 +792,7 @@ namespace FC2026.Gameplay
 
         private void QueueStandardPass(bool lofted)
         {
-            if (BufferPass(false, lofted))
+            if (BufferAction(lofted ? OneTouchAction.Lob : OneTouchAction.Pass))
                 return;
             loftedPassQueued = lofted;
             dinkedPassQueued = false;
@@ -809,21 +806,44 @@ namespace FC2026.Gameplay
         {
             if (mobileDinkHeld || dinkInputHeld)
                 dinkedThroughPassQueued = true;
-            else if (!BufferPass(true, false))
+            else if (!BufferAction(OneTouchAction.Through))
                 throughBallQueued = true;
         }
         public void QueueCross() => crossQueued = true;
-        public void QueueShot() { queuedShotPower01 = 0f; lowDrivenShotQueued = false; shootQueued = true; }
-        public void QueueChipShot() { queuedShotPower01 = 0f; lowDrivenShotQueued = false; chipShotQueued = true; shootQueued = true; }
-        public void QueueFinesseShot() { queuedShotPower01 = 0f; lowDrivenShotQueued = false; finesseShotQueued = true; shootQueued = true; }
-        public void QueueLowDrivenShot()
+        public void QueueShot() => QueueFinish(OneTouchAction.Shoot);
+        public void QueueChipShot() => QueueFinish(OneTouchAction.Chip);
+        public void QueueFinesseShot() => QueueFinish(OneTouchAction.Finesse);
+        public void QueueLowDrivenShot() => QueueFinish(OneTouchAction.Low);
+
+        private void QueueFinish(OneTouchAction shot, float power = 0f)
         {
-            queuedShotPower01 = 0f;
-            chipShotQueued = false;
-            finesseShotQueued = false;
-            lowDrivenShotQueued = true;
-            shootQueued = true;
+            if (BufferAction(shot, power))
+                return;
+            queuedShot = shot;
+            queuedShotPower01 = power;
         }
+
+        internal void PlayFirstTouch(OneTouchAction action, Vector2 aim, float power)
+        {
+            switch (action)
+            {
+                case OneTouchAction.Pass:
+                case OneTouchAction.Lob:
+                case OneTouchAction.Through:
+                    AttemptPass(action == OneTouchAction.Through, action == OneTouchAction.Lob, aimOverride: aim);
+                    break;
+                default:
+                    Finish(action, power, ChooseShotTargetX(aim.x));
+                    break;
+            }
+        }
+
+        private void Finish(OneTouchAction shot, float power, float? targetX)
+        {
+            AttemptShot(shot == OneTouchAction.Chip, shot == OneTouchAction.Finesse,
+                targetX, power, shot == OneTouchAction.Low);
+        }
+
         public void QueueTackle() => tackleQueued = true;
 
         public void ClearQueuedActions()
@@ -845,10 +865,7 @@ namespace FC2026.Gameplay
             mobileCrossHeld = false;
             crossHoldTime = 0f;
             queuedCrossPower01 = 0f;
-            shootQueued = false;
-            chipShotQueued = false;
-            finesseShotQueued = false;
-            lowDrivenShotQueued = false;
+            queuedShot = null;
             tackleQueued = false;
             mobileShotHeld = false;
             mobileSecondManPressHeld = false;
@@ -1150,7 +1167,7 @@ namespace FC2026.Gameplay
                 velocity.x, velocity.y, velocity.z, TeamDirection, ball.WorldRadius, Physics.gravity.y);
         }
 
-        private float ChooseShotTargetX()
+        private float ChooseShotTargetX(float? aimOverride = null)
         {
             var keeperX = 0f;
             var foundKeeper = false;
@@ -1172,7 +1189,7 @@ namespace FC2026.Gameplay
             // Only the user-controlled player reads directional aim input.
             // CPU shot placement must not change with the human player's movement.
             var aimInput = IsUserControlled
-                ? Application.isMobilePlatform ? mobileMove.x : Input.GetAxisRaw("Horizontal")
+                ? aimOverride ?? (Application.isMobilePlatform ? mobileMove.x : Input.GetAxisRaw("Horizontal"))
                 : 0f;
             return PitchBoundary.ShotTargetX(side, aimInput);
         }

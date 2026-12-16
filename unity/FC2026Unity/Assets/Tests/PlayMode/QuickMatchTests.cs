@@ -146,6 +146,7 @@ public sealed class QuickMatchTests
         ball.Kick(Vector3.forward * other.TeamDirection, 5f, 0f, other.transform);
         ball.SetIntendedReceiver(receiver);
         other.QueueLoftedPass();
+        other.QueueChipShot();
         other.QueuePass();
         ball.Claim(receiver);
         Assert.That(receiver.IsUserControlled, Is.True);
@@ -153,6 +154,38 @@ public sealed class QuickMatchTests
         Assert.That(ball.LastKicker, Is.EqualTo(receiver.transform));
         Assert.That(ball.IntendedReceiver, Is.EqualTo(passer));
         Assert.That(ball.Velocity.y, Is.InRange(0f, 1f), "Only the final ground pass should fire");
+
+        // Use a fresh shooter for each delivery so the previous kick lock cannot expire early.
+        var supplier = receiver;
+        var finishSpot = new Vector3(0f, .2f, 40f * receiver.TeamDirection);
+        for (var i = 0; i < 4; i++)
+        {
+            var shooter = teammates[i + 2];
+            shooter.transform.position = new Vector3(0f, shooter.transform.position.y, finishSpot.z);
+            ball.ResetBall(finishSpot);
+            ball.Kick(Vector3.right, 5f, 0f, supplier.transform);
+            ball.SetIntendedReceiver(shooter);
+            supplier.QueuePass();
+            switch (i)
+            {
+                case 0: supplier.QueueLowDrivenShot(); break;
+                case 1: supplier.QueueChipShot(); break;
+                case 2: supplier.QueueFinesseShot(); break;
+                default: supplier.QueueShot(); break;
+            }
+            ball.Claim(shooter);
+            Assert.That(shooter.IsUserControlled, Is.True);
+            Assert.That(ball.Owner, Is.Null);
+            Assert.That(ball.LastKicker, Is.EqualTo(shooter.transform));
+            Assert.That(ball.IntendedReceiver, Is.Null, "The shot replaces the pass");
+            Assert.That(ball.Velocity.z * shooter.TeamDirection, Is.Positive);
+            var lift = ball.Velocity.y / ball.Speed;
+            if (i == 0) Assert.That(lift, Is.EqualTo(.02f).Within(.001f));
+            if (i == 1) Assert.That(lift, Is.EqualTo(.5f).Within(.001f));
+            if (i == 2) Assert.That(Mathf.Abs(ball.Body.angularVelocity.y), Is.Positive);
+            if (i == 3) Assert.That(lift, Is.InRange(.09f, .12f));
+            supplier = shooter;
+        }
     }
 
     private static IEnumerator CheckPassDeflections(FootballPlayerController[] players,

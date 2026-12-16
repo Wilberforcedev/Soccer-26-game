@@ -388,7 +388,7 @@ namespace FC2026.Core
             if (!live || paused)
                 return;
 
-            ball?.CancelOneTouchPass();
+            ball?.CancelOneTouchAction();
             paused = true;
             live = false;
             Time.timeScale = 0f;
@@ -1405,7 +1405,7 @@ namespace FC2026.Core
             // Manual switches can happen between the last Update and this physics tick.
             userPlayer = active;
             SetControlledPlayer(receiver);
-            receiver.ContinuePassHoldFrom(active);
+            receiver.ContinueInputFrom(active);
         }
 
         private void SetControlledPlayer(FootballPlayerController selected)
@@ -2392,7 +2392,7 @@ namespace FC2026.Core
                 $"{matchLabel}   •   {(half == 0 ? "1ST HALF" : "2ND HALF")}  {minute:00}'   •   POSSESSION {homePossessionPercent}% - {100 - homePossessionPercent}%",
                 clockStyle);
 
-            DrawStaminaMeter(boardRect);
+            DrawPlayerMeter(boardRect);
 
             if ((live || cornerPrepActive) && !halfTimePending && !matchFinished)
             {
@@ -2758,8 +2758,8 @@ namespace FC2026.Core
                 0xFF);
         }
 
-        // Show the selected player's energy so sprinting and fatigue are visible during play.
-        private void DrawStaminaMeter(Rect boardRect)
+        // Reuse the stamina strip so short-lived input feedback never covers more of the pitch.
+        private void DrawPlayerMeter(Rect boardRect)
         {
             if (userPlayer == null)
                 return;
@@ -2767,7 +2767,22 @@ namespace FC2026.Core
             var stamina = Mathf.Clamp01(userPlayer.Stamina01);
             var width = Mathf.Clamp(boardRect.width * 0.52f, 160f, 340f);
             var rect = new Rect(boardRect.x + (boardRect.width - width) * 0.5f, boardRect.yMax + 7f, width, 16f);
+            if (live && ball != null && ball.PendingAction is OneTouchAction pending)
+            {
+                GUI.Label(rect, "FIRST TIME  •  " + pending.ToString().ToUpperInvariant(), clockStyle);
+                return;
+            }
+
             var labelWidth = Mathf.Clamp(width * 0.3f, 52f, 84f);
+            if (live && userPlayer.ShotCharge01 > 0f)
+            {
+                var charge = userPlayer.ShotCharge01;
+                GUI.Label(new Rect(rect.x, rect.y - 1f, labelWidth, rect.height),
+                    $"PWR  {Mathf.RoundToInt(charge * 100f)}%", labelSmallStyle);
+                HubTheme.Bar(new Rect(rect.x + labelWidth + 4f, rect.y + 4f, rect.width - labelWidth - 8f, 8f),
+                    charge, new Color32(0xFA, 0xB8, 0x33, 0xFF));
+                return;
+            }
             GUI.Label(new Rect(rect.x, rect.y - 1f, labelWidth, rect.height),
                 $"STA  {Mathf.RoundToInt(stamina * 100f)}%", labelSmallStyle);
             var bar = new Rect(rect.x + labelWidth + 4f, rect.y + 4f, rect.width - labelWidth - 8f, 8f);
@@ -3021,17 +3036,11 @@ var preferredActionSize = Mathf.Clamp(Screen.height * 0.105f, 62f, 88f);
             if (GUI.Button(ActionRect(1, 3), "FINESSE", actionSecondaryStyle))
                 userPlayer.QueueFinesseShot();
 
-            if (userPlayer.HasBall)
-            {
-                var shieldHeld = GUI.RepeatButton(ActionRect(0, 4), "SHIELD", actionSecondaryStyle);
-                userPlayer.SetMobileShieldHeld(shieldHeld);
-                if (GUI.Button(ActionRect(1, 4), "LOW", actionSecondaryStyle))
-                    userPlayer.QueueLowDrivenShot();
-            }
-            else
-            {
-                userPlayer.SetMobileShieldHeld(false);
-            }
+            userPlayer.SetMobileShieldHeld(userPlayer.HasBall &&
+                GUI.RepeatButton(ActionRect(0, 4), "SHIELD", actionSecondaryStyle));
+            if ((userPlayer.HasBall || (ball != null && ball.CanQueueOneTouch(userPlayer))) &&
+                GUI.Button(ActionRect(1, 4), "LOW", actionSecondaryStyle))
+                userPlayer.QueueLowDrivenShot();
 
             var teamInPossession = BallController.Instance != null &&
                                    BallController.Instance.Owner != null &&

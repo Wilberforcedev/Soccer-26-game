@@ -3,6 +3,8 @@ using FC2026.Core;
 
 namespace FC2026.Gameplay
 {
+    internal enum OneTouchAction { Pass, Lob, Through, Shoot, Chip, Finesse, Low }
+
     [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
     public sealed class BallController : MonoBehaviour
     {
@@ -40,28 +42,36 @@ namespace FC2026.Gameplay
         public bool IsDirectCornerDelivery { get; private set; }
         public bool IsDirectKickoffDelivery { get; private set; }
         private FootballPlayerController intendedReceiver;
-        private (float expires, Vector2 aim, bool through, bool lofted)? nextPass;
+        private (float expires, Vector2 aim, OneTouchAction action, float power)? nextAction;
         public FootballPlayerController IntendedReceiver
         {
             get => intendedReceiver;
             private set
             {
                 intendedReceiver = value;
-                nextPass = null;
+                nextAction = null;
             }
         }
 
-        internal void CancelOneTouchPass() => nextPass = null;
+        internal OneTouchAction? PendingAction =>
+            nextAction.HasValue && Time.time <= nextAction.Value.expires ? nextAction.Value.action : (OneTouchAction?)null;
 
-        internal bool QueueOneTouchPass(FootballPlayerController passer, Vector2 aim, bool through, bool lofted)
+        internal void CancelOneTouchAction() => nextAction = null;
+
+        internal bool CanQueueOneTouch(FootballPlayerController passer)
         {
-            if (!MatchManager3D.IsLive || !passer.IsUserControlled || passer.IsFollowingPass ||
-                owner != null || LastKicker != passer.transform || IntendedReceiver == null ||
-                IntendedReceiver.IsGoalkeeper || IntendedReceiver.TeamId != passer.TeamId)
+            return MatchManager3D.IsLive && passer.IsUserControlled && !passer.IsFollowingPass &&
+                   owner == null && LastKicker == passer.transform && IntendedReceiver != null &&
+                   !IntendedReceiver.IsGoalkeeper && IntendedReceiver.TeamId == passer.TeamId;
+        }
+
+        internal bool QueueOneTouch(FootballPlayerController passer, Vector2 aim, OneTouchAction action, float power)
+        {
+            if (!CanQueueOneTouch(passer))
                 return false;
 
-            // Only the latest command during the final part of this delivery counts.
-            nextPass = (Time.time + 0.35f, aim, through, lofted);
+            // Passes and shots share one slot so changing your mind replaces the first command.
+            nextAction = (Time.time + 0.35f, aim, action, power);
             return true;
         }
 
@@ -313,7 +323,7 @@ namespace FC2026.Gameplay
                 ReleasePossession(false);
 
             var completedPass = IntendedReceiver == player;
-            var pending = nextPass;
+            var pending = nextAction;
             var passer = LastKicker;
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
@@ -344,7 +354,10 @@ namespace FC2026.Gameplay
             {
                 match?.OnPassReceived(player, passer);
                 if (player.IsUserControlled && pending.HasValue && Time.time <= pending.Value.expires)
-                    player.AttemptPass(pending.Value.through, pending.Value.lofted, aimOverride: pending.Value.aim);
+                {
+                    var command = pending.Value;
+                    player.PlayFirstTouch(command.action, command.aim, command.power);
+                }
             }
         }
 
