@@ -16,7 +16,6 @@ namespace FC2026.Gameplay
         private Rigidbody body;
         private ProceduralHumanoidRig rig;
         private FootballPlayerController playerController;
-        private float turnLean;
         private float locomotionPhase;
         private float kickTimer;
         private float tackleTimer;
@@ -55,7 +54,9 @@ namespace FC2026.Gameplay
             celebrationStyle = Mathf.FloorToInt(seed * 4f) % 4;
         }
 
-        private void LateUpdate()
+        private void LateUpdate() => UpdatePose(Time.deltaTime);
+
+        private void UpdatePose(float dt)
         {
             if (rig == null)
                 rig = GetComponent<ProceduralHumanoidRig>();
@@ -66,20 +67,22 @@ namespace FC2026.Gameplay
             if (rig == null || !rig.IsReady || body == null)
                 return;
 
-            kickTimer = Mathf.Max(0f, kickTimer - Time.deltaTime);
-            tackleTimer = Mathf.Max(0f, tackleTimer - Time.deltaTime);
-            celebrationTimer = Mathf.Max(0f, celebrationTimer - Time.deltaTime);
-            diveTimer = Mathf.Max(0f, diveTimer - Time.deltaTime);
-            headerTimer = Mathf.Max(0f, headerTimer - Time.deltaTime);
-            offBalanceTimer = Mathf.Max(0f, offBalanceTimer - Time.deltaTime);
-            throwInTimer = Mathf.Max(0f, throwInTimer - Time.deltaTime);
+            kickTimer = Mathf.Max(0f, kickTimer - dt);
+            tackleTimer = Mathf.Max(0f, tackleTimer - dt);
+            celebrationTimer = Mathf.Max(0f, celebrationTimer - dt);
+            diveTimer = Mathf.Max(0f, diveTimer - dt);
+            headerTimer = Mathf.Max(0f, headerTimer - dt);
+            offBalanceTimer = Mathf.Max(0f, offBalanceTimer - dt);
+            throwInTimer = Mathf.Max(0f, throwInTimer - dt);
 
             var horizontalVelocity = new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z);
             var speed = horizontalVelocity.magnitude;
             var speed01 = Mathf.Clamp01(speed / 9.5f);
             var localVelocity = transform.InverseTransformDirection(horizontalVelocity);
-            turnLean = Mathf.Clamp(localVelocity.x / Mathf.Max(3.5f, speed), -1f, 1f);
-            locomotionPhase += Time.deltaTime * Mathf.Lerp(2.2f, 10.4f, speed01) * cadence;
+            var turnLean = Mathf.Clamp(localVelocity.x / Mathf.Max(3.5f, speed), -1f, 1f);
+            var frequency = Mathf.Lerp(0.85f, 2.24f, Mathf.Sqrt(speed01)) * cadence;
+            if (speed01 >= 0.035f)
+                locomotionPhase = Mathf.Repeat(locomotionPhase + dt * frequency, 1f);
 
             ApplyBasePose(speed01);
 
@@ -95,16 +98,19 @@ namespace FC2026.Gameplay
                 ApplyHeader();
             else if (offBalanceTimer > 0f)
                 ApplyOffBalance();
-            else if (kickTimer > 0f)
-                ApplyKick();
             else
-                ApplyLocomotion(speed01, turnLean, playerController != null && playerController.HasBall);
+            {
+                ApplyLocomotion(speed01, turnLean, localVelocity.z, playerController != null && playerController.HasBall);
+                AnimateFeet(localVelocity, speed, frequency);
+                if (kickTimer > 0f)
+                    ApplyKick();
+            }
         }
 
         private void ApplyBasePose(float speed01)
         {
             var breath = Mathf.Sin(Time.time * 2.1f) * 0.008f;
-            var bob = speed01 > 0.05f ? Mathf.Abs(Mathf.Sin(locomotionPhase * 2f)) * 0.035f * speed01 : breath;
+            var bob = speed01 > 0.035f ? 0f : breath;
 
             rig.VisualRoot.localPosition = new Vector3(0f, bob, 0f);
             rig.VisualRoot.localRotation = Quaternion.identity;
@@ -124,7 +130,7 @@ namespace FC2026.Gameplay
             rig.RightFoot.localRotation = Quaternion.identity;
         }
 
-        private void ApplyLocomotion(float speed01, float lateralLean, bool carryingBall)
+        private void ApplyLocomotion(float speed01, float lateralLean, float forwardSpeed, bool carryingBall)
         {
             if (speed01 < 0.035f)
             {
@@ -143,38 +149,23 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            var cycle = Mathf.Sin(locomotionPhase);
-            var opposite = Mathf.Sin(locomotionPhase + Mathf.PI);
+            var cycle = Mathf.Cos(locomotionPhase * 2f * Mathf.PI);
+            var opposite = -cycle;
             var sprint = Mathf.InverseLerp(0.45f, 1f, speed01);
-            var stride = (Mathf.Lerp(16f, 45f, speed01) + sprint * 7f) * strideScale;
             var arm = Mathf.Lerp(12f, 38f, speed01) * (carryingBall ? 0.78f : 1f);
-            var knee = Mathf.Max(0f, -cycle) * Mathf.Lerp(9f, 42f, speed01);
-            var otherKnee = Mathf.Max(0f, -opposite) * Mathf.Lerp(9f, 42f, speed01);
             var turnAngle = lateralLean * Mathf.Lerp(3f, 13f, speed01);
             var armSpread = carryingBall ? 12f : 5f;
 
-            rig.VisualRoot.localRotation = Quaternion.Euler(-sprint * 2.5f, 0f, -turnAngle * 0.32f);
-            rig.LeftUpperLeg.localRotation = Quaternion.Euler(cycle * stride, 0f, 0f);
-            rig.RightUpperLeg.localRotation = Quaternion.Euler(opposite * stride, 0f, 0f);
-            rig.LeftLowerLeg.localRotation = Quaternion.Euler(knee, 0f, 0f);
-            rig.RightLowerLeg.localRotation = Quaternion.Euler(otherKnee, 0f, 0f);
-
-            // Animate the ankles as well as the knees so each stride has a clear
-            // toe-off and landing instead of rigid, flat feet.
-            var leftFootFlex = Mathf.Lerp(-8f, 18f, Mathf.Max(0f, cycle)) -
-                               Mathf.Max(0f, -cycle) * 7f;
-            var rightFootFlex = Mathf.Lerp(-8f, 18f, Mathf.Max(0f, opposite)) -
-                                 Mathf.Max(0f, -opposite) * 7f;
-            rig.LeftFoot.localRotation = Quaternion.Euler(leftFootFlex, 0f, -turnAngle * 0.08f);
-            rig.RightFoot.localRotation = Quaternion.Euler(rightFootFlex, 0f, -turnAngle * 0.08f);
-
+            rig.VisualRoot.localRotation = Quaternion.Euler(sprint * 2.5f, 0f, -turnAngle * 0.32f);
+            // The left arm swings back as the left foot comes forward.
+            arm *= -Mathf.Clamp(forwardSpeed / 2f, -1f, 1f);
             rig.LeftUpperArm.localRotation = Quaternion.Euler(opposite * arm, 0f, armSpread);
             rig.RightUpperArm.localRotation = Quaternion.Euler(cycle * arm, 0f, -armSpread);
             rig.LeftLowerArm.localRotation = Quaternion.Euler(-18f - Mathf.Abs(cycle) * 12f, 0f, 0f);
             rig.RightLowerArm.localRotation = Quaternion.Euler(-18f - Mathf.Abs(opposite) * 12f, 0f, 0f);
 
             rig.Hips.localRotation = Quaternion.Euler(0f, cycle * 4.5f * speed01, -turnAngle * 0.24f);
-            rig.Chest.localRotation = Quaternion.Euler(-Mathf.Lerp(2f, 11f, speed01) * forwardLean, -cycle * 4f,
+            rig.Chest.localRotation = Quaternion.Euler(Mathf.Lerp(2f, 11f, speed01) * forwardLean, -cycle * 4f,
                 -turnAngle * (carryingBall ? 0.9f : 0.72f));
             rig.Head.localRotation = Quaternion.Euler(Mathf.Lerp(1f, 5f, speed01), cycle * 1.5f, -turnAngle * 0.28f);
         }
@@ -204,28 +195,84 @@ namespace FC2026.Gameplay
             rig.RightUpperLeg.localRotation = Quaternion.Euler(-7f * sway, 0f, 4f * sway);
         }
 
+        private void AnimateFeet(Vector3 velocity, float speed, float frequency)
+        {
+            var height = rig.HeightScale;
+            var moving = Mathf.InverseLerp(0.33f, 1.8f, speed);
+            var direction = speed > 0.33f ? velocity / speed : Vector3.zero;
+            var shuffle = Mathf.Abs(direction.x);
+            var travel = Mathf.Lerp(0.46f, 0.28f, shuffle) * height * strideScale;
+            // During stance the boot moves back at pitch speed. Faster runs
+            // shorten ground contact instead of stretching the bones.
+            var stance = Mathf.Min(0.56f, travel * frequency / Mathf.Max(speed, 0.33f));
+            var step = direction * (speed * stance / frequency) * moving;
+            var lift = Mathf.Lerp(0.08f, 0.31f, Mathf.Clamp01(speed / 9.5f)) * moving * height;
+            var bounce = Mathf.Cos((locomotionPhase - stance * 0.5f) * 4f * Mathf.PI);
+            var crouch = (0.068f + 0.018f * bounce + shuffle * 0.025f) * moving;
+            rig.VisualRoot.localPosition -= Vector3.up * height * (0.015f + crouch);
+            var width = Mathf.Max(0.13f * rig.WidthScale + shuffle * moving * 0.07f,
+                0.5f * (Mathf.Abs(step.x) + 0.145f * height));
+            var left = StepTarget(locomotionPhase, stance, step, lift, -width, out var leftPitch);
+            var right = StepTarget(Mathf.Repeat(locomotionPhase + 0.5f, 1f), stance, step, lift, width, out var rightPitch);
+
+            if (kickTimer > 0f)
+            {
+                // Physics releases on input. Begin at contact and follow through
+                // without making the player wait for a second wind-up.
+                var t = 1f - kickTimer / KickDuration;
+                var follow = Mathf.SmoothStep(0f, 1f, t / 0.31f);
+                var blend = 1f - Mathf.SmoothStep(0f, 1f, (t - 0.31f) / 0.69f);
+                var side = kickWithLeftFoot ? -1f : 1f;
+                var strike = new Vector3(side * 0.075f, 0.19f + follow * 0.33f * kickIntensity,
+                    0.41f + follow * 0.21f * kickIntensity) * height;
+                var plant = new Vector3(-side * 0.16f, 0.07f, 0.01f) * height;
+                leftPitch = Mathf.Lerp(leftPitch, kickWithLeftFoot ? 12f : 0f, blend);
+                rightPitch = Mathf.Lerp(rightPitch, kickWithLeftFoot ? 0f : 12f, blend);
+                left = Vector3.Lerp(left, kickWithLeftFoot ? strike : plant, blend);
+                right = Vector3.Lerp(right, kickWithLeftFoot ? plant : strike, blend);
+            }
+
+            PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot, left, leftPitch);
+            PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot, right, rightPitch);
+        }
+
+        private Vector3 StepTarget(float phase, float stance, Vector3 step, float lift, float x, out float pitch)
+        {
+            var swing = Mathf.Clamp01((phase - stance) / (1f - stance));
+            var offset = phase < stance ? 0.5f - phase / stance : Mathf.SmoothStep(-0.5f, 0.5f, swing);
+            var clearance = Mathf.Sin(swing * Mathf.PI);
+            var rise = lift * clearance * clearance;
+            // Point the toe down on push-off and lift it before landing.
+            pitch = Mathf.Lerp(135f, -90f, swing) * rise / rig.HeightScale;
+            return new Vector3(x, 0.07f * rig.HeightScale + rise, 0f) + step * offset;
+        }
+
+        private void PlaceFoot(Transform thigh, Transform shin, Transform foot, Vector3 target, float pitch = 0f)
+        {
+            var delta = transform.TransformPoint(target) - thigh.position;
+            var upper = -shin.localPosition.y;
+            var lower = -foot.localPosition.y;
+            var axis = delta.normalized;
+            var reach = Mathf.Clamp(delta.magnitude, Mathf.Abs(upper - lower) + 0.001f, upper + lower - 0.001f);
+            // Solve the knee in the forward bending plane, preserving both bone lengths.
+            var along = (upper * upper - lower * lower + reach * reach) / (2f * reach);
+            var bend = Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
+            var knee = axis * along + Vector3.ProjectOnPlane(transform.forward, axis).normalized * bend;
+            thigh.rotation = Quaternion.FromToRotation(Vector3.down, knee) * transform.rotation;
+            shin.rotation = Quaternion.FromToRotation(Vector3.down, axis * reach - knee) * transform.rotation;
+            foot.rotation = transform.rotation * Quaternion.Euler(pitch, 0f, 0f);
+        }
+
         private void ApplyKick()
         {
-            var t = 1f - kickTimer / KickDuration;
-            var windup = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.38f));
-            var strike = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.32f) / 0.42f));
-            var recovery = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.72f) / 0.28f));
-            var angle = Mathf.Lerp(0f, -38f * kickIntensity, windup);
-            angle = Mathf.Lerp(angle, 72f * kickIntensity, strike);
-            angle = Mathf.Lerp(angle, 6f, recovery);
-
-            var kickingUpper = kickWithLeftFoot ? rig.LeftUpperLeg : rig.RightUpperLeg;
-            var kickingLower = kickWithLeftFoot ? rig.LeftLowerLeg : rig.RightLowerLeg;
-            var supportUpper = kickWithLeftFoot ? rig.RightUpperLeg : rig.LeftUpperLeg;
-            var kickingFoot = kickWithLeftFoot ? rig.LeftFoot : rig.RightFoot;
-
-            kickingUpper.localRotation = Quaternion.Euler(angle, 0f, 0f);
-            kickingLower.localRotation = Quaternion.Euler(Mathf.Lerp(35f, -12f, strike), 0f, 0f);
-            kickingFoot.localRotation = Quaternion.Euler(-Mathf.Lerp(8f, 20f, strike), 0f, 0f);
-            supportUpper.localRotation = Quaternion.Euler(-9f, 0f, 0f);
-            rig.Chest.localRotation = Quaternion.Euler(-12f * kickIntensity, kickWithLeftFoot ? -16f : 16f, kickWithLeftFoot ? 7f : -7f);
-            rig.LeftUpperArm.localRotation = Quaternion.Euler(-22f, 0f, 24f);
-            rig.RightUpperArm.localRotation = Quaternion.Euler(18f, 0f, -24f);
+            var side = kickWithLeftFoot ? -1f : 1f;
+            var weight = Mathf.SmoothStep(0f, 1f, kickTimer / KickDuration);
+            rig.Chest.localRotation = Quaternion.Slerp(rig.Chest.localRotation,
+                Quaternion.Euler(12f * kickIntensity, side * 16f, -side * 7f), weight);
+            rig.LeftUpperArm.localRotation = Quaternion.Slerp(rig.LeftUpperArm.localRotation,
+                Quaternion.Euler(-side * 22f, 0f, 24f), weight);
+            rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
+                Quaternion.Euler(side * 22f, 0f, -24f), weight);
         }
 
         private void ApplyThrowIn()
@@ -246,9 +293,10 @@ namespace FC2026.Gameplay
             var extension = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
             rig.VisualRoot.localPosition = new Vector3(0f, -0.24f * extension, 0.15f * extension);
             rig.Chest.localRotation = Quaternion.Euler(28f * extension, 0f, 0f);
-            rig.RightUpperLeg.localRotation = Quaternion.Euler(74f * extension, 0f, 0f);
-            rig.RightLowerLeg.localRotation = Quaternion.Euler(-18f * extension, 0f, 0f);
-            rig.LeftUpperLeg.localRotation = Quaternion.Euler(-22f * extension, 0f, 0f);
+            PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot,
+                new Vector3(0.13f, 0.07f + 0.055f * extension, 0.71f * extension) * rig.HeightScale);
+            PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot,
+                new Vector3(-0.13f, 0.07f, -0.12f * extension) * rig.HeightScale);
             rig.LeftUpperArm.localRotation = Quaternion.Euler(-18f, 0f, 42f * extension);
             rig.RightUpperArm.localRotation = Quaternion.Euler(22f, 0f, -42f * extension);
         }

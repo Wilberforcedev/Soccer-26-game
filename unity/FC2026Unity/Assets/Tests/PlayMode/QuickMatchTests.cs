@@ -54,6 +54,55 @@ public sealed class QuickMatchTests
         Assert.That(view.y, Is.InRange(0.05f, 0.95f), point.ToString());
     }
 
+    [Test]
+    public void StridesPlantTheBootAndActionsReachForward()
+    {
+        root = new GameObject("Motion test");
+        var body = root.AddComponent<Rigidbody>();
+        body.useGravity = false;
+        var motion = FootballVisualFactory.EnsureAnimatedRig(root, false, 0.5f);
+        var rig = root.GetComponent<ProceduralHumanoidRig>();
+        root.transform.rotation = Quaternion.Euler(0f, 128f, 0f);
+        Vector3 Local(Transform foot) => root.transform.InverseTransformPoint(foot.position);
+        void Pose(float dt) => motion.SendMessage("UpdatePose", dt, SendMessageOptions.RequireReceiver);
+
+        body.linearVelocity = root.transform.forward * 4f;
+        Pose(0f);
+        var planted = rig.LeftFoot.position;
+        root.transform.position += body.linearVelocity * 0.02f;
+        Pose(0.02f);
+        Assert.That(Vector3.Distance(planted, rig.LeftFoot.position), Is.LessThan(0.005f));
+        body.linearVelocity = -root.transform.forward * 4f;
+        Pose(0f);
+        Assert.That(Local(rig.LeftFoot).z, Is.Negative, "Backpedal in the travel direction");
+        body.linearVelocity = root.transform.right * 4f;
+        Pose(0f);
+        Assert.That(Local(rig.LeftFoot).x, Is.LessThan(Local(rig.RightFoot).x));
+        Assert.That(Mathf.Abs(Local(rig.LeftFoot).z), Is.LessThan(0.01f));
+
+        body.linearVelocity = Vector3.zero;
+        foreach (var left in new[] { true, false })
+        {
+            if (left) motion.TriggerPass(true);
+            else motion.TriggerShot(false);
+            Pose(0f);
+            var boot = left ? rig.LeftFoot : rig.RightFoot;
+            var plant = left ? rig.RightFoot : rig.LeftFoot;
+            var contact = Local(boot);
+            Assert.That(contact.z, Is.GreaterThan(0.35f));
+            Assert.That(Local(plant).y, Is.EqualTo(0.07f).Within(0.005f));
+            Pose(0.15f);
+            Assert.That(Local(boot).z, Is.GreaterThan(contact.z));
+            Pose(0.4f);
+            Assert.That(Mathf.Abs(Local(boot).z), Is.LessThan(0.01f));
+        }
+
+        motion.TriggerTackle();
+        Pose(0.36f);
+        Assert.That(Local(rig.RightFoot).z, Is.GreaterThan(0.6f));
+        Assert.That(body.linearVelocity, Is.EqualTo(Vector3.zero));
+    }
+
     [UnityTest]
     public IEnumerator QuickMatchPlaysBallScoresAndRestarts()
     {
