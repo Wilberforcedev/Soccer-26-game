@@ -18,7 +18,9 @@ namespace FC2026.Tests
         {
             var save = CreateCareer();
             var foreignClub = WorldDatabase.GetLeagueClubs("est-top")[0];
-            var player = WorldDatabase.GetSquad(foreignClub.Id)[0];
+            var player = CareerTransferSystem.GetScoutSquad(save, foreignClub.Id)
+                .OrderBy(target => target.Wage)
+                .First().Player;
             var expectedPrice = CareerTransferSystem.PriceFor(save, player.Id);
             var startingBudget = save.transferBudget;
 
