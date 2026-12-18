@@ -1,0 +1,94 @@
+using System.Linq;
+using FC2026.Core;
+using FC2026.World;
+using NUnit.Framework;
+
+namespace FC2026.Tests
+{
+    public sealed class CareerTransferSystemTests
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            CareerTransferSystem.Invalidate();
+        }
+
+        [Test]
+        public void SigningForeignPlayerMovesPlayerAndChargesScoutingPremium()
+        {
+            var save = CreateCareer();
+            var foreignClub = WorldDatabase.GetLeagueClubs("est-top")[0];
+            var player = WorldDatabase.GetSquad(foreignClub.Id)[0];
+            var expectedPrice = CareerTransferSystem.PriceFor(save, player.Id);
+            var startingBudget = save.transferBudget;
+
+            Assert.IsTrue(CareerTransferSystem.IsForeignPlayer(save, player.Id));
+            Assert.IsTrue(CareerTransferSystem.SignPlayer(save, player.Id, out var message), message);
+
+            Assert.AreEqual(startingBudget - expectedPrice, save.transferBudget);
+            Assert.AreEqual(save.managedClubId, CareerTransferSystem.ClubOf(save, player.Id));
+            Assert.IsTrue(CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .Any(item => item.Id == player.Id));
+            Assert.IsFalse(CareerTransferSystem.GetSquad(save, foreignClub.Id)
+                .Any(item => item.Id == player.Id));
+            Assert.AreEqual(save.season + CareerTransferSystem.ContractYears,
+                CareerTransferSystem.ContractExpiry(save, player.Id));
+        }
+
+        [Test]
+        public void SquadCannotBeReducedBelowMinimumSize()
+        {
+            var save = CreateCareer();
+            var originalSquad = CareerTransferSystem.GetSquad(save, save.managedClubId);
+            var outfieldPlayers = originalSquad
+                .Where(player => player.Position != PlayerPosition.Goalkeeper)
+                .Take(originalSquad.Length - CareerTransferSystem.MinimumSquadSize)
+                .ToArray();
+
+            foreach (var player in outfieldPlayers)
+                Assert.IsTrue(CareerTransferSystem.ReleasePlayer(save, player.Id, out var message), message);
+
+            var remaining = CareerTransferSystem.GetSquad(save, save.managedClubId);
+            Assert.AreEqual(CareerTransferSystem.MinimumSquadSize, remaining.Length);
+            Assert.IsFalse(CareerTransferSystem.ReleasePlayer(save, remaining[0].Id, out _));
+            Assert.AreEqual(CareerTransferSystem.MinimumSquadSize,
+                CareerTransferSystem.GetSquad(save, save.managedClubId).Length);
+        }
+
+        [Test]
+        public void SquadCannotReleaseItsLastGoalkeeper()
+        {
+            var save = CreateCareer();
+            var keepers = CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .Where(player => player.Position == PlayerPosition.Goalkeeper)
+                .ToArray();
+
+            Assert.AreEqual(3, keepers.Length);
+            Assert.IsTrue(CareerTransferSystem.ReleasePlayer(save, keepers[0].Id, out var firstMessage),
+                firstMessage);
+            Assert.IsTrue(CareerTransferSystem.ReleasePlayer(save, keepers[1].Id, out var secondMessage),
+                secondMessage);
+
+            var remainingKeeper = CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .Single(player => player.Position == PlayerPosition.Goalkeeper);
+            Assert.IsFalse(CareerTransferSystem.ReleasePlayer(save, remainingKeeper.Id, out _));
+            Assert.AreEqual(1, CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .Count(player => player.Position == PlayerPosition.Goalkeeper));
+        }
+
+        private static CareerSaveData CreateCareer()
+        {
+            var club = WorldDatabase.GetLeagueClubs(WorldDatabase.DefaultLeagueId)[0];
+            var save = new CareerSaveData
+            {
+                leagueId = WorldDatabase.DefaultLeagueId,
+                managedClubId = club.Id,
+                transferBudget = 100000000
+            };
+
+            CareerLeagueSystem.EnsureStandings(save);
+            CareerTransferSystem.EnsureContracts(save);
+            return save;
+        }
+    }
+}
