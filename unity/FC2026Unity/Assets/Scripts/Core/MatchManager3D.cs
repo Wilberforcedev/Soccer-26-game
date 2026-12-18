@@ -1397,10 +1397,11 @@ namespace FC2026.Core
             commentary = "Corner set. Deliver into the box or play short.";
         }
 
-        internal void OnPassReceived(FootballPlayerController receiver, Transform passer)
+        internal void OnPassReceived(FootballPlayerController receiver, Transform passer,
+            FootballPlayerController keeperOutletUser)
         {
             var active = FootballPlayerController.ActiveUserPlayer;
-            if (active == null || active.transform != passer || active.IsFollowingPass ||
+            if (active == null || (active.transform != passer && active != keeperOutletUser) || active.IsFollowingPass ||
                 receiver.IsGoalkeeper || receiver.TeamId != active.TeamId || receiver == active)
                 return;
 
@@ -1408,7 +1409,8 @@ namespace FC2026.Core
             userPlayer = active;
             SetControlledPlayer(receiver);
             receiver.ContinueInputFrom(active);
-            active.GetComponent<SimpleFootballAI>()?.OfferReturnPass(receiver);
+            if (active.transform == passer)
+                active.GetComponent<SimpleFootballAI>()?.OfferReturnPass(receiver);
         }
 
         private void SetControlledPlayer(FootballPlayerController selected)

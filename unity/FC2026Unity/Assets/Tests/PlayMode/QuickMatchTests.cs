@@ -117,7 +117,60 @@ public sealed class QuickMatchTests
             CheckInterceptionAndCover(players, ball, direction);
         }
         CheckDribbling(players, ball);
+        CheckKeeperDistribution(players, ball);
         CheckTackling(players, ball, match);
+    }
+
+    private static void CheckKeeperDistribution(FootballPlayerController[] players, BallController ball)
+    {
+        foreach (var keeper in players.Where(p => p.IsGoalkeeper))
+        {
+            var direction = keeper.TeamDirection;
+            var active = players.Single(p => p.IsUserControlled);
+            var outlet = players.First(p => p.TeamId == keeper.TeamId && !p.IsGoalkeeper && p != active);
+            var marker = players.First(p => p.TeamId != keeper.TeamId && !p.IsGoalkeeper);
+            var spot = new Vector3(0f, .2f, -47f * direction);
+            foreach (var player in players)
+            {
+                player.transform.position = new Vector3(20f, player.transform.position.y, 0f);
+                player.Body.linearVelocity = Vector3.zero;
+            }
+            keeper.transform.position = new Vector3(0f, keeper.transform.position.y, spot.z);
+            outlet.transform.position = new Vector3(-11f, outlet.transform.position.y, -29f * direction);
+            marker.transform.position = outlet.transform.position;
+            ball.ResetBall(new Vector3(0f, 2.2f, spot.z));
+            ball.Kick(Vector3.back * direction, 6f, 0f, outlet.transform);
+            ball.SetIntendedReceiver(keeper);
+            Assert.That(ball.CanBeControlledBy(keeper), Is.False, "No handling a teammate's back pass");
+
+            ball.ResetBall(spot);
+            ball.ForcePossession(keeper);
+            var ai = keeper.GetComponent<SimpleFootballAI>();
+            ai.enabled = true;
+            ai.SendMessage("DistributeFromGoal", ball, SendMessageOptions.RequireReceiver);
+            Assert.That(ball.IntendedReceiver, Is.Null, "Avoid the marked outlet");
+            Assert.That(ball.Velocity.x, Is.Positive, "Clear toward the free right flank");
+            Assert.That(ball.Velocity.z * direction, Is.Positive);
+
+            var pressed = direction < 0;
+            marker.transform.position = pressed
+                ? new Vector3(3f, marker.transform.position.y, spot.z)
+                : new Vector3(20f, marker.transform.position.y, 0f);
+            ball.ResetBall(spot);
+            ball.ForcePossession(keeper);
+            ai.SendMessage("DistributeFromGoal", ball, SendMessageOptions.RequireReceiver);
+            Assert.That(ball.IntendedReceiver, Is.EqualTo(outlet));
+            if (pressed)
+                Assert.That(ball.Velocity.y, Is.GreaterThan(3f), "Lift the pass under pressure");
+            else
+                Assert.That(ball.Velocity.y, Is.LessThan(1f), "Use the ground when unpressured");
+            ball.transform.position = new Vector3(-11f, .2f, outlet.transform.position.z);
+            ball.Body.linearVelocity = Vector3.forward * (5f * direction);
+            ball.Claim(outlet);
+            Assert.That(ball.Owner, Is.EqualTo(outlet));
+            Assert.That(FootballPlayerController.ActiveUserPlayer,
+                Is.EqualTo(keeper.TeamId == active.TeamId ? outlet : active));
+        }
     }
 
     private static void CheckTackling(FootballPlayerController[] players, BallController ball,

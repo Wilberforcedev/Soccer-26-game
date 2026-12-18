@@ -25,7 +25,7 @@ The current 3D build includes:
 - Manually aimed and charged ground and through dink passes
 - Failed rear tackles can draw free kicks or penalties, with more foul risk from aggressive CPU pressing
 - Pressure-aware clearances from CPU defenders near their own goal
-- AI goalkeepers favour ground distribution when free and lofted passes when pressed before resorting to a clearance
+- AI goalkeepers face upfield, use ground passes when free and lofted passes under pressure, and clear toward the less crowded flank if outlets are unsafe. Clean keeper passes transfer control to your receiver unless you switch manually.
 - Goalkeepers can sweep out for safe loose balls inside their penalty area while keeping shot reactions ahead of collection
 - Teammate defenders hold a goal-side contain distance so the user can switch in and tackle manually
 - Defenders share interception duties. One player moves to meet the ball while a separate defender tracks the intended receiver from the goal side. Holding Pressure still designates the presser.

@@ -43,6 +43,7 @@ namespace FC2026.Gameplay
         public bool IsDirectCornerDelivery { get; private set; }
         public bool IsDirectKickoffDelivery { get; private set; }
         private FootballPlayerController intendedReceiver;
+        private FootballPlayerController keeperOutletUser;
         private (float expires, Vector2 aim, OneTouchAction action, float power)? nextAction;
         public FootballPlayerController IntendedReceiver
         {
@@ -50,6 +51,7 @@ namespace FC2026.Gameplay
             private set
             {
                 intendedReceiver = value;
+                keeperOutletUser = null;
                 nextAction = null;
             }
         }
@@ -57,12 +59,17 @@ namespace FC2026.Gameplay
         internal OneTouchAction? PendingAction =>
             nextAction.HasValue && Time.time <= nextAction.Value.expires ? nextAction.Value.action : (OneTouchAction?)null;
 
-        internal void CancelOneTouchAction() => nextAction = null;
+        internal void CancelOneTouchAction()
+        {
+            nextAction = null;
+            keeperOutletUser = null;
+        }
 
         internal bool CanQueueOneTouch(FootballPlayerController passer)
         {
             return MatchManager3D.IsLive && passer.IsUserControlled && !passer.IsFollowingPass &&
-                   owner == null && LastKicker == passer.transform && IntendedReceiver != null &&
+                   owner == null && (LastKicker == passer.transform || keeperOutletUser == passer) &&
+                   IntendedReceiver != null &&
                    !IntendedReceiver.IsGoalkeeper && IntendedReceiver.TeamId == passer.TeamId;
         }
 
@@ -91,6 +98,12 @@ namespace FC2026.Gameplay
         private bool CanHandleAsKeeper(FootballPlayerController player)
         {
             if (!player.IsGoalkeeper)
+                return false;
+
+            // A deliberate pass from a teammate must be controlled with the feet.
+            if (IntendedReceiver == player && LastKicker != null &&
+                LastKicker.TryGetComponent<FootballPlayerController>(out var sender) &&
+                sender.TeamId == player.TeamId)
                 return false;
 
             // The ball can overlap the penalty-area line even when its centre is outside.
@@ -391,6 +404,8 @@ namespace FC2026.Gameplay
 
             var completedPass = IntendedReceiver == player;
             var pending = nextAction;
+            var outletUser = keeperOutletUser;
+            var keeperSave = CanHandleAsKeeper(player);
             var passer = LastKicker;
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
@@ -399,7 +414,6 @@ namespace FC2026.Gameplay
             IsDirectGoalKickDelivery = false;
             IsDirectCornerDelivery = false;
             IsDirectKickoffDelivery = false;
-            var keeperSave = CanHandleAsKeeper(player);
             if (TryApplyHeavyFirstTouch(player, keeperSave))
             {
                 // A goalkeeper parry is a save, so the previous offside phase remains active.
@@ -420,7 +434,7 @@ namespace FC2026.Gameplay
             IgnoreCollisionsWith(player, 0.4f);
             if (completedPass)
             {
-                match?.OnPassReceived(player, passer);
+                match?.OnPassReceived(player, passer, outletUser);
                 if (player.IsUserControlled && pending.HasValue && Time.time <= pending.Value.expires)
                 {
                     var command = pending.Value;
@@ -508,6 +522,11 @@ namespace FC2026.Gameplay
         public void SetIntendedReceiver(FootballPlayerController receiver)
         {
             IntendedReceiver = receiver != null && receiver != owner ? receiver : null;
+            var active = FootballPlayerController.ActiveUserPlayer;
+            if (IntendedReceiver != null && active != null && receiver.TeamId == active.TeamId &&
+                LastKicker != null && LastKicker.TryGetComponent<FootballPlayerController>(out var sender) &&
+                sender.IsGoalkeeper && sender.TeamId == active.TeamId)
+                keeperOutletUser = active;
         }
 
         public void ForcePossession(FootballPlayerController player)

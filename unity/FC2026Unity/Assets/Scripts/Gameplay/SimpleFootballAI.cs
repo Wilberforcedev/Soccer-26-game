@@ -954,6 +954,27 @@ namespace FC2026.Gameplay
                 controller.AttemptTackle();
         }
 
+        private void DistributeFromGoal(BallController ball)
+        {
+            NearestOpponent(transform.position, out var pressureDistance);
+            var preferLob = pressureDistance < 5f;
+            actionTimer = 1.2f;
+            if (controller.AttemptPass(false, lofted: preferLob) ||
+                controller.AttemptPass(false, lofted: !preferLob))
+                return;
+
+            // Clear toward the less crowded flank when neither pass is safe.
+            var ahead = Flat(ball.Position) + Vector3.forward * (attackDirection * 18f);
+            NearestOpponent(ahead + Vector3.left * 11f, out var leftSpace);
+            NearestOpponent(ahead + Vector3.right * 11f, out var rightSpace);
+            var side = Mathf.Abs(leftSpace - rightSpace) < 0.5f
+                ? (ahead.x < 0f ? -1f : 1f)
+                : (leftSpace > rightSpace ? -1f : 1f);
+            var clearance = new Vector3(side * 0.55f, 0f, attackDirection).normalized;
+            motion?.TriggerPass(side < 0f);
+            ball.Kick(clearance, 25f, 0.42f, transform);
+        }
+
         private void UpdateGoalkeeper(BallController ball)
         {
             // attackDirection points at the opponent goal, so the keeper guards the opposite goal.
@@ -973,26 +994,12 @@ namespace FC2026.Gameplay
 
             if (ball.Owner == controller)
             {
-                MoveTowards(baseTarget, moveSpeed * 0.7f, 18f);
+                // Settle facing upfield instead of carrying a save back towards the line.
+                Brake(26f);
+                var upfield = Quaternion.LookRotation(Vector3.forward * attackDirection);
+                transform.rotation = Quaternion.Slerp(transform.rotation, upfield, 12f * Time.fixedDeltaTime);
                 if (actionTimer <= 0f)
-                {
-                    // Play through pressure with height; otherwise keep distribution on the ground.
-                    NearestOpponent(transform.position, out var pressureDistance);
-                    var underPressure = pressureDistance < 5f;
-                    var completedPass = underPressure
-                        ? controller.AttemptPass(false, lofted: true) || controller.AttemptPass(false)
-                        : controller.AttemptPass(false) || controller.AttemptPass(false, lofted: true);
-                    if (completedPass)
-                    {
-                        actionTimer = 1.2f;
-                        return;
-                    }
-
-                    var clearance = new Vector3(Random.Range(-0.4f, 0.4f), 0f, attackDirection);
-                    clearance.Normalize();
-                    ball.Kick(clearance, 21f, 0.4f, transform, Random.Range(-2f, 2f));
-                    actionTimer = 1.2f;
-                }
+                    DistributeFromGoal(ball);
                 return;
             }
 

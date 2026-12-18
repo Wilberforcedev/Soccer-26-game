@@ -1478,6 +1478,9 @@ namespace FC2026.Gameplay
                     ? new Vector3(aim.x, 0f, aim.y).normalized
                     : kickoff ? Vector3.back * TeamDirection : Vector3.left * Mathf.Sign(origin.x);
             }
+            var keeperOutlet = IsGoalkeeper && !IsUserControlled && !kickoff && !isThrowIn;
+            if (keeperOutlet)
+                forward = Vector3.forward * TeamDirection;
             var maxRange = throughBall || lofted ? 32f :
                 playStyles.Has(PlayerPlayStyle.PingedPass) ? 30f : 26f;
 
@@ -1517,6 +1520,10 @@ namespace FC2026.Gameplay
                 var laneDistance = Vector2.Distance(new Vector2(origin.x, origin.z),
                     new Vector2(passLaneTarget.x, passLaneTarget.z));
                 var laneRisk = LaneRisk(origin, passLaneTarget, laneDistance, estimatedSpeed);
+                // Keepers should clear rather than force a risky pass across their own goal.
+                if (keeperOutlet && ((passLaneTarget.z - origin.z) * TeamDirection < 2f ||
+                    openness < 3f || laneRisk > (lofted ? 0.85f : 0.45f)))
+                    continue;
                 // Lofted passes can clear a tight ground lane, but close marking still lowers the target's score.
                 var laneRiskPenalty = lofted
                     ? Mathf.Lerp(4.5f, 2.5f, passingStat)
