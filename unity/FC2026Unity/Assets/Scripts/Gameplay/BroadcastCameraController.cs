@@ -18,6 +18,8 @@ namespace FC2026.Gameplay
         [SerializeField] private float maximumLeadDistance = 7f;
 
         private Transform ball;
+        private BallController matchBall;
+        private Vector3 lookPoint;
         private Transform controlledPlayer;
         private Transform cinematicTarget;
         private Camera broadcastCamera;
@@ -29,8 +31,19 @@ namespace FC2026.Gameplay
         {
             ball = ballTarget;
             controlledPlayer = playerTarget;
-            previousBallPosition = ballTarget != null ? ballTarget.position : Vector3.zero;
+            matchBall = ballTarget != null ? ballTarget.GetComponent<BallController>() : null;
+            ResetView();
+        }
+
+        public void ResetView()
+        {
+            cinematicTarget = null;
+            if (ball == null)
+                return;
+
+            previousBallPosition = ball.position;
             smoothedBallVelocity = Vector3.zero;
+            FramePlay(0f, true);
         }
 
         public void SetControlledPlayer(Transform playerTarget)
@@ -60,63 +73,67 @@ namespace FC2026.Gameplay
             if (ball == null)
                 return;
 
-            var deltaTime = Time.deltaTime;
-            if (deltaTime > 0f)
+            var travel = ball.position - previousBallPosition;
+            // A relocation is a restart, never a high-speed clearance.
+            if (travel.sqrMagnitude > 12f * 12f || (cinematicTarget != null && Time.time >= cinematicUntil))
             {
-                var measuredVelocity = (ball.position - previousBallPosition) / deltaTime;
-                smoothedBallVelocity = Vector3.Lerp(
-                    smoothedBallVelocity,
-                    measuredVelocity,
-                    1f - Mathf.Exp(-5f * deltaTime));
+                ResetView();
+                return;
             }
             previousBallPosition = ball.position;
-
-            if (cinematicTarget != null && Time.time < cinematicUntil)
+            if (cinematicTarget != null)
             {
                 UpdateCelebrationCamera();
                 return;
             }
 
-            if (Time.time >= cinematicUntil)
-                cinematicTarget = null;
+            var dt = Time.deltaTime;
+            if (dt <= 0f)
+                return;
 
-            var focus = ball.position;
-            if (controlledPlayer != null)
-                focus = Vector3.Lerp(ball.position, controlledPlayer.position, 0.24f);
+            travel.y = 0f;
+            smoothedBallVelocity = Vector3.Lerp(smoothedBallVelocity, travel / dt, 1f - Mathf.Exp(-5f * dt));
+            FramePlay(dt, false);
+        }
 
-            // Give the camera a small look-ahead so a fast pass or clearance stays in frame.
+        private void FramePlay(float dt, bool snap)
+        {
+            var receiver = matchBall != null ? matchBall.IntendedReceiver : null;
+            var support = receiver != null ? receiver.transform : controlledPlayer;
+            var gap = support != null ? support.position - ball.position : Vector3.zero;
+            gap.y = 0f;
             var lead = Vector3.ClampMagnitude(smoothedBallVelocity * ballLeadTime, maximumLeadDistance);
-            lead.y = Mathf.Clamp(lead.y, -1.5f, 2.5f);
-            focus += lead;
+            if (receiver != null)
+                lead = Vector3.Lerp(lead, gap * 0.45f, 0.75f);
+            else
+            {
+                lead += Vector3.ClampMagnitude(gap * 0.24f, 3f);
+                if (matchBall != null && matchBall.Owner != null)
+                    lead.z += 4f * matchBall.Owner.TeamDirection;
+            }
 
-            var playerBallSeparation = controlledPlayer == null
-                ? 0f
-                : Vector3.Distance(ball.position, controlledPlayer.position);
-            var ballSpeed = smoothedBallVelocity.magnitude;
-            var dynamicHeight = Mathf.Clamp((playerBallSeparation - 12f) * 0.08f, 0f, 3f) +
-                                Mathf.Clamp(ballSpeed * 0.08f, 0f, 2f);
+            var focus = ball.position + Vector3.ClampMagnitude(lead, receiver != null ? 10f : maximumLeadDistance);
+            focus.y = 0.9f + Mathf.Clamp(ball.position.y * 0.25f, 0f, 3f);
+            const float halfLength = PitchBoundary.PitchLength / 2f;
+            var end = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(halfLength - 30f, halfLength - 16f, Mathf.Abs(ball.position.z)));
+            var goal = new Vector3(0f, focus.y, Mathf.Sign(ball.position.z) * halfLength);
+            focus = Vector3.Lerp(focus, goal, end * 0.5f);
+            focus.z = Mathf.Clamp(focus.z, -halfLength, halfLength);
+            focus.x = Mathf.Clamp(focus.x, -PitchBoundary.PitchWidth / 2f, PitchBoundary.PitchWidth / 2f);
 
-            // Keep the broadcast angle on the touchline while allowing play to travel
-            // through the full length of the regulation pitch.
-            var desired = new Vector3(
-                Mathf.Clamp(focus.x * 0.55f, -22f, 22f),
-                broadcastOffset.y + dynamicHeight,
-                Mathf.Clamp(focus.z * 0.46f + broadcastOffset.z, -58f, 30f));
+            // Rise above the near penalty area without crossing the south stand canopy.
+            var desired = focus + broadcastOffset;
+            var lostDepth = Mathf.Max(0f, -54.5f - desired.z);
+            desired.z += lostDepth;
+            desired.y += lostDepth * 0.6f + Mathf.Min(gap.magnitude * 0.1f, 3f);
+            transform.position = Vector3.Lerp(transform.position, desired, snap ? 1f : 1f - Mathf.Exp(-positionSmooth * dt));
+            lookPoint = Vector3.Lerp(lookPoint, focus, snap ? 1f : 1f - Mathf.Exp(-rotationSmooth * dt));
+            transform.rotation = Quaternion.LookRotation(lookPoint - transform.position, Vector3.up);
 
-            transform.position = Vector3.Lerp(
-                transform.position, desired, 1f - Mathf.Exp(-positionSmooth * deltaTime));
-
-            var lookPoint = new Vector3(focus.x * 0.6f, 0.9f, focus.z * 0.9f + 7f);
-            var desiredRotation = Quaternion.LookRotation(lookPoint - transform.position, Vector3.up);
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation, desiredRotation, 1f - Mathf.Exp(-rotationSmooth * deltaTime));
-
-            var distanceZoom = Mathf.Lerp(minFieldOfView, maxFieldOfView,
-                Mathf.InverseLerp(2f, 30f, playerBallSeparation));
-            var paceZoom = Mathf.Clamp(ballSpeed * 0.12f, 0f, 3f);
-            var targetFov = Mathf.Clamp(distanceZoom + paceZoom, minFieldOfView, maxFieldOfView);
-            broadcastCamera.fieldOfView = Mathf.Lerp(
-                broadcastCamera.fieldOfView, targetFov, 1f - Mathf.Exp(-3f * deltaTime));
+            var spread = Mathf.Max(gap.magnitude, end * Mathf.Abs(ball.position.x));
+            var zoom = Mathf.Lerp(minFieldOfView, maxFieldOfView, Mathf.InverseLerp(2f, 30f, spread));
+            zoom = Mathf.Min(maxFieldOfView, zoom + Mathf.Min(smoothedBallVelocity.magnitude * 0.12f, 3f));
+            broadcastCamera.fieldOfView = Mathf.Lerp(broadcastCamera.fieldOfView, zoom, snap ? 1f : 1f - Mathf.Exp(-3f * dt));
         }
 
         private void UpdateCelebrationCamera()

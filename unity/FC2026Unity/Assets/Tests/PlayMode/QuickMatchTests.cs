@@ -18,6 +18,42 @@ public sealed class QuickMatchTests
         yield return null;
     }
 
+    [Test]
+    public void BroadcastFramesBothWingsAndGoalsAfterRelocations()
+    {
+        root = new GameObject("Camera test");
+        var camera = root.AddComponent<Camera>();
+        camera.aspect = 4f / 3f;
+        var rig = root.AddComponent<BroadcastCameraController>();
+        var target = new GameObject("Target").transform;
+        try
+        {
+            rig.Configure(target, null);
+            foreach (var end in new[] { -1, 1 })
+            foreach (var wing in new[] { -1, 1 })
+            foreach (var distance in new[] { 36f, 52.5f })
+            {
+                target.position = new Vector3(wing * 34f, 0.14f, end * distance);
+                rig.SendMessage("LateUpdate");
+                CheckVisible(camera, target.position);
+                CheckVisible(camera, new Vector3(0f, 1.22f, end * 52.5f));
+                Assert.That(camera.transform.position.z, Is.GreaterThan(-55.5f));
+            }
+        }
+        finally
+        {
+            Object.Destroy(target.gameObject);
+        }
+    }
+
+    private static void CheckVisible(Camera camera, Vector3 point)
+    {
+        var view = camera.WorldToViewportPoint(point);
+        Assert.That(view.z, Is.GreaterThan(camera.nearClipPlane));
+        Assert.That(view.x, Is.InRange(0.05f, 0.95f), point.ToString());
+        Assert.That(view.y, Is.InRange(0.05f, 0.95f), point.ToString());
+    }
+
     [UnityTest]
     public IEnumerator QuickMatchPlaysBallScoresAndRestarts()
     {
@@ -40,6 +76,11 @@ public sealed class QuickMatchTests
         Assert.That(players.All(p => p.Body != null && p.GetComponent<CapsuleCollider>().enabled));
         var camera = root.GetComponentInChildren<BroadcastCameraController>().GetComponent<Camera>();
         Assert.That(camera.isActiveAndEnabled);
+        foreach (var name in new[] { "South LED Fascia", "North LED Fascia" })
+        {
+            var board = root.transform.Find(name).GetComponent<Renderer>().bounds;
+            Assert.That(Mathf.Abs(board.center.z) - board.extents.z, Is.GreaterThan(55f));
+        }
         var ball = root.GetComponentInChildren<BallController>();
         Assert.That(ball.Body.isKinematic, Is.False);
         var screen = camera.WorldToViewportPoint(ball.Position);
@@ -81,6 +122,8 @@ public sealed class QuickMatchTests
         yield return WaitForLive(match);
         Assert.That(ball.Owner, Is.Not.Null);
         Assert.That(ball.Owner.TeamId, Is.EqualTo(-1));
+        CheckVisible(camera, ball.Position);
+        Assert.That(camera.fieldOfView, Is.GreaterThanOrEqualTo(40f));
         CheckKickoff(players, ball, match);
         var cpu = ball.Owner;
         cpu.GetComponent<SimpleFootballAI>().enabled = true;

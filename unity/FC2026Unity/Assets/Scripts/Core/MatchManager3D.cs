@@ -792,6 +792,7 @@ namespace FC2026.Core
             if (ball != null)
             {
                 ball.ResetBall(new Vector3(0f, 0.14f, 0f));
+                broadcastCamera?.ResetView();
                 previousBallPosition = ball.transform.position;
                 hasPreviousBallPosition = true;
             }
@@ -1745,8 +1746,8 @@ namespace FC2026.Core
             var fascia = StadiumPresentation.CreateAdBoardMaterial(new Color(0.12f, 0.68f, 0.9f));
             CreateStadiumBlock("West LED Fascia", new Vector3(-36.7f, 1.15f, 0f), new Vector3(0.35f, 0.7f, 104f), fascia);
             CreateStadiumBlock("East LED Fascia", new Vector3(36.7f, 1.15f, 0f), new Vector3(0.35f, 0.7f, 104f), fascia);
-            CreateStadiumBlock("North LED Fascia", new Vector3(0f, 1.15f, 52.2f), new Vector3(66f, 0.7f, 0.35f), fascia);
-            CreateStadiumBlock("South LED Fascia", new Vector3(0f, 1.15f, -52.2f), new Vector3(66f, 0.7f, 0.35f), fascia);
+            CreateStadiumBlock("North LED Fascia", new Vector3(0f, 1.15f, 55.3f), new Vector3(66f, 0.7f, 0.35f), fascia);
+            CreateStadiumBlock("South LED Fascia", new Vector3(0f, 1.15f, -55.3f), new Vector3(66f, 0.7f, 0.35f), fascia);
         }
 
         private void CreateStadiumBlock(string name, Vector3 position, Vector3 scale, Material material)
