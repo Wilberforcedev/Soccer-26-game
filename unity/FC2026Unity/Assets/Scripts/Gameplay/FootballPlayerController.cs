@@ -635,14 +635,14 @@ namespace FC2026.Gameplay
 
         public bool CanControlLooseBall(BallController ball)
         {
-            if (ball == null || !ball.IsFree || kickLock > 0f || !ball.CanBeControlledBy(this))
+            if (ball == null || !ball.CanContest(this) || kickLock > 0f || !ball.CanBeControlledBy(this))
                 return false;
             if (!IsGoalkeeper && ball.Position.y >= HeaderContactMinHeight)
                 return false;
 
             var delta = ball.Position - transform.position;
             delta.y = 0f;
-            var horizontalSpeed = new Vector2(ball.Velocity.x, ball.Velocity.z).magnitude;
+            var horizontalSpeed = ball.ReceptionSpeed(this);
             var controlRadiusAtSpeed = controlRadius * Mathf.Lerp(
                 1f, 0.55f, Mathf.InverseLerp(8f, 24f, horizontalSpeed));
             if (playStyles.Has(PlayerPlayStyle.Intercept))

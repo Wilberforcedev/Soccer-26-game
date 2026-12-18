@@ -1006,7 +1006,7 @@ namespace FC2026.Gameplay
             if (distToBall <= 1.9f)
             {
                 // A dive delays distribution and tackles, but must still allow a save.
-                if ((actionTimer <= 0f || diveTimer > 0f) && ball.IsFree && ball.CanBeControlledBy(controller))
+                if ((actionTimer <= 0f || diveTimer > 0f) && ball.CanContest(controller) && ball.CanBeControlledBy(controller))
                 {
                     ball.Claim(controller);
                     actionTimer = 0.5f;

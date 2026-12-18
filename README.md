@@ -88,6 +88,8 @@ See [UNITY_3D.md](UNITY_3D.md) for Android builds and the project details.
 
 Steer left or right as you shoot to choose a side of the goal. Keep the stick centred or release the direction keys for assisted placement.
 
+Run with a through ball to cushion it and reduce the chance of a heavy touch. Both teams can contest a targeted pass after 0.06 seconds. The kicker still has to wait at least 0.24 seconds.
+
 Aim with the movement keys or joystick when passing. Aiming back lets you pick a deeper defender or goalkeeper. On a clean reception by your intended outfield teammate, control and the camera move to that player. Use Pass & Follow to keep controlling the passer during the run. Switching while the ball travels overrides the automatic handoff.
 
 **Standing tackles** — Face the ball and approach from the exposed side. A carrier holding Shield can block a tackle from directly behind. CPU defenders step around the carrier to find another angle. On mobile, the Tackle button shows recovery time. Collecting a loose ball does not add to tackles won.

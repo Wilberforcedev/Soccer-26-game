@@ -15,6 +15,7 @@ namespace FC2026.Gameplay
         private const float DribbleDistance = 0.72f;
         private const float MaxCarryDistance = 2.6f;
         private const float ReclaimDelay = 0.24f;
+        private const float PassReleaseDelay = 0.06f;
 
         [SerializeField] private float magnusCoefficient = 0.026f;
         [SerializeField] private float rollingFriction = 0.85f;
@@ -90,6 +91,25 @@ namespace FC2026.Gameplay
         public float LastTouchTime => lastTouchTime;
         public float PossessionCooldownUntil => cooldownUntil;
         public bool IsFree => owner == null && Time.time >= cooldownUntil;
+        // Give the kick time to leave the foot. A short pass can reach another
+        // player before the kicker is allowed to reclaim it.
+        internal bool CanContest(FootballPlayerController player) => IsFree ||
+            (owner == null && IntendedReceiver != null && LastKicker != null &&
+             player.transform != LastKicker && Time.time >= lastTouchTime + PassReleaseDelay);
+
+        internal float ReceptionSpeed(FootballPlayerController player)
+        {
+            var horizontal = Velocity;
+            horizontal.y = 0f;
+            if (player != IntendedReceiver || player.IsGoalkeeper)
+                return horizontal.magnitude;
+
+            // Running with the pass reduces the speed the receiver needs to absorb.
+            var relative = horizontal - player.Body.linearVelocity;
+            relative.y = 0f;
+            return Mathf.Min(horizontal.magnitude, relative.magnitude);
+        }
+
         public bool IsOwnedBy(FootballPlayerController player) => owner == player;
         // Goalkeepers can claim higher balls than outfield players, while lofted balls stay uncontested.
         public bool CanBeControlledBy(FootballPlayerController player) => player != null &&
@@ -407,6 +427,7 @@ namespace FC2026.Gameplay
             var outletUser = keeperOutletUser;
             var keeperSave = CanHandleAsKeeper(player);
             var passer = LastKicker;
+            var receptionSpeed = ReceptionSpeed(player);
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
@@ -414,7 +435,7 @@ namespace FC2026.Gameplay
             IsDirectGoalKickDelivery = false;
             IsDirectCornerDelivery = false;
             IsDirectKickoffDelivery = false;
-            if (TryApplyHeavyFirstTouch(player, keeperSave))
+            if (TryApplyHeavyFirstTouch(player, keeperSave, receptionSpeed))
             {
                 // A goalkeeper parry is a save, so the previous offside phase remains active.
                 // An outfield miscontrol is a deliberate attempt to play the ball and resets it.
@@ -443,12 +464,12 @@ namespace FC2026.Gameplay
             }
         }
 
-        private bool TryApplyHeavyFirstTouch(FootballPlayerController player, bool keeperSave)
+        private bool TryApplyHeavyFirstTouch(FootballPlayerController player, bool keeperSave, float receptionSpeed)
         {
             var incoming = body.linearVelocity;
             var horizontal = new Vector3(incoming.x, 0f, incoming.z);
             var horizontalSpeed = horizontal.magnitude;
-            if (horizontalSpeed < 8f || transform.position.y > 0.65f || incoming.y > 3.2f)
+            if (receptionSpeed <= 8f || transform.position.y > 0.65f || incoming.y > 3.2f)
                 return false;
 
             if (keeperSave)
@@ -499,7 +520,7 @@ namespace FC2026.Gameplay
             var pressure = float.IsPositiveInfinity(nearestOpponent)
                 ? 0f
                 : 1f - Mathf.InverseLerp(1.25f, 5.5f, nearestOpponent);
-            var speedSeverity = Mathf.InverseLerp(8f, 20f, horizontalSpeed);
+            var speedSeverity = Mathf.InverseLerp(8f, 20f, receptionSpeed);
             var miscontrolChance = (1f - controlSkill) * 0.2f * speedSeverity +
                                    pressure * speedSeverity * Mathf.Lerp(0.36f, 0.12f, controlSkill);
             if (Random.value >= miscontrolChance)

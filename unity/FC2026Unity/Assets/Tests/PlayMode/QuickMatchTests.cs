@@ -135,7 +135,7 @@ public sealed class QuickMatchTests
         CheckOffsideRebound(players, ball, match, cpu);
         foreach (var ai in root.GetComponentsInChildren<SimpleFootballAI>())
             ai.enabled = false;
-        yield return CheckPassDeflections(players, ball, taker);
+        yield return CheckPassDeflections(players, ball, taker, cpu);
         CheckReceiverControl(players, ball);
         match.RegisterPassForOffside(null);
         foreach (var direction in new[] { 1, -1 })
@@ -471,11 +471,11 @@ public sealed class QuickMatchTests
     }
 
     private static IEnumerator CheckPassDeflections(FootballPlayerController[] players,
-        BallController ball, FootballPlayerController passer)
+        BallController ball, FootballPlayerController passer, FootballPlayerController lastCpuKicker)
     {
         var steps = Mathf.CeilToInt(.12f / Time.fixedDeltaTime);
         var receiver = players.First(p => p.TeamId == passer.TeamId && p != passer && !p.IsGoalkeeper);
-        var blocker = players.First(p => p.TeamId != passer.TeamId && !p.IsGoalkeeper);
+        var blocker = players.First(p => p.TeamId != passer.TeamId && !p.IsGoalkeeper && p != lastCpuKicker);
 
         // Keep the ball away from the kickoff formation and use actual physics contacts.
         ball.ResetBall(new Vector3(30f, .16f, -4f));
@@ -484,6 +484,27 @@ public sealed class QuickMatchTests
         for (var step = 0; step < steps; step++)
             yield return new WaitForFixedUpdate();
         Assert.That(ball.IntendedReceiver, Is.EqualTo(receiver), "A bounce keeps the pass active");
+        Assert.That(ball.IsFree, Is.False, "The normal reclaim delay is still active");
+        var receiverStart = receiver.transform.position;
+        var blockerStart = blocker.transform.position;
+        var passerStart = passer.transform.position;
+        var runnerVelocity = receiver.Body.linearVelocity;
+        ball.Body.linearVelocity = Vector3.forward * 16f;
+        receiver.transform.position = ball.Position + Vector3.forward * 0.85f;
+        receiver.Body.linearVelocity = Vector3.zero;
+        Assert.That(receiver.CanControlLooseBall(ball), Is.False, "A driven pass needs a closer trap");
+        receiver.Body.linearVelocity = Vector3.forward * 8f;
+        Assert.That(receiver.CanControlLooseBall(ball), Is.True, "Match the pace of a through ball");
+        receiver.Body.linearVelocity = Vector3.back * 8f;
+        Assert.That(receiver.CanControlLooseBall(ball), Is.False, "Running against the pass gives no bonus");
+        blocker.transform.position = ball.Position + Vector3.left * 0.4f;
+        passer.transform.position = ball.Position + Vector3.right * 0.4f;
+        Assert.That(blocker.CanControlLooseBall(ball), Is.True, "A defender can cut out a short pass");
+        Assert.That(passer.CanControlLooseBall(ball), Is.False, "The kicker cannot reclaim early");
+        receiver.transform.position = receiverStart;
+        receiver.Body.linearVelocity = runnerVelocity;
+        blocker.transform.position = blockerStart;
+        passer.transform.position = passerStart;
 
         foreach (var start in new[] { new Vector3(3.72f, 1f, 51f), new Vector3(0f, 2.5f, 51f) })
         {
