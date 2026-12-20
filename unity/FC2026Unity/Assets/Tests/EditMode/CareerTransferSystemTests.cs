@@ -82,7 +82,7 @@ namespace FC2026.Tests
         [Test]
         public void TransferHistoryCanRepresentEveryGeneratedPlayer()
         {
-            const int generatedPlayerCount = 104 * WorldDatabase.ClubsPerLeague * WorldDatabase.PlayersPerClub;
+            const int generatedPlayerCount = 128 * WorldDatabase.ClubsPerLeague * WorldDatabase.PlayersPerClub;
             Assert.GreaterOrEqual(CareerTransferSystem.MaxStoredMoves, generatedPlayerCount);
         }
 
