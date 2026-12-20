@@ -47,6 +47,7 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 - [ ] Add save migration fixtures for supported schemas and backup recovery cases.
 - [ ] Verify league/cup fixture order, table updates, tie-breaks, season rollover and awards.
 - [ ] Validate transfer rules, squad minimum/maximum, goalkeeper requirement, budgets and contract expiry.
+- [x] Add transfer regression tests for foreign signings, squad minimum and goalkeeper protection, full-world move-history capacity, and latest-move normalization.
 - [ ] Check AI transfer windows do not corrupt managed-club rosters or exceed move caps.
 - [ ] Review persistence boundaries; ensure every player-visible change survives reload and is intentionally stored or regenerated.
 - [ ] Test a complete season and multi-season rollover with deterministic seed(s).
