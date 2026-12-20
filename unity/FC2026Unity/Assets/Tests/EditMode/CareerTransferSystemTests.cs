@@ -78,6 +78,47 @@ namespace FC2026.Tests
                 .Count(player => player.Position == PlayerPosition.Goalkeeper));
         }
 
+
+        [Test]
+        public void TransferHistoryCanRepresentEveryGeneratedPlayer()
+        {
+            const int generatedPlayerCount = 104 * WorldDatabase.ClubsPerLeague * WorldDatabase.PlayersPerClub;
+            Assert.GreaterOrEqual(CareerTransferSystem.MaxStoredMoves, generatedPlayerCount);
+        }
+
+        [Test]
+        public void NormalizationKeepsOnlyTheLatestMoveForEachPlayer()
+        {
+            var save = CreateCareer();
+            var player = WorldDatabase.GetSquad(save.managedClubId)[0];
+            var foreignClub = WorldDatabase.GetLeagueClubs("est-top")[0];
+
+            save.playerMoves = new[]
+            {
+                new CareerPlayerMove
+                {
+                    playerId = player.Id,
+                    clubId = foreignClub.Id,
+                    season = 1,
+                    fee = 100000
+                },
+                new CareerPlayerMove
+                {
+                    playerId = player.Id,
+                    clubId = save.managedClubId,
+                    season = 2,
+                    fee = 200000
+                }
+            };
+
+            CareerTransferSystem.Normalize(save);
+
+            Assert.AreEqual(1, save.playerMoves.Length);
+            Assert.AreEqual(save.managedClubId, save.playerMoves[0].clubId);
+            Assert.AreEqual(2, save.playerMoves[0].season);
+            Assert.AreEqual(save.managedClubId, CareerTransferSystem.ClubOf(save, player.Id));
+        }
+
         private static CareerSaveData CreateCareer()
         {
             var club = WorldDatabase.GetLeagueClubs(WorldDatabase.DefaultLeagueId)[0];
