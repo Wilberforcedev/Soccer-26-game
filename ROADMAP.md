@@ -44,7 +44,8 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 ## Phase 3 — Career integrity and progression (P1/P2)
 **Goal:** Ensure the long-running career loop remains coherent.
 
-- [ ] Add save migration fixtures for supported schemas and backup recovery cases.
+- [ ] Add save migration fixtures for supported schemas.
+- [x] Add Edit Mode coverage for career save/load round-trips and recovery from a corrupt primary save using the previous backup.
 - [ ] Verify league/cup fixture order, table updates, tie-breaks, season rollover and awards.
 - [ ] Validate transfer rules, squad minimum/maximum, goalkeeper requirement, budgets and contract expiry.
 - [x] Add transfer regression tests for foreign signings, squad minimum and goalkeeper protection, full-world move-history capacity, and latest-move normalization.
