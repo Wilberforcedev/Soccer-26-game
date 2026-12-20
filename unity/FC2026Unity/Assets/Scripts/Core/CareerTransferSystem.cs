@@ -18,7 +18,7 @@ namespace FC2026.Core
         public const int MaxSquadSize = 26;
         public const int MinimumSquadSize = 12;
         public const int ContractYears = 3;
-        public const int MaxStoredMoves = 2048;
+        // One latest-move record per player is enough to represent the whole generated world.\n        public const int MaxStoredMoves = 41600;
         public const int MaxAiMovesPerWindow = 24;
         public const int MaxTransferSummaryLength = 200;
         private const int DomesticPremiumPercent = 15;
