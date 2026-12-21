@@ -66,8 +66,8 @@ namespace FC2026.Tests
             Assert.AreEqual(1, save.played);
             Assert.AreEqual(1, save.wins);
             Assert.AreEqual(WorldDatabase.ClubsPerLeague, save.standings.Sum(row => row.played));
-            Assert.AreEqual(WorldDatabase.ClubsPerLeague / 2, save.standings.Count(row => row.played == 1));
-            Assert.AreEqual(WorldDatabase.ClubsPerLeague / 2, save.standings.Count(row => row.played == 0));
+            Assert.AreEqual(WorldDatabase.ClubsPerLeague, save.standings.Count(row => row.played == 1));
+            Assert.IsTrue(save.standings.All(row => row.played == 1));
             Assert.IsTrue(save.standings.All(row =>
                 row.wins + row.draws + row.losses == row.played));
         }
