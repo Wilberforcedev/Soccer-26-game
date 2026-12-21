@@ -96,3 +96,5 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 - Prefer small commits; avoid broad rewrites of the large manager scripts.
 - Keep credentials, keystores and local build output out of Git.
 - Update this roadmap and `TODO.md` when a phase exit criterion is completed.
+
+- [x] Add league result and matchweek regression tests covering score validation, cross-league rejection, full fixture simulation, standings consistency and calendar advancement.
