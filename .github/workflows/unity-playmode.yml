@@ -16,6 +16,14 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Verify Unity license is configured
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error::Add the UNITY_LICENSE repository secret before running Play Mode tests. See UNITY_3D.md."
+            exit 1
+          fi
       - name: Run Quick Match in the Unity Editor
         uses: game-ci/unity-test-runner@v4
         env:
