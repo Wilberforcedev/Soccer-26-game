@@ -199,14 +199,21 @@ $env:FC2026_KEY_PASS = "..."
 
 `.github/workflows/unity-android-release.yml` builds a signed AAB for the Play Console, and optionally a signed APK. It runs when a `v*` tag is pushed or manually with `version_name`/`version_code` inputs; tag pushes take the version from the tag (`v1.2.0` → `1.2.0`) and the version code from the workflow run number. Uploads `Soccer-27-Unity-3D-Android-Release-<version>` for 30 days.
 
-Add these to the repository's **Settings → Secrets and variables → Actions** before running either workflow:
+Configure repository secrets under **Settings → Secrets and variables → Actions** before running Unity CI:
 
-- `UNITY_LICENSE` — the contents of your Unity license file.
-- `UNITY_EMAIL` and `UNITY_PASSWORD` — only if your Unity licensing setup requires them.
-- `FC2026_KEYSTORE_BASE64` — `base64 -w0 fc2026-release.keystore` of the release keystore.
-- `FC2026_KEYSTORE_PASS`, `FC2026_KEY_ALIAS`, `FC2026_KEY_PASS` — the keystore and key credentials.
+| Secret | Required for | Value |
+| --- | --- | --- |
+| `UNITY_LICENSE` | Edit Mode tests, Play Mode tests and Android builds | Contents of the Unity license file or the license payload supported by GameCI. |
+| `UNITY_EMAIL` | Unity activation when required by the license setup | Unity account email. |
+| `UNITY_PASSWORD` | Unity activation when required by the license setup | Unity account password. |
+| `FC2026_KEYSTORE_BASE64` | Signed release workflow only | Base64-encoded release keystore. |
+| `FC2026_KEYSTORE_PASS` | Signed release workflow only | Keystore password. |
+| `FC2026_KEY_ALIAS` | Signed release workflow only | Key alias. |
+| `FC2026_KEY_PASS` | Signed release workflow only | Key password. |
 
-Do not commit license files or keystores to the repository. A CI build confirms that the project can compile, sign and package; a real Android phone or emulator test is still needed to verify touch controls, frame rate, graphics, and save persistence.
+The three Unity workflows now check for `UNITY_LICENSE` before invoking GameCI, so a missing license produces a direct configuration error instead of an opaque Unity action failure. The email and password are only needed if the chosen Unity licensing method requires them. Debug APK builds do not require release keystore secrets.
+
+Do not commit license files or keystores to the repository. A successful CI build confirms that the project can compile and package; a real Android phone or emulator test is still needed to verify touch controls, frame rate, graphics, and save persistence.
 
 ## Migration direction
 
