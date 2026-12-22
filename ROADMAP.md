@@ -98,3 +98,4 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 - Update this roadmap and `TODO.md` when a phase exit criterion is completed.
 
 - [x] Add league result and matchweek regression tests covering score validation, cross-league rejection, full fixture simulation, standings consistency and calendar advancement.
+- [x] Add national cup regression tests for bracket determinism, round scheduling, penalty shootouts, cup/league fixture sequencing and save normalization.
