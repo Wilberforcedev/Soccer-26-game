@@ -29,14 +29,24 @@ namespace FC2026.Core
         // The cache is only valid for the loaded career; every mutation and
         // every career load calls Invalidate.
         private static readonly Dictionary<string, WorldPlayer[]> SquadCache = new(StringComparer.Ordinal);
+        private static CareerSaveData CachedSave;
 
         public static void Invalidate()
         {
             SquadCache.Clear();
+            CachedSave = null;
         }
 
         public static WorldPlayer[] GetSquad(CareerSaveData save, string clubId)
         {
+            // A new career can use the same club IDs as the previous one. Do not
+            // let the previous save's transfer state leak into the new career.
+            if (!ReferenceEquals(CachedSave, save))
+            {
+                SquadCache.Clear();
+                CachedSave = save;
+            }
+
             if (string.IsNullOrEmpty(clubId))
                 return Array.Empty<WorldPlayer>();
             if (SquadCache.TryGetValue(clubId, out var cached))
