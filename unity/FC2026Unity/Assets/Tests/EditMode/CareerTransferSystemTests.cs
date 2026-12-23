@@ -119,6 +119,34 @@ namespace FC2026.Tests
             Assert.AreEqual(save.managedClubId, CareerTransferSystem.ClubOf(save, player.Id));
         }
 
+
+        [Test]
+        public void SquadCacheDoesNotLeakTransfersBetweenCareerSaves()
+        {
+            var firstCareer = CreateCareer();
+            var managedSquad = CareerTransferSystem.GetSquad(firstCareer, firstCareer.managedClubId);
+            var player = managedSquad[0];
+            var foreignClub = WorldDatabase.GetLeagueClubs("est-top")[0];
+
+            firstCareer.playerMoves = new[]
+            {
+                new CareerPlayerMove
+                {
+                    playerId = player.Id,
+                    clubId = foreignClub.Id,
+                    season = firstCareer.season,
+                    fee = 100000
+                }
+            };
+
+            var secondCareer = CreateCareer();
+            var secondSquad = CareerTransferSystem.GetSquad(secondCareer, secondCareer.managedClubId);
+
+            Assert.IsTrue(secondSquad.Any(item => item.Id == player.Id));
+            Assert.AreEqual(secondCareer.managedClubId,
+                CareerTransferSystem.ClubOf(secondCareer, player.Id));
+        }
+
         private static CareerSaveData CreateCareer()
         {
             var club = WorldDatabase.GetLeagueClubs(WorldDatabase.DefaultLeagueId)[0];
