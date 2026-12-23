@@ -9,6 +9,7 @@ namespace FC2026.Tests
     {
         private CareerSaveData CreateCareer()
         {
+            CareerTransferSystem.Invalidate();
             var clubs = WorldDatabase.GetLeagueClubs(WorldDatabase.DefaultLeagueId);
             var save = new CareerSaveData
             {
