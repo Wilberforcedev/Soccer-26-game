@@ -95,7 +95,7 @@ namespace FC2026.Tests
             Assert.AreEqual(1, save.matchweek);
             Assert.AreEqual(3750000, save.transferBudget);
             Assert.IsTrue(save.lastSeasonSummary.Contains("league 1st"));
-            Assert.IsTrue(save.honours.Contains("National Championship 2"));
+            Assert.IsTrue(save.honours.Contains(CareerLeagueSystem.GetLeagueName(save) + " 2"));
             Assert.IsTrue(save.standings.All(row =>
                 row.played == 0 && row.wins == 0 && row.draws == 0 && row.losses == 0));
             Assert.AreEqual(1, save.cupRound);
