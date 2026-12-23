@@ -71,5 +71,37 @@ namespace FC2026.Tests
             Assert.IsTrue(save.standings.All(row =>
                 row.wins + row.draws + row.losses == row.played));
         }
+
+        [Test]
+        public void SeasonRolloverResetsLeagueAndCupAndPreservesCareerProgress()
+        {
+            var save = CreateCareer();
+            save.season = 2;
+            save.matchweek = WorldDatabase.MatchweeksPerSeason;
+            save.transferBudget = 1250000;
+
+            var champion = save.standings.Single(row => row.clubId == save.managedClubId);
+            champion.played = 1;
+            champion.wins = 1;
+            champion.goalsFor = 2;
+
+            save.cupRound = 0;
+            save.cupChampionId = save.managedClubId;
+            save.cupOpponentIds = new[] { "old-1", "old-2", "old-3", "old-4" };
+
+            CareerLeagueSystem.AdvanceCalendar(save);
+
+            Assert.AreEqual(3, save.season);
+            Assert.AreEqual(1, save.matchweek);
+            Assert.AreEqual(3750000, save.transferBudget);
+            Assert.IsTrue(save.lastSeasonSummary.Contains("league 1st"));
+            Assert.IsTrue(save.honours.Contains("National Championship 2"));
+            Assert.IsTrue(save.standings.All(row =>
+                row.played == 0 && row.wins == 0 && row.draws == 0 && row.losses == 0));
+            Assert.AreEqual(1, save.cupRound);
+            Assert.IsFalse(save.cupPending);
+            Assert.IsTrue(save.cupOpponentIds.All(string.IsNullOrEmpty));
+            Assert.IsEmpty(save.cupChampionId);
+        }
     }
 }
