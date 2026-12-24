@@ -58,6 +58,20 @@ namespace FC2026.Tests
             Assert.IsTrue(CareerTransferSystem.DataIsValid(recovered));
         }
 
+
+        [Test]
+        public void NewerSchemaSaveIsPreservedWithoutDowngradeOrBackupRestore()
+        {
+            const string futureSave = "{\\"schemaVersion\\":999}";
+            PlayerPrefs.SetString(SaveKey, futureSave);
+            PlayerPrefs.Save();
+
+            var loaded = CareerSaveSystem.Load();
+
+            Assert.IsNull(loaded);
+            Assert.AreEqual(futureSave, PlayerPrefs.GetString(SaveKey));
+        }
+
         private static CareerSaveData CreateCareer()
         {
             var club = WorldDatabase.GetLeagueClubs(WorldDatabase.DefaultLeagueId)[0];
