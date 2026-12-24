@@ -1748,6 +1748,37 @@ namespace FC2026.Core
             CreateStadiumBlock("East LED Fascia", new Vector3(36.7f, 1.15f, 0f), new Vector3(0.35f, 0.7f, 104f), fascia);
             CreateStadiumBlock("North LED Fascia", new Vector3(0f, 1.15f, 55.3f), new Vector3(66f, 0.7f, 0.35f), fascia);
             CreateStadiumBlock("South LED Fascia", new Vector3(0f, 1.15f, -55.3f), new Vector3(66f, 0.7f, 0.35f), fascia);
+
+            CreateCornerFlags();
+        }
+
+        private void CreateCornerFlags()
+        {
+            var poleMaterial = CreateMaterial(new Color(0.78f, 0.83f, 0.9f), 0.62f);
+            var flagMaterial = CreateMaterial(new Color(0.08f, 0.72f, 0.92f), 0.24f);
+            var inset = 0.42f;
+
+            for (var xSide = -1; xSide <= 1; xSide += 2)
+            for (var zSide = -1; zSide <= 1; zSide += 2)
+            {
+                var x = xSide * (PitchWidth * 0.5f - inset);
+                var z = zSide * (PitchLength * 0.5f - inset);
+                var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                pole.name = "Corner Flag Pole";
+                pole.transform.SetParent(transform);
+                pole.transform.position = new Vector3(x, 0.78f, z);
+                pole.transform.localScale = new Vector3(0.035f, 0.78f, 0.035f);
+                pole.GetComponent<Renderer>().sharedMaterial = poleMaterial;
+                Destroy(pole.GetComponent<Collider>());
+
+                var flag = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                flag.name = "Corner Flag";
+                flag.transform.SetParent(transform);
+                flag.transform.position = new Vector3(x + xSide * 0.2f, 1.36f, z);
+                flag.transform.localScale = new Vector3(0.4f, 0.24f, 0.025f);
+                flag.GetComponent<Renderer>().sharedMaterial = flagMaterial;
+                Destroy(flag.GetComponent<Collider>());
+            }
         }
 
         private void CreateStadiumBlock(string name, Vector3 position, Vector3 scale, Material material)
