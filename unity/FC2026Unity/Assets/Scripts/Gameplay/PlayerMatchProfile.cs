@@ -71,6 +71,7 @@ namespace FC2026.Gameplay
         public int SkinTone { get; }
         public int HairColor { get; }
         public int FaceVariant { get; }
+        public int ShirtNumber { get; }
         public bool LeftFooted { get; }
 
         public PlayerMatchProfile(
@@ -87,7 +88,8 @@ namespace FC2026.Gameplay
             int skinTone,
             int hairColor,
             int faceVariant,
-            bool leftFooted)
+            bool leftFooted,
+            int shirtNumber = 0)
         {
             HeightScale = heightScale;
             WidthScale = widthScale;
@@ -103,6 +105,7 @@ namespace FC2026.Gameplay
             HairColor = hairColor;
             FaceVariant = faceVariant;
             LeftFooted = leftFooted;
+            ShirtNumber = shirtNumber;
         }
     }
 }

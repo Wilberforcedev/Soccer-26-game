@@ -1818,13 +1818,15 @@ namespace FC2026.Core
                 homePrimary = CareerKitSystem.GetPrimary(homeClub.Id, activeKitSlot, homePrimary);
                 homeSecondary = CareerKitSystem.GetSecondary(homeClub.Id, activeKitSlot, homeSecondary);
             }
-            if (homeClub != null && awayClub != null && ColorDistance(awayPrimary, homePrimary) < 0.4f)
+            if (ColorDistance(awayPrimary, homePrimary) < 0.4f)
             {
+                var original = awayPrimary;
                 awayPrimary = ColorDistance(awaySecondary, homePrimary) >= 0.4f
-                    ? ToColor(awayClub.SecondaryColor)
+                    ? awaySecondary
                     : homePrimary.grayscale > 0.5f
                         ? new Color(0.07f, 0.12f, 0.26f)
                         : new Color(0.96f, 0.96f, 0.99f);
+                awaySecondary = original;
             }
 
             var homeShirt = CreateMaterial(homePrimary, 0.3f);
@@ -1832,23 +1834,29 @@ namespace FC2026.Core
             var homeKeeperColor = homeClub != null ? ToColor(homeClub.GoalkeeperColor) : new Color(0.95f, 0.65f, 0.08f);
             if (homeClub != null && careerSave != null && homeClub.Id == careerSave.managedClubId)
                 homeKeeperColor = CareerKitSystem.GetPrimary(homeClub.Id, 3, homeKeeperColor);
+            homeKeeperColor = KeeperColor(homeKeeperColor, homePrimary, awayPrimary);
+            var awayKeeperColor = awayClub != null ? ToColor(awayClub.GoalkeeperColor) : new Color(0.88f, 0.17f, 0.22f);
+            awayKeeperColor = KeeperColor(awayKeeperColor, homePrimary, awayPrimary, homeKeeperColor);
             var homeKeeper = CreateMaterial(homeKeeperColor, 0.3f);
-            var awayKeeper = CreateMaterial(awayClub != null ? ToColor(awayClub.GoalkeeperColor) : new Color(0.88f, 0.17f, 0.22f), 0.3f);
+            var awayKeeper = CreateMaterial(awayKeeperColor, 0.3f);
             var homeShorts = CreateMaterial(homeSecondary, 0.35f);
             var awayShorts = CreateMaterial(awaySecondary, 0.35f);
 
+            stadiumAssets.AddRange(new[] { homeShirt, awayShirt, homeKeeper, awayKeeper, homeShorts, awayShorts });
             var homeLineup = BuildLineup(
                 CareerTransferSystem.GetSquad(careerSave, homeClub != null ? homeClub.Id : string.Empty));
             var awayLineup = BuildLineup(
                 CareerTransferSystem.GetSquad(careerSave, awayClub != null ? awayClub.Id : string.Empty));
 
+            var homeNumbers = MatchNumbers(homeLineup);
+            var awayNumbers = MatchNumbers(awayLineup);
             for (var i = 0; i < homeFormation.Length; i++)
             {
                 var player = homeLineup[i];
                 var role = RoleForIndex(i, formationId);
                 var isUser = i == 9;
                 var playerName = player != null ? player.Name : $"Home Player {i + 1}";
-                var profile = BuildMatchProfile(player, i, playerName);
+                var profile = BuildMatchProfile(player, i, playerName, homeNumbers[i]);
                 var created = CreatePlayer(
                     playerName,
                     homeFormation[i],
@@ -1868,7 +1876,7 @@ namespace FC2026.Core
                 var mirrored = new Vector3(-homeFormation[i].x, 0f, -homeFormation[i].z);
                 var role = RoleForIndex(i, formationId);
                 var playerName = player != null ? player.Name : $"Away Player {i + 1}";
-                var profile = BuildMatchProfile(player, i + 11, playerName);
+                var profile = BuildMatchProfile(player, i + 11, playerName, awayNumbers[i]);
                 CreatePlayer(
                     playerName,
                     mirrored,
@@ -1885,7 +1893,7 @@ namespace FC2026.Core
             ApplyOpponentTactic(opponentBaseTactic);
         }
 
-        private static PlayerMatchProfile BuildMatchProfile(WorldPlayer player, int index, string playerName)
+        private static PlayerMatchProfile BuildMatchProfile(WorldPlayer player, int index, string playerName, int shirtNumber)
         {
             // Keep career ratings and generated appearance data together in one named profile.
             return new PlayerMatchProfile(
@@ -1902,7 +1910,8 @@ namespace FC2026.Core
                 skinTone: player != null ? player.SkinTone : WorldHash.Index(playerName, 3),
                 hairColor: player != null ? player.HairColor : WorldHash.Index(playerName, 4),
                 faceVariant: player != null ? player.FaceVariant : -1,
-                leftFooted: player != null && player.LeftFooted);
+                leftFooted: player != null && player.LeftFooted,
+                shirtNumber: shirtNumber);
         }
 
         private WorldPlayer[] BuildLineup(WorldPlayer[] squad)
@@ -1935,16 +1944,38 @@ namespace FC2026.Core
                     _ => NextPlayer(forwards, ref forwardIndex)
                 };
             }
+            // Fill a short position only after every specialist has a place.
+            var reserves = new Queue<WorldPlayer>(squad.Where(p => p != null &&
+                p.Position != PlayerPosition.Goalkeeper && !lineup.Contains(p)).OrderByDescending(p => p.Overall));
+            for (var i = 1; i < lineup.Length && reserves.Count > 0; i++)
+                if (lineup[i] == null)
+                    lineup[i] = reserves.Dequeue();
             return lineup;
         }
 
-        private static WorldPlayer NextPlayer(WorldPlayer[] players, ref int index)
+        private static WorldPlayer NextPlayer(WorldPlayer[] players, ref int index) =>
+            index < players.Length ? players[index++] : null;
+
+        private static int[] MatchNumbers(WorldPlayer[] lineup)
         {
-            if (players.Length == 0)
-                return null;
-            var player = players[Mathf.Min(index, players.Length - 1)];
-            index++;
-            return player;
+            var numbers = new int[lineup.Length];
+            var used = new HashSet<int>();
+            for (var i = 0; i < lineup.Length; i++)
+            {
+                var number = lineup[i]?.ShirtNumber ?? 0;
+                if (number >= 1 && number <= 99 && used.Add(number))
+                    numbers[i] = number;
+            }
+
+            // Keep generated replacements from taking another starter's career number.
+            var next = 1;
+            for (var i = 0; i < numbers.Length; i++)
+            {
+                if (numbers[i] != 0) continue;
+                while (used.Contains(next)) next++;
+                numbers[i] = next++;
+            }
+            return numbers;
         }
 
         private static PlayerRole RoleForIndex(int index, string formation)
@@ -2023,6 +2054,21 @@ namespace FC2026.Core
         private static Color ToColor(WorldColor color)
         {
             return new Color(color.R, color.G, color.B);
+        }
+
+        private static Color KeeperColor(Color preferred, params Color[] otherShirts)
+        {
+            float Separation(Color candidate) => otherShirts.Min(other => ColorDistance(candidate, other));
+            if (Separation(preferred) >= 0.4f)
+                return preferred;
+
+            var options = new Color[]
+            {
+                new Color32(255, 196, 20, 255), new Color32(13, 219, 155, 255),
+                new Color32(248, 52, 121, 255), new Color32(108, 56, 222, 255),
+                new Color32(24, 34, 51, 255), new Color32(245, 249, 255, 255)
+            };
+            return options.OrderByDescending(Separation).First();
         }
 
         private static float ColorDistance(Color left, Color right)
@@ -2753,7 +2799,11 @@ namespace FC2026.Core
             }
             GUI.Label(new Rect(rect.x, rect.y - 1f, labelWidth, rect.height),
                 $"STA  {Mathf.RoundToInt(stamina * 100f)}%", labelSmallStyle);
-            var bar = new Rect(rect.x + labelWidth + 4f, rect.y + 4f, rect.width - labelWidth - 8f, 8f);
+            var numberWidth = Mathf.Max(32f, labelSmallStyle.fontSize * 2.5f);
+            GUI.Label(new Rect(rect.xMax - numberWidth, rect.y - 1f, numberWidth, rect.height),
+                $"#{userPlayer.ShirtNumber}", labelSmallStyle);
+            var bar = new Rect(rect.x + labelWidth + 4f, rect.y + 4f,
+                rect.width - labelWidth - numberWidth - 8f, 8f);
             var fill = stamina < 0.25f
                 ? new Color32(0xEC, 0x40, 0x38, 0xFF)
                 : stamina < 0.55f

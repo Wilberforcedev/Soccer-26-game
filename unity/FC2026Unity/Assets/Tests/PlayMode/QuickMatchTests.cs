@@ -139,6 +139,7 @@ public sealed class QuickMatchTests
         var camera = root.GetComponentInChildren<BroadcastCameraController>().GetComponent<Camera>();
         Assert.That(camera.isActiveAndEnabled);
         CheckStadium(root.transform, players.Length);
+        CheckKits(players);
         foreach (var name in new[] { "South LED Fascia", "North LED Fascia" })
         {
             var board = root.transform.Find(name).GetComponent<Renderer>().bounds;
@@ -226,6 +227,48 @@ public sealed class QuickMatchTests
         CheckKeeperDistribution(players, ball);
         CheckTackling(players, ball, match);
         yield return CheckQueuedHeader(players, ball, match);
+    }
+
+    private static void CheckKits(FootballPlayerController[] players)
+    {
+        var colors = new System.Collections.Generic.List<Color>();
+        foreach (var side in players.GroupBy(p => p.TeamId))
+        {
+            Assert.That(side.Select(p => p.ShirtNumber).Distinct().Count(), Is.EqualTo(11));
+            foreach (var group in side.GroupBy(p => p.IsGoalkeeper))
+            {
+                var shirtColor = group.First().GetComponent<ProceduralHumanoidRig>()
+                    .LeftUpperArm.Find("Left Sleeve").GetComponent<Renderer>().sharedMaterial.color;
+                foreach (var other in colors)
+                {
+                    var difference = new Vector3(other.r - shirtColor.r, other.g - shirtColor.g, other.b - shirtColor.b);
+                    Assert.That(difference.magnitude, Is.GreaterThanOrEqualTo(0.399f), "Kit clash");
+                }
+                colors.Add(shirtColor);
+            }
+        }
+        Assert.That(colors.Count, Is.EqualTo(4));
+
+        foreach (var player in players)
+        {
+            Assert.That(player.ShirtNumber, Is.InRange(1, 99));
+            var torso = player.GetComponent<ProceduralHumanoidRig>().Spine.Find("Athletic Torso");
+            var material = torso.GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.That(material.mainTexture.name, Is.EqualTo("Match shirt " + player.ShirtNumber));
+            Assert.That(material.mainTextureScale, Is.EqualTo(Vector2.one));
+            var mesh = torso.GetComponent<MeshFilter>().sharedMesh;
+            var positions = mesh.vertices;
+            var uv = mesh.uv;
+            for (var ring = 0; ring < 7; ring++)
+            {
+                var start = ring * 21;
+                Assert.That(positions[start], Is.EqualTo(positions[start + 20]));
+                Assert.That(uv[start].x, Is.Zero);
+                Assert.That(uv[start + 20].x, Is.EqualTo(1f));
+                Assert.That(positions[start + 5].z, Is.Positive, "Front print");
+                Assert.That(positions[start + 15].z, Is.Negative, "Back print");
+            }
+        }
     }
 
     private static void CheckStadium(Transform stadium, int playerCount)

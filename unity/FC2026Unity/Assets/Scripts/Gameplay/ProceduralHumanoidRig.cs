@@ -46,7 +46,8 @@ namespace FC2026.Gameplay
             bool ownerLikeness = false,
             int skinTone = -1,
             int hairColor = -1,
-            int faceVariant = -1)
+            int faceVariant = -1,
+            int shirtNumber = 0)
         {
             HeightScale = Mathf.Clamp(heightScale, 0.88f, 1.18f);
             WidthScale = Mathf.Clamp(widthScale, 0.82f, 1.18f);
@@ -93,7 +94,16 @@ namespace FC2026.Gameplay
 
             // Smooth tapered trunk and rounded deltoids give the kit a shoulder-to-waist shape.
             CreatePart("Pelvis / Shorts", PrimitiveType.Sphere, Hips, new Vector3(0f, -0.035f * HeightScale, 0f), new Vector3(0.48f * WidthScale, 0.31f * HeightScale, 0.37f * WidthScale), detailedShorts);
-            CreateTaperedTorso("Athletic Torso", Spine, detailedShirt);
+            var print = TrackRuntimeAsset(MatchShirt.Create(shirt.color, shorts.color,
+                Mathf.Clamp(shirtNumber, 0, 99), goalkeeper));
+            var torsoMaterial = TrackRuntimeAsset(new Material(shirt)
+            {
+                color = Color.white,
+                mainTexture = print,
+                mainTextureScale = Vector2.one,
+                mainTextureOffset = Vector2.zero
+            });
+            CreateTaperedTorso("Athletic Torso", Spine, torsoMaterial);
             CreatePart("Left Shoulder", PrimitiveType.Sphere, Chest, new Vector3(-0.275f * WidthScale, 0.09f * HeightScale, 0f), new Vector3(0.28f * WidthScale, 0.29f * HeightScale, 0.31f * WidthScale), detailedShirt);
             CreatePart("Right Shoulder", PrimitiveType.Sphere, Chest, new Vector3(0.275f * WidthScale, 0.09f * HeightScale, 0f), new Vector3(0.28f * WidthScale, 0.29f * HeightScale, 0.31f * WidthScale), detailedShirt);
 
@@ -311,19 +321,21 @@ namespace FC2026.Gameplay
             var radiusX = new[] { 0.22f, 0.245f, 0.255f, 0.28f, 0.32f, 0.335f, 0.235f };
             var radiusZ = new[] { 0.13f, 0.145f, 0.15f, 0.16f, 0.17f, 0.175f, 0.13f };
             const int sides = 20;
-            var vertices = new Vector3[heights.Length * sides + 2];
+            // Duplicate the seam so the last quad only samples the final UV interval.
+            const int stride = sides + 1;
+            var vertices = new Vector3[heights.Length * stride + 2];
             var uvs = new Vector2[vertices.Length];
             var triangles = new int[(heights.Length - 1) * sides * 6 + sides * 6];
 
             for (var ring = 0; ring < heights.Length; ring++)
-            for (var side = 0; side < sides; side++)
+            for (var side = 0; side <= sides; side++)
             {
-                var angle = side * Mathf.PI * 2f / sides;
-                vertices[ring * sides + side] = new Vector3(
+                var angle = (side % sides) * Mathf.PI * 2f / sides;
+                vertices[ring * stride + side] = new Vector3(
                     Mathf.Cos(angle) * radiusX[ring] * WidthScale,
                     heights[ring] * HeightScale,
                     Mathf.Sin(angle) * radiusZ[ring] * WidthScale);
-                uvs[ring * sides + side] = new Vector2(side / (float)sides, ring / (float)(heights.Length - 1));
+                uvs[ring * stride + side] = new Vector2(side / (float)sides, ring / (float)(heights.Length - 1));
             }
 
             var bottomCenter = vertices.Length - 2;
@@ -337,11 +349,11 @@ namespace FC2026.Gameplay
             for (var ring = 0; ring < heights.Length - 1; ring++)
             for (var side = 0; side < sides; side++)
             {
-                var next = (side + 1) % sides;
-                var lower = ring * sides + side;
-                var lowerNext = ring * sides + next;
-                var upper = (ring + 1) * sides + side;
-                var upperNext = (ring + 1) * sides + next;
+                var next = side + 1;
+                var lower = ring * stride + side;
+                var lowerNext = ring * stride + next;
+                var upper = (ring + 1) * stride + side;
+                var upperNext = (ring + 1) * stride + next;
                 triangles[index++] = lower;
                 triangles[index++] = upper;
                 triangles[index++] = upperNext;
@@ -352,11 +364,11 @@ namespace FC2026.Gameplay
 
             for (var side = 0; side < sides; side++)
             {
-                var next = (side + 1) % sides;
+                var next = side + 1;
                 triangles[index++] = bottomCenter;
                 triangles[index++] = side;
                 triangles[index++] = next;
-                var top = (heights.Length - 1) * sides;
+                var top = (heights.Length - 1) * stride;
                 triangles[index++] = topCenter;
                 triangles[index++] = top + next;
                 triangles[index++] = top + side;
@@ -367,6 +379,14 @@ namespace FC2026.Gameplay
             mesh.uv = uvs;
             mesh.triangles = triangles;
             mesh.RecalculateNormals();
+            var normals = mesh.normals;
+            for (var ring = 0; ring < heights.Length; ring++)
+            {
+                var first = ring * stride;
+                var last = first + sides;
+                normals[first] = normals[last] = (normals[first] + normals[last]).normalized;
+            }
+            mesh.normals = normals;
             mesh.RecalculateBounds();
 
             var torso = new GameObject(name);

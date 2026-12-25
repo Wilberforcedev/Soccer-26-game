@@ -18,7 +18,8 @@ The current 3D build includes:
 
 - Regulation pitch with flat painted lines, mowing bands, worn goalmouths and floodlights
 - Four stepped stands with 3D supporters, aisles and roof supports. Each stand uses one mesh.
-- A cyan ring follows the controlled player. Soft contact shadows help judge ball height and player position.
+- A cyan ring follows the controlled player and their number appears beside the stamina bar. Soft contact shadows help judge ball height and player position.
+- Match shirts carry each starter’s squad number on both sides, with contrasting trim and a chest crest. Goalkeepers wear chevrons, and conflicting kits switch colours for the match.
 - Directional running, side steps and backpedalling with bending knees, planted boots and left- or right-footed kick follow-through
 - Rigidbody football physics, passing, shooting, tackling, goalkeeper behavior, and positional AI
 - Goalkeepers catch some fast low shots based on defending skill and parry others into live rebound areas

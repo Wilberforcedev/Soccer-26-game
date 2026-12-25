@@ -91,6 +91,7 @@ namespace FC2026.Gameplay
         private int hairColor = -1;
         private int faceVariant = -1;
 
+        public int ShirtNumber { get; private set; }
         public bool IsUserControlled { get; set; } = true;
         public int TeamDirection { get; set; } = 1;
         public int TeamId { get; private set; } = 1;
@@ -173,6 +174,7 @@ namespace FC2026.Gameplay
             paceMultiplier = Mathf.Clamp(profile.Pace, 0.88f, 1.14f);
             playStyles = PlayerPlayStyles.FromRatings(profile.HeightScale, shootingStat, passingStat,
                 defendingStat, physicalStat, agilityStat, dribblingStat, profile.Pace);
+            ShirtNumber = profile.ShirtNumber;
             prefersLeftFoot = profile.LeftFooted;
             skinTone = profile.SkinTone;
             hairColor = profile.HairColor;
@@ -239,7 +241,7 @@ namespace FC2026.Gameplay
         {
             var styleSeed = (WorldHash.Combine(gameObject.name) & 0xFFFFFFu) / 16777216f;
             motion = FootballVisualFactory.EnsureAnimatedRig(gameObject, IsGoalkeeper, styleSeed,
-                false, skinTone, hairColor, faceVariant);
+                false, skinTone, hairColor, faceVariant, ShirtNumber);
         }
 
         private void Update()
