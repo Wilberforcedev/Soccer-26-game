@@ -16,7 +16,7 @@ namespace FC2026.Gameplay
         private const float ShotChargeDuration = 0.9f;
         private const float LoftPassHoldDuration = 0.28f;
         private const float CrossChargeDuration = 0.75f;
-        private const float HeaderContactMinHeight = 1.25f;
+        internal const float HeaderContactMinHeight = 1.25f;
         internal const float HeaderContactMaxHeight = 2.35f;
         internal const float HeaderReach = 0.85f;
 
@@ -1187,7 +1187,7 @@ namespace FC2026.Gameplay
             var power = Mathf.Sqrt(horizontalSpeed * horizontalSpeed + verticalSpeed * verticalSpeed);
             var lift = power > 0.01f ? verticalSpeed / power : 0f;
 
-            motion?.TriggerHeader(contact.y);
+            motion?.TriggerHeader(contact.y, contact, flat);
             ball.Kick(flat, power, lift, transform);
             MatchManager3D.Instance?.RecordShot(TeamId, IsShotOnTarget(ball));
             kickLock = 0.46f;

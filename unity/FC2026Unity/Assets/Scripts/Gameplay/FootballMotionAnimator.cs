@@ -35,6 +35,9 @@ namespace FC2026.Gameplay
         private float diveTimer;
         private float headerTimer;
         private float headerHeight;
+        private float headerYaw;
+        private float headerTurn;
+        private Vector3 headerAim;
         private float offBalanceTimer;
         private float throwInTimer;
         private Vector3 throwDirection;
@@ -278,7 +281,7 @@ namespace FC2026.Gameplay
                 return false;
 
             var closest = -Vector2.Dot(flat, velocity) / velocity.sqrMagnitude;
-            if (closest <= 0f || closest > 0.45f)
+            if (closest <= 0f)
                 return false;
 
             var miss = (flat + velocity * closest).sqrMagnitude;
@@ -287,8 +290,28 @@ namespace FC2026.Gameplay
                 return false;
 
             timeToContact = Mathf.Max(0f, closest - Mathf.Sqrt((reach * reach - miss) / velocity.sqrMagnitude));
+            if (timeToContact >= 0.32f)
+                return false;
             headerHeight = offset.y + relative.y * timeToContact + 0.5f * Physics.gravity.y * timeToContact * timeToContact;
-            return timeToContact < 0.32f && headerHeight > 1.85f && headerHeight <= FootballPlayerController.HeaderContactMaxHeight;
+            if (headerHeight < FootballPlayerController.HeaderContactMinHeight ||
+                headerHeight > FootballPlayerController.HeaderContactMaxHeight)
+                return false;
+
+            var approach = offset + relative * timeToContact;
+            var goal = Vector3.forward * (playerController.TeamDirection * PitchBoundary.PitchLength * 0.5f);
+            AimHeader(approach, goal - transform.position);
+            return true;
+        }
+
+        private void AimHeader(Vector3 approach, Vector3 aim)
+        {
+            aim.y = approach.y = 0f;
+            headerAim = aim.sqrMagnitude > 0.001f ? aim.normalized : transform.forward;
+            headerYaw = Vector3.SignedAngle(transform.forward, headerAim, Vector3.up);
+            // A central contact has no reliable incoming side. Fade the turn
+            // out as the ball passes directly above the player's head.
+            headerTurn = Mathf.Clamp(Vector3.SignedAngle(headerAim, approach, Vector3.up), -95f, 95f)
+                * Mathf.InverseLerp(0.04f, 0.4f, approach.magnitude);
         }
 
         private void ApplyHeader(float elapsed)
@@ -301,21 +324,33 @@ namespace FC2026.Gameplay
             var airborne = Mathf.Max(0f, rise - 0.5f * gravity * elapsed * elapsed);
             var settle = Mathf.Clamp01((elapsed - landing) / 0.2f);
             var compression = Mathf.Sin(settle * Mathf.PI) * rise * 0.18f;
-            var contact = elapsed < 0f
+            var contact = elapsed <= 0f
                 ? Mathf.SmoothStep(0f, 1f, 1f + elapsed / 0.32f)
                 : Mathf.SmoothStep(0f, 1f, headerTimer / HeaderDuration);
             var stoop = Mathf.Clamp01((1.75f * height - headerHeight) / 0.5f) * contact;
             rig.VisualRoot.localPosition = Vector3.up * (airborne - compression - 0.24f * stoop * height);
-            rig.Spine.localRotation = Quaternion.Euler(12f * contact + 24f * stoop, 0f, 0f);
-            rig.Chest.localRotation = Quaternion.Euler(8f * contact + 14f * stoop, 0f, 0f);
-            rig.Head.localRotation = Quaternion.Euler(12f * contact - 16f * stoop, 0f, 0f);
-            rig.LeftUpperArm.localRotation = Quaternion.Euler(18f * contact, 0f, 40f * contact);
-            rig.RightUpperArm.localRotation = Quaternion.Euler(18f * contact, 0f, -40f * contact);
+            // Watch the cross, meet it partway through the turn, then nod
+            // along the actual shot direction before relaxing into the landing.
+            var angle = Vector3.SignedAngle(transform.forward, headerAim, Vector3.up);
+            headerYaw += Mathf.DeltaAngle(headerYaw, angle);
+            var turn = headerTurn * (1f - Mathf.SmoothStep(0f, 1f, (elapsed + 0.13f) / 0.24f));
+            var facingWeight = elapsed < 0f ? contact
+                : 1f - Mathf.SmoothStep(0f, 1f, (elapsed - 0.12f) / (HeaderDuration - 0.12f));
+            var yaw = headerYaw * facingWeight;
+            var twist = turn * contact;
+            var nod = Mathf.SmoothStep(0f, 1f, (elapsed + 0.10f) / 0.20f) * contact;
+            rig.VisualRoot.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            rig.Spine.localRotation = Quaternion.Euler(12f * contact + 24f * stoop, twist * 0.45f, 0f);
+            rig.Chest.localRotation = Quaternion.Euler(8f * contact + 14f * stoop, twist * 0.3f, 0f);
+            rig.Head.localRotation = Quaternion.Euler(-6f * contact + 30f * nod - 16f * stoop, twist * 0.25f, 0f);
+            rig.LeftUpperArm.localRotation = Quaternion.Euler(18f * contact + twist * 0.25f, 0f, 40f * contact);
+            rig.RightUpperArm.localRotation = Quaternion.Euler(18f * contact - twist * 0.25f, 0f, -40f * contact);
             var ankle = 0.07f * height + airborne;
+            var pivot = rig.VisualRoot.localRotation;
             PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot,
-                new Vector3(-0.13f * rig.WidthScale, ankle + 0.16f * airborne, 0.15f * airborne));
+                pivot * new Vector3(-0.13f * rig.WidthScale, ankle + 0.16f * airborne, 0.15f * airborne), 0f, yaw);
             PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot,
-                new Vector3(0.13f * rig.WidthScale, ankle + 0.08f * airborne, -0.2f * airborne));
+                pivot * new Vector3(0.13f * rig.WidthScale, ankle + 0.08f * airborne, -0.2f * airborne), 0f, yaw);
         }
 
         private void ApplyOffBalance()
@@ -735,8 +770,12 @@ namespace FC2026.Gameplay
             throwInTimer = ThrowInDuration;
         }
 
-        public void TriggerHeader(float contactHeight = 1.8f)
+        public void TriggerHeader(float contactHeight = 1.8f) =>
+            TriggerHeader(contactHeight, Vector3.zero, transform.forward);
+
+        public void TriggerHeader(float contactHeight, Vector3 approach, Vector3 aim)
         {
+            AimHeader(approach, aim);
             headerHeight = contactHeight;
             kickTimer = 0f;
             headerTimer = HeaderDuration;

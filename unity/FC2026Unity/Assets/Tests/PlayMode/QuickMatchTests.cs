@@ -135,6 +135,36 @@ public sealed class QuickMatchTests
     }
 
     [Test]
+    public void HeadersTurnFromTheIncomingWingToTheShotLine()
+    {
+        root = new GameObject("Directional header test");
+        var body = root.AddComponent<Rigidbody>();
+        body.useGravity = false;
+        var motion = FootballVisualFactory.EnsureAnimatedRig(root, false, 0.5f);
+        var rig = root.GetComponent<ProceduralHumanoidRig>();
+        root.transform.rotation = Quaternion.Euler(0f, 123f, 0f);
+        var original = root.transform.rotation;
+        void Pose(float dt) => motion.SendMessage("UpdatePose", dt, SendMessageOptions.RequireReceiver);
+        foreach (var height in new[] { 1.3f, 2.25f })
+        foreach (var side in new[] { -1, 1 })
+        {
+            var aim = Quaternion.Euler(0f, -side * 35f, 0f) * root.transform.forward;
+            var wing = Vector3.Cross(Vector3.up, aim) * side;
+            motion.TriggerHeader(height, wing * 0.75f + Vector3.up * height, aim);
+            Pose(0f);
+            Assert.That(Vector3.Dot(rig.Head.forward, wing), Is.GreaterThan(0.2f));
+            Assert.That(Vector3.Dot(rig.VisualRoot.forward, aim), Is.GreaterThan(0.99f));
+            Pose(0.12f);
+            var facing = Vector3.ProjectOnPlane(rig.Head.forward, Vector3.up).normalized;
+            Assert.That(Vector3.Dot(facing, aim), Is.GreaterThan(0.99f));
+            Pose(0.5f);
+            Assert.That(root.transform.rotation, Is.EqualTo(original));
+            Assert.That(Vector3.Dot(rig.VisualRoot.forward, root.transform.forward), Is.GreaterThan(0.99f));
+            Assert.That(body.linearVelocity, Is.EqualTo(Vector3.zero));
+        }
+    }
+
+    [Test]
     public void StridesPlantTheBootAndActionsReachForward()
     {
         root = new GameObject("Motion test");
