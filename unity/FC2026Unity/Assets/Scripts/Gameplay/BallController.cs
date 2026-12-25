@@ -39,6 +39,7 @@ namespace FC2026.Gameplay
         public Rigidbody Body => body;
         public Transform LastKicker { get; private set; }
         public FootballPlayerController Owner => owner;
+        public bool IsHeldByKeeper { get; private set; }
         public bool IsDirectThrowInDelivery { get; private set; }
         public bool IsIndirectFreeKickDelivery { get; private set; }
         public bool IsDirectFreeKickDelivery { get; private set; }
@@ -216,7 +217,8 @@ namespace FC2026.Gameplay
 
             if (owner != null)
             {
-                UpdateDribble();
+                if (!IsHeldByKeeper)
+                    UpdateDribble();
                 return;
             }
 
@@ -437,7 +439,7 @@ namespace FC2026.Gameplay
 
         public void Claim(FootballPlayerController player)
         {
-            if (!CanBeControlledBy(player) || owner == player)
+            if (IsHeldByKeeper || !CanBeControlledBy(player) || owner == player)
                 return;
 
             var match = MatchManager3D.Instance;
@@ -479,6 +481,16 @@ namespace FC2026.Gameplay
 
             CushionReception(player, keeperSave);
             owner = player;
+            if (keeperSave)
+            {
+                IsHeldByKeeper = true;
+                body.linearVelocity = body.angularVelocity = Vector3.zero;
+                body.useGravity = body.detectCollisions = false;
+                body.interpolation = RigidbodyInterpolation.None;
+                if (trail != null)
+                    trail.emitting = false;
+                visual?.ResetPose(Position);
+            }
             LastKicker = player.transform;
             lastTouchTime = Time.time;
             cooldownUntil = Time.time + 0.1f;
@@ -603,9 +615,29 @@ namespace FC2026.Gameplay
             IgnoreCollisionsWith(player, 0.4f);
         }
 
+        // Called after the rig finishes posing so the ball follows the gloves through landing.
+        internal void FollowGloves(Vector3 centre)
+        {
+            var depth = PitchBoundary.PitchLength * 0.5f;
+            var width = PitchBoundary.GoalWidth * 0.5f + 16.5f;
+            centre.x = Mathf.Clamp(centre.x, -width, width);
+            centre.z = owner.TeamDirection * Mathf.Clamp(centre.z * owner.TeamDirection, -depth, -depth + 16.5f);
+            centre.y = Mathf.Max(GroundY, centre.y);
+            body.position = centre;
+        }
+
+        private void EndKeeperHold()
+        {
+            if (!IsHeldByKeeper)
+                return;
+            IsHeldByKeeper = false;
+            body.useGravity = body.detectCollisions = true;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+        }
+
         public void Steal(FootballPlayerController player)
         {
-            if (player == null)
+            if (player == null || IsHeldByKeeper)
                 return;
 
             var match = MatchManager3D.Instance;
@@ -635,6 +667,7 @@ namespace FC2026.Gameplay
 
         public void ReleasePossession(bool touched = true)
         {
+            EndKeeperHold();
             if (owner != null)
             {
                 if (touched)
@@ -684,7 +717,15 @@ namespace FC2026.Gameplay
             IsDirectGoalKickDelivery = false;
             IsDirectCornerDelivery = false;
             IsDirectKickoffDelivery = false;
-            if (kickerController != null)
+            if (IsHeldByKeeper)
+            {
+                // Start the outlet at boot height so the existing pass trajectory still applies.
+                var release = owner.transform.position + flat * DribbleDistance;
+                release.y = GroundY;
+                body.position = release;
+                visual?.ResetPose(release);
+            }
+            if (kickerController != null || IsHeldByKeeper)
                 ReleasePossession(false);
             else
                 owner = null;
@@ -735,6 +776,7 @@ namespace FC2026.Gameplay
 
         public void ResetBall(Vector3 position)
         {
+            EndKeeperHold();
             owner = null;
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;

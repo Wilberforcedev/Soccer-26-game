@@ -39,6 +39,11 @@ namespace FC2026.Gameplay
         {
             if (ball == null) return;
             var position = ball.Position;
+            if (ball.IsHeldByKeeper)
+            {
+                previousPosition = position;
+                return;
+            }
             var travel = position - previousPosition;
             previousPosition = position;
             var radius = ball.WorldRadius;

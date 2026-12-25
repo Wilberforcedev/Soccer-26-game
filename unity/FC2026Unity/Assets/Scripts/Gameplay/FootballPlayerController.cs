@@ -973,7 +973,7 @@ namespace FC2026.Gameplay
         {
             var ball = BallController.Instance;
             var match = MatchManager3D.Instance;
-            if (ball == null || tackleCooldown > 0f || kickLock > 0f ||
+            if (ball == null || ball.IsHeldByKeeper || tackleCooldown > 0f || kickLock > 0f ||
                 (match != null && (!MatchManager3D.IsLive || match.ShouldHoldForSetPiece(this))))
                 return false;
 

@@ -478,6 +478,7 @@ public sealed class QuickMatchTests
 
             ball.ResetBall(spot);
             ball.ForcePossession(keeper);
+            Assert.That(ball.IsHeldByKeeper, Is.False, "Restart possession stays at the feet");
             var ai = keeper.GetComponent<SimpleFootballAI>();
             ai.enabled = true;
             ai.SendMessage("DistributeFromGoal", ball, SendMessageOptions.RequireReceiver);
@@ -895,6 +896,24 @@ public sealed class QuickMatchTests
             ball.Body.linearVelocity = Vector3.back * (direction * 6f);
             ai.SendMessage("UpdateGoalkeeper", ball, SendMessageOptions.RequireReceiver);
             Assert.That(ball.Owner, Is.EqualTo(keeper), "Diving must not disable saves");
+            Assert.That(ball.IsHeldByKeeper, Is.True);
+            var attacker = players.First(p => p.TeamId != keeper.TeamId && !p.IsGoalkeeper);
+            ball.Steal(attacker);
+            ball.Claim(attacker);
+            Assert.That(ball.Owner, Is.EqualTo(keeper));
+            foreach (var step in new[] { 0.05f, 0.25f, 0.4f })
+            {
+                motion.SendMessage("UpdatePose", step, SendMessageOptions.RequireReceiver);
+                var centre = (rig.LeftHand.position + rig.RightHand.position) * 0.5f;
+                Assert.That(Vector3.Distance(ball.Body.position, centre), Is.LessThan(0.01f));
+                Assert.That(Vector3.Distance(rig.LeftHand.position, rig.RightHand.position),
+                    Is.EqualTo(0.33f).Within(0.015f));
+            }
+            ball.Kick(Vector3.forward * direction, 12f, 0f, keeper.transform);
+            Assert.That(ball.IsHeldByKeeper, Is.False);
+            Assert.That(ball.Body.detectCollisions && ball.Body.useGravity, Is.True);
+            Assert.That(ball.Body.position.y, Is.LessThan(0.15f));
+            Assert.That(ball.Velocity.z * direction, Is.Positive);
             ai.enabled = false;
             keeper.transform.position = previousPosition;
 
@@ -907,6 +926,7 @@ public sealed class QuickMatchTests
                 ball.Claim(keeper);
                 Assert.That(ball.Owner, Is.Null);
                 Assert.That(ball.LastKicker, Is.EqualTo(keeper.transform));
+                Assert.That(ball.IsHeldByKeeper, Is.False);
                 Assert.That(ball.Velocity.x * side, Is.Positive, "Spill must go wide");
                 Assert.That(ball.Velocity.z * direction, Is.Positive, "Spill must travel upfield");
                 Assert.That(ball.IsFree, Is.False, "Prevent immediate reclaim");

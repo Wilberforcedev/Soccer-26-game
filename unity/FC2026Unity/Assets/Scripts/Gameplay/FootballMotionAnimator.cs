@@ -111,6 +111,24 @@ namespace FC2026.Gameplay
                 if (kickTimer > 0f)
                     ApplyKick();
             }
+
+            var held = BallController.Instance;
+            if (held != null && held.IsHeldByKeeper && held.Owner == playerController)
+            {
+                CradleArm(rig.LeftUpperArm, rig.LeftLowerArm, -1f);
+                CradleArm(rig.RightUpperArm, rig.RightLowerArm, 1f);
+                held.FollowGloves((rig.LeftHand.position + rig.RightHand.position) * 0.5f);
+            }
+        }
+
+        private void CradleArm(Transform upper, Transform lower, float side)
+        {
+            // Keep a fixed glove spacing even on broad shoulders and shorter arms.
+            var elbowX = side * 0.23f;
+            var upperRoll = Mathf.Asin((elbowX - upper.localPosition.x) / -lower.localPosition.y);
+            var lowerRoll = Mathf.Asin((side * 0.165f - elbowX) / (0.28f * rig.HeightScale));
+            upper.localRotation = Quaternion.Euler(-40f, 0f, upperRoll * Mathf.Rad2Deg);
+            lower.rotation = rig.Chest.rotation * Quaternion.Euler(-109f, 0f, lowerRoll * Mathf.Rad2Deg);
         }
 
         private void ApplyBasePose(float speed01)
