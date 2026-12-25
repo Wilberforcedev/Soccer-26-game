@@ -91,6 +91,50 @@ public sealed class QuickMatchTests
     }
 
     [Test]
+    public void PassesOpenTheBootAndBackheelsKeepThePlayerFacingForward()
+    {
+        root = new GameObject("Pass test");
+        var body = root.AddComponent<Rigidbody>();
+        body.useGravity = false;
+        var motion = FootballVisualFactory.EnsureAnimatedRig(root, false, 0.5f);
+        var rig = root.GetComponent<ProceduralHumanoidRig>();
+        root.transform.rotation = Quaternion.Euler(0f, -65f, 0f);
+        void Pose(float dt) => motion.SendMessage("UpdatePose", dt, SendMessageOptions.RequireReceiver);
+        foreach (var side in new[] { -1, 1 })
+        {
+            var left = side < 0;
+            var foot = left ? rig.LeftFoot : rig.RightFoot;
+            var plant = left ? rig.RightFoot : rig.LeftFoot;
+            var aim = root.transform.right * side;
+            motion.TriggerPass(left, aim, 12f, 0.025f, 0f, 0.12f);
+            Pose(0.14f);
+            var low = foot.position.y;
+            Assert.That(Vector3.Dot(plant.forward, aim), Is.GreaterThan(0.99f));
+            Assert.That(Vector3.SignedAngle(aim, Vector3.ProjectOnPlane(foot.forward, Vector3.up),
+                Vector3.up) * side, Is.GreaterThan(45f));
+
+            motion.TriggerPass(left, aim, 22f, 0.42f, 0.8f, 0.12f);
+            Pose(0.14f);
+            Assert.That(foot.position.y, Is.GreaterThan(low + 0.15f));
+            Assert.That(Vector3.Dot(foot.forward, aim), Is.GreaterThan(0.98f));
+
+            var behind = -root.transform.forward;
+            motion.TriggerPass(left, behind, 11f, 0.025f, 0f, 0.12f);
+            Pose(0f);
+            Assert.That(root.transform.InverseTransformPoint(foot.position).z, Is.Positive);
+            Pose(0.14f);
+            Assert.That(root.transform.InverseTransformPoint(foot.position).z, Is.LessThan(-0.25f));
+            Assert.That(Vector3.Dot(plant.forward, behind), Is.LessThan(-0.99f));
+
+            motion.TriggerPass(left, behind, 21f, 0.25f, 0f, 0.12f);
+            Pose(0.14f);
+            Assert.That(Vector3.Dot(plant.forward, behind), Is.GreaterThan(0.99f));
+            Pose(0.5f);
+            Assert.That(Vector3.Dot(foot.forward, root.transform.forward), Is.GreaterThan(0.99f));
+        }
+    }
+
+    [Test]
     public void StridesPlantTheBootAndActionsReachForward()
     {
         root = new GameObject("Motion test");

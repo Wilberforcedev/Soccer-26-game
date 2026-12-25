@@ -974,8 +974,8 @@ namespace FC2026.Gameplay
                 ? (ahead.x < 0f ? -1f : 1f)
                 : (leftSpace > rightSpace ? -1f : 1f);
             var clearance = new Vector3(side * 0.55f, 0f, attackDirection).normalized;
-            motion?.TriggerPass(ball.IsHeldByKeeper ? controller.PrefersLeftFoot : side < 0f);
-            ball.Kick(clearance, 25f, 0.42f, transform);
+            controller.KickDelivery(ball, ball.IsHeldByKeeper ? controller.PrefersLeftFoot : side < 0f,
+                clearance, 25f, 0.42f);
         }
 
         private void UpdateGoalkeeper(BallController ball)

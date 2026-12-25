@@ -39,11 +39,13 @@ namespace FC2026.Gameplay
         private float throwInTimer;
         private float offBalanceSide = 1f;
         private float kickIntensity = 1f;
-        private Vector3 shotDirection;
-        private float shotYaw;
-        private float shotLift;
-        private float shotCurl;
-        private float shotContactHeight;
+        private Vector3 kickDirection;
+        private float kickYaw;
+        private float kickLift;
+        private float kickCurl;
+        private float kickContactHeight;
+        private bool backheel;
+        private float bootOpening;
         private float diveSide = 1f;
         private float diveHeight;
         private float diveReachTime;
@@ -439,6 +441,7 @@ namespace FC2026.Gameplay
             right.z -= stagger;
 
             var yaw = 0f;
+            var opening = 0f;
             if (kickTimer > 0f)
             {
                 // Physics releases on input. Begin at contact and follow through
@@ -447,23 +450,30 @@ namespace FC2026.Gameplay
                 var follow = Mathf.SmoothStep(0f, 1f, t / 0.31f);
                 var blend = 1f - Mathf.SmoothStep(0f, 1f, (t - 0.31f) / 0.69f);
                 var side = kickWithLeftFoot ? -1f : 1f;
-                if (shotDirection.sqrMagnitude > 0f)
+                if (kickDirection.sqrMagnitude > 0f)
                 {
                     // Keep the swing on the launch line even if the player
                     // steers away. Unwrap yaw across the +/-180 degree seam.
-                    var angle = Vector3.SignedAngle(transform.forward, shotDirection, Vector3.up);
-                    shotYaw += Mathf.DeltaAngle(shotYaw, angle);
-                    yaw = shotYaw * blend;
+                    var angle = Vector3.SignedAngle(transform.forward, kickDirection, Vector3.up);
+                    kickYaw += Mathf.DeltaAngle(kickYaw, angle);
+                    yaw = kickYaw * blend;
                     rig.VisualRoot.localRotation = Quaternion.Euler(0f, yaw, 0f) * rig.VisualRoot.localRotation;
                 }
                 var turn = Quaternion.Euler(0f, yaw, 0f);
-                var rise = 0.33f + shotLift * 0.13f;
-                var extension = 0.21f - shotLift * 0.09f;
-                var strike = turn * new Vector3(side * 0.075f + shotCurl * follow * 0.13f,
-                    0.19f + shotContactHeight * (1f - follow) + follow * rise * kickIntensity,
+                var rise = 0.33f + kickLift * 0.13f;
+                var extension = 0.21f - kickLift * 0.09f;
+                var strike = turn * new Vector3(side * 0.075f + kickCurl * follow * 0.13f,
+                    0.19f + kickContactHeight * (1f - follow) + follow * rise * kickIntensity,
                     0.41f + follow * extension * kickIntensity) * height;
+                if (backheel)
+                {
+                    // The heel travels through the ball while the support leg stays planted.
+                    strike = turn * new Vector3(side * 0.14f, 0.15f + 0.14f * follow,
+                        Mathf.Lerp(0.34f, -0.33f, follow)) * height;
+                }
+                opening = side * bootOpening * blend;
                 var plant = turn * new Vector3(-side * 0.16f, 0.07f, 0.01f) * height;
-                var pitch = 12f - shotLift * 24f;
+                var pitch = 12f - kickLift * 24f;
                 leftPitch = Mathf.Lerp(leftPitch, kickWithLeftFoot ? pitch : 0f, blend);
                 rightPitch = Mathf.Lerp(rightPitch, kickWithLeftFoot ? 0f : pitch, blend);
                 left = Vector3.Lerp(left, kickWithLeftFoot ? strike : plant, blend);
@@ -472,8 +482,8 @@ namespace FC2026.Gameplay
             else if (receptionTimer > 0f)
                 ApplyReception(ref left, ref right, ref leftPitch, ref rightPitch);
 
-            PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot, left, leftPitch, yaw);
-            PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot, right, rightPitch, yaw);
+            PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot, left, leftPitch, yaw, kickWithLeftFoot ? opening : 0f);
+            PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot, right, rightPitch, yaw, kickWithLeftFoot ? 0f : opening);
         }
 
         private Vector3 StepTarget(float phase, float stance, Vector3 step, float lift, float x, out float pitch)
@@ -487,7 +497,8 @@ namespace FC2026.Gameplay
             return new Vector3(x, 0.07f * rig.HeightScale + rise, 0f) + step * offset;
         }
 
-        private void PlaceFoot(Transform thigh, Transform shin, Transform foot, Vector3 target, float pitch = 0f, float yaw = 0f)
+        private void PlaceFoot(Transform thigh, Transform shin, Transform foot, Vector3 target,
+            float pitch = 0f, float yaw = 0f, float opening = 0f)
         {
             var delta = transform.TransformPoint(target) - thigh.position;
             var upper = -shin.localPosition.y;
@@ -501,7 +512,7 @@ namespace FC2026.Gameplay
             var knee = axis * along + Vector3.ProjectOnPlane(facing * Vector3.forward, axis).normalized * bend;
             thigh.rotation = Quaternion.FromToRotation(Vector3.down, knee) * facing;
             shin.rotation = Quaternion.FromToRotation(Vector3.down, axis * reach - knee) * facing;
-            foot.rotation = facing * Quaternion.Euler(pitch, 0f, 0f);
+            foot.rotation = facing * Quaternion.Euler(pitch, opening, 0f);
         }
 
         private void ApplyKick()
@@ -509,7 +520,7 @@ namespace FC2026.Gameplay
             var side = kickWithLeftFoot ? -1f : 1f;
             var weight = Mathf.SmoothStep(0f, 1f, kickTimer / KickDuration);
             rig.Chest.localRotation = Quaternion.Slerp(rig.Chest.localRotation,
-                Quaternion.Euler(12f * kickIntensity - shotLift * 17f, side * 16f + shotCurl * 14f, -side * 7f), weight);
+                Quaternion.Euler(12f * kickIntensity - kickLift * 17f, side * 16f + kickCurl * 14f, -side * 7f), weight);
             rig.LeftUpperArm.localRotation = Quaternion.Slerp(rig.LeftUpperArm.localRotation,
                 Quaternion.Euler(-side * 22f, 0f, 24f), weight);
             rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
@@ -635,6 +646,22 @@ namespace FC2026.Gameplay
             TriggerKick(0.62f, leftFoot);
         }
 
+        public void TriggerPass(bool leftFoot, Vector3 direction, float speed, float lift, float curve, float contactHeight)
+        {
+            TriggerKick(Mathf.Lerp(0.48f, 0.92f, Mathf.InverseLerp(8f, 25f, speed)), leftFoot);
+            var ground = lift < 0.08f;
+            backheel = !goalkeeper && ground && speed <= 16f && contactHeight <= 0.33f &&
+                       Vector3.Dot(transform.forward, direction.normalized) < -0.8f;
+            AimKick(backheel ? -direction : direction, curve, contactHeight);
+            if (backheel)
+                return;
+
+            // Open the inside of the foot for a rolling pass. Use the instep
+            // and lift the toe as the delivery gets higher.
+            bootOpening = Mathf.Lerp(52f, 4f, Mathf.InverseLerp(0.025f, 0.32f, lift));
+            kickLift = ground ? -0.38f : Mathf.InverseLerp(0.1f, 0.43f, lift);
+        }
+
         public void TriggerShot(bool leftFoot = false)
         {
             TriggerKick(1f, leftFoot);
@@ -643,12 +670,17 @@ namespace FC2026.Gameplay
         public void TriggerShot(bool leftFoot, Vector3 direction, float lift, float curve, float charge, float contactHeight)
         {
             TriggerKick(Mathf.Lerp(0.9f, 1.12f, charge), leftFoot);
-            shotDirection = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
-            shotYaw = Vector3.SignedAngle(transform.forward, shotDirection, Vector3.up);
+            AimKick(direction, curve, contactHeight);
             // Map the actual launch parameters onto the driven, normal and chip poses.
-            shotLift = Mathf.InverseLerp(0.15f, 0.5f, lift) - Mathf.InverseLerp(0.085f, 0.02f, lift);
-            shotCurl = Mathf.Clamp(curve / 9f, -1f, 1f);
-            shotContactHeight = Mathf.Clamp(contactHeight / rig.HeightScale - 0.19f, 0f, 0.43f);
+            kickLift = Mathf.InverseLerp(0.15f, 0.5f, lift) - Mathf.InverseLerp(0.085f, 0.02f, lift);
+        }
+
+        private void AimKick(Vector3 direction, float curve, float contactHeight)
+        {
+            kickDirection = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
+            kickYaw = Vector3.SignedAngle(transform.forward, kickDirection, Vector3.up);
+            kickCurl = Mathf.Clamp(curve / 9f, -1f, 1f);
+            kickContactHeight = Mathf.Clamp(contactHeight / rig.HeightScale - 0.19f, 0f, 0.43f);
         }
 
         public void TriggerThrowIn()
@@ -668,8 +700,10 @@ namespace FC2026.Gameplay
         public void TriggerKick(float intensity = 1f, bool leftFoot = false)
         {
             receptionTimer = 0f;
-            shotDirection = Vector3.zero;
-            shotYaw = shotLift = shotCurl = shotContactHeight = 0f;
+            backheel = false;
+            bootOpening = 0f;
+            kickDirection = Vector3.zero;
+            kickYaw = kickLift = kickCurl = kickContactHeight = 0f;
             kickIntensity = Mathf.Clamp(intensity, 0.45f, 1.15f);
             kickWithLeftFoot = leftFoot;
             kickTimer = KickDuration;

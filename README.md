@@ -21,6 +21,7 @@ The current 3D build includes:
 - A cyan ring follows the controlled player and their number appears beside the stamina bar. Soft contact shadows help judge ball height and player position.
 - Match shirts carry each starter’s squad number on both sides, with contrasting trim and a chest crest. Goalkeepers wear chevrons, and conflicting kits switch colours for the match.
 - Directional running, side steps and backpedalling with bending knees, planted boots and left- or right-footed kick follow-through
+- Players open the inside of the boot for ground passes and lift the foot for crosses. Short, low passes directly behind an outfield player can use a backheel.
 - Shot animations turn the hips and planted boot toward the launch direction. Low drives extend forward, chips lift the toe, and finesse shots sweep sideways.
 - A 32-panel match ball rolls with ground travel and shows backspin on lofted deliveries. A short trail follows fast shots.
 - Double-sided goal nets ripple where a scoring shot lands. The camera holds the goal in view briefly before following the scorer.
