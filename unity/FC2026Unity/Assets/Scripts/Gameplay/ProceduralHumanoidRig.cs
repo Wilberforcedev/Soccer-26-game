@@ -49,7 +49,8 @@ namespace FC2026.Gameplay
             int skinTone = -1,
             int hairColor = -1,
             int faceVariant = -1,
-            int shirtNumber = 0)
+            int shirtNumber = 0,
+            float styleSeed = 0f)
         {
             HeightScale = Mathf.Clamp(heightScale, 0.88f, 1.18f);
             WidthScale = Mathf.Clamp(widthScale, 0.82f, 1.18f);
@@ -117,8 +118,9 @@ namespace FC2026.Gameplay
             CreatePart("Right Ear", PrimitiveType.Sphere, Head, new Vector3(0.145f, 0.005f, 0f), new Vector3(0.075f, 0.105f, 0.075f), detailedSkin);
             CreatePart("Left Ear Fold", PrimitiveType.Sphere, Head, new Vector3(-0.15f, 0.01f, 0.058f), new Vector3(0.035f, 0.063f, 0.018f), detailedSkin);
             CreatePart("Right Ear Fold", PrimitiveType.Sphere, Head, new Vector3(0.15f, 0.01f, 0.058f), new Vector3(0.035f, 0.063f, 0.018f), detailedSkin);
-            CreatePart("Hair", PrimitiveType.Sphere, Head, new Vector3(0f, 0.12f, -0.065f), new Vector3(0.31f, 0.14f, 0.30f), detailedHair);
-            CreateTexturedFace();
+            int style = Mathf.FloorToInt(Mathf.Repeat(styleSeed, 1f) * 4f);
+            CreateHair(detailedHair, style);
+            CreateTexturedFace(detailedSkin.color, Mathf.Repeat(styleSeed * 17f, 1f));
 
             // Pair each left and right part on the same mesh. Rounded ends overlap
             // the adjacent bone so the elbows and knees stay covered in flexion.
@@ -199,22 +201,86 @@ namespace FC2026.Gameplay
             return asset;
         }
 
-        private void CreateTexturedFace()
+        // A fitted cap follows the scalp from the nape to the forehead.
+        // The squad seed chooses a close crop, raised top, side sweep or curls.
+        private void CreateHair(Material material, int style)
+        {
+            const int sides = 32;
+            const int rows = 9;
+            var vertices = new Vector3[rows * sides + 1];
+            var uv = new Vector2[vertices.Length];
+            var indices = new int[(2 * rows - 1) * sides * 3];
+            var height = style switch { 1 => .042f, 2 => .027f, 3 => .035f, _ => .006f };
+            int top = vertices.Length - 1;
+            vertices[top] = Vector3.up * (.175f + height);
+            uv[top] = Vector2.one * .5f;
+            int index = 0;
+            for (int side = 0; side < sides; side++)
+            {
+                float angle = side * 2f * Mathf.PI / sides;
+                float x = Mathf.Cos(angle);
+                float z = Mathf.Sin(angle);
+                float hairline = .18f + .54f * z + .06f * Mathf.Cos(4f * angle);
+                float start = Mathf.Asin(hairline);
+                for (int row = 0; row < rows; row++)
+                {
+                    float t = row / (float)rows;
+                    float latitude = Mathf.Lerp(start, Mathf.PI * .5f, t);
+                    float radius = Mathf.Cos(latitude);
+                    float lift = Mathf.Sin(t * Mathf.PI * .5f);
+                    float volume = style == 3 ? .013f + .005f * Mathf.Cos(10f * angle + row * 2f) : 0f;
+                    float sweep = style == 2 ? .012f * Mathf.Sin(t * Mathf.PI) * (1f + x) : 0f;
+                    int i = row * sides + side;
+                    int next = row * sides + (side + 1) % sides;
+                    vertices[i] = new Vector3(
+                        x * radius * (.154f + volume) + sweep,
+                        .175f * Mathf.Sin(latitude) + height * lift + .65f * sweep,
+                        z * radius * (.149f + volume));
+                    uv[i] = new Vector2(.5f + x * radius * .5f, .5f + z * radius * .5f);
+                    indices[index++] = i;
+                    indices[index++] = row == rows - 1 ? top : i + sides;
+                    indices[index++] = next;
+                    if (row == rows - 1) continue;
+                    indices[index++] = next;
+                    indices[index++] = i + sides;
+                    indices[index++] = next + sides;
+                }
+            }
+            var mesh = TrackRuntimeAsset(new Mesh { name = "Hairstyle " + style });
+            mesh.vertices = vertices;
+            mesh.uv = uv;
+            mesh.triangles = indices;
+            mesh.RecalculateNormals();
+            AttachMesh("Hair", Head, material, mesh);
+        }
+
+        private void CreateTexturedFace(Color skin, float variation)
         {
             var resourcePath = useOwnerFace ? "PlayerFaces/owner_face" : "PlayerFaces/face_0" + (faceVariantIndex + 1);
             var faceTexture = Resources.Load<Texture2D>(resourcePath);
             if (faceTexture == null)
-                return;
+                faceTexture = Resources.Load<Texture2D>("PlayerFaces/face_02");
+            if (faceTexture == null) return;
 
-            const int rings = 18;
-            const int sides = 40;
-            const float faceRadiusX = 0.235f;
-            const float faceRadiusY = 0.285f;
-            const float faceCenterY = -0.005f;
+            // Primitive spheres use diameters, so match half the Head Mesh scale.
+            const int rings = 12;
+            const int sides = 32;
+            float faceRadiusX = Mathf.Lerp(.116f, .128f, variation);
+            const float faceRadiusY = .136f;
+            const float faceCenterY = -.009f;
+            Vector3 Surface(float x, float y)
+            {
+                float baseZ = .145f * Mathf.Sqrt(Mathf.Max(0f,
+                    1f - x * x / (.15f * .15f) - y * y / (.17f * .17f)));
+                float bridge = x / .023f;
+                float tip = (y + .031f) / .036f;
+                float nose = Mathf.Lerp(.016f, .025f, variation) * Mathf.Exp(-bridge * bridge - tip * tip);
+                return new Vector3(x, y, baseZ + .002f + nose);
+            }
             var vertices = new Vector3[1 + rings * sides];
             var uvs = new Vector2[vertices.Length];
             var triangles = new int[sides * 3 + (rings - 1) * sides * 6];
-            vertices[0] = new Vector3(0f, faceCenterY, 0.294f);
+            vertices[0] = Surface(0f, faceCenterY);
             uvs[0] = new Vector2(0.5f, 0.5f);
 
             for (var ring = 1; ring <= rings; ring++)
@@ -225,9 +291,8 @@ namespace FC2026.Gameplay
                     var angle = side * Mathf.PI * 2f / sides;
                     var x = Mathf.Cos(angle) * faceRadiusX * radius;
                     var y = faceCenterY + Mathf.Sin(angle) * faceRadiusY * radius;
-                    var ellipsoid = Mathf.Max(0.04f, 1f - x * x / (0.30f * 0.30f) - y * y / (0.34f * 0.34f));
                     var index = 1 + (ring - 1) * sides + side;
-                    vertices[index] = new Vector3(x, y, 0.29f * Mathf.Sqrt(ellipsoid) + 0.003f);
+                    vertices[index] = Surface(x, y);
                     uvs[index] = new Vector2(0.5f + x / (2f * faceRadiusX), 0.5f + (y - faceCenterY) / (2f * faceRadiusY));
                 }
             }
@@ -261,9 +326,20 @@ namespace FC2026.Gameplay
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
-            var shader = Shader.Find("Standard");
-            var faceMaterial = TrackRuntimeAsset(new Material(shader) { mainTexture = faceTexture });
-            faceMaterial.SetFloat("_Glossiness", 0.22f);
+            var shader = Resources.Load<Shader>("FaceDetail");
+            bool blend = shader != null && shader.isSupported && shader.name == "Soccer/FaceDetail";
+            var faceMaterial = TrackRuntimeAsset(new Material(blend ? shader : Shader.Find("Standard")));
+            faceMaterial.mainTexture = faceTexture;
+            if (blend)
+            {
+                faceMaterial.SetColor("_Skin", skin);
+                faceMaterial.SetColor("_Reference", new Color(.54f, .35f, .26f));
+            }
+            else
+            {
+                faceMaterial.mainTextureScale = new Vector2(.76f, .88f);
+                faceMaterial.mainTextureOffset = new Vector2(.12f, .06f);
+            }
             var face = new GameObject("Photographic Face Texture");
             face.transform.SetParent(Head, false);
             face.AddComponent<MeshFilter>().sharedMesh = mesh;

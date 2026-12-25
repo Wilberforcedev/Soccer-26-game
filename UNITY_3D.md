@@ -56,7 +56,9 @@ The first Unity migration includes:
 - deterministic worldwide club and player database
 - country/league/club career browser with a 16-club league table
 
-Players use procedural humanoid body meshes with a tapered torso, shaped shoulders and hips, articulated limbs, hands and football boots. Each generated player supplies skin tone, hair colour, face variant, height and build, which are applied by `ProceduralHumanoidRig`; three fictional photographic face textures are loaded from `Assets/Resources/PlayerFaces`. Kits use the generated club colours and the goalkeeper kit uses the club's goalkeeper colour. The owner portrait and face map are also included for future created players; call `FootballVisualFactory.EnsureGeneratedPlayerRig` when creating those players. The current heads remain procedural, with face textures mapped onto their front; custom sculpted heads, side-profile textures and facial animation remain future upgrades.
+Players use procedural humanoid meshes with articulated limbs, fitted boots and four hairstyles selected from the player seed. The face follows the skull with a raised nose and a portrait blended into the skin. The kit uses the club colours and the goalkeeper kit uses the goalkeeper colour.
+
+The only intact portrait in `Assets/Resources/PlayerFaces` is `face_02.jpg`. Missing variants and custom players use this portrait as a fallback. The original data for four truncated files is preserved in `unity/damaged-portraits` outside the Unity project. To restore distinct portraits, supply intact JPEGs named `face_01.jpg`, `face_03.jpg` and `owner_face.jpg` in the resource folder. The jersey portrait is unused by the match rig.
 
 ## Worldwide fictional career
 

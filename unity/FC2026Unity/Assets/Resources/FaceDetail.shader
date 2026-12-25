@@ -1,0 +1,33 @@
+Shader "Soccer/FaceDetail"
+{
+    Properties
+    {
+        _MainTex ("Portrait", 2D) = "white" {}
+        _Skin ("Skin", Color) = (1,1,1,1)
+        _Reference ("Portrait midtone", Color) = (1,1,1,1)
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        CGPROGRAM
+        #pragma surface surf Standard
+        #pragma target 3.0
+
+        sampler2D _MainTex;
+        half4 _Skin, _Reference;
+        struct Input { float2 uv_MainTex; };
+
+        void surf(Input IN, inout SurfaceOutputStandard o)
+        {
+            float2 p = IN.uv_MainTex * 2.0 - 1.0;
+            half mask = 1.0h - smoothstep(0.68h, 0.99h, dot(p,p));
+            // Crop background and ears. Blend the cheeks into the head material.
+            half3 portrait = tex2D(_MainTex, 0.5 + p * float2(0.38, 0.44)).rgb;
+            half3 detail = portrait / max(_Reference.rgb, 0.02h);
+            o.Albedo = saturate(_Skin.rgb * lerp(half3(1,1,1), detail, mask));
+            o.Smoothness = 0.22h;
+        }
+        ENDCG
+    }
+    FallBack "Diffuse"
+}

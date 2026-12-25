@@ -30,7 +30,7 @@ namespace FC2026.Gameplay
             var rig = existingRig ?? player.AddComponent<ProceduralHumanoidRig>();
             if (!rig.IsReady)
                 rig.Build(shirt, shorts, skin, hair, socks, boots, heightScale, widthScale, goalkeeper,
-                    useOwnerFace, skinTone, hairColor, faceVariant, shirtNumber);
+                    useOwnerFace, skinTone, hairColor, faceVariant, shirtNumber, styleSeed);
 
             foreach (var renderer in originalRenderers)
                 renderer.enabled = false;

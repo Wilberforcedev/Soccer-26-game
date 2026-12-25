@@ -95,6 +95,37 @@ public sealed class QuickMatchTests
         Assert.That(view.y, Is.InRange(0.05f, 0.95f), point.ToString());
     }
 
+    [TestCase(0, 0, false)]
+    [TestCase(1, 1, false)]
+    [TestCase(2, 2, false)]
+    [TestCase(3, 0, true)]
+    public void FittedHairAndPortraitStayOnTheHead(int style, int variant, bool owner)
+    {
+        root = new GameObject("Head test");
+        root.AddComponent<Rigidbody>().useGravity = false;
+        FootballVisualFactory.EnsureAnimatedRig(root, false, style * .25f, owner, faceVariant: variant);
+        var head = root.GetComponent<ProceduralHumanoidRig>().Head;
+        var hair = head.Find("Hair").GetComponent<MeshFilter>().sharedMesh;
+        Assert.That(hair.name, Is.EqualTo("Hairstyle " + style));
+        foreach (var v in hair.vertices)
+        {
+            var scaled = new Vector3(v.x / .15f, v.y / .17f, v.z / .145f);
+            Assert.That(scaled.sqrMagnitude, Is.GreaterThan(1f), "Scalp clipping");
+        }
+
+        var face = head.Find("Photographic Face Texture");
+        Assert.That(face, Is.Not.Null);
+        var material = face.GetComponent<MeshRenderer>().sharedMaterial;
+        Assert.That(material.mainTexture, Is.Not.Null);
+        var shader = Resources.Load<Shader>("FaceDetail");
+        Assert.That(shader, Is.Not.Null);
+        if (shader.isSupported) Assert.That(material.shader, Is.EqualTo(shader));
+        var bounds = face.GetComponent<MeshFilter>().sharedMesh.bounds;
+        Assert.That(bounds.extents.x, Is.LessThan(.15f));
+        Assert.That(bounds.extents.y, Is.LessThan(.17f));
+        Assert.That(bounds.max.z, Is.InRange(.15f, .175f));
+    }
+
     [Test]
     public void ProfiledLimbsShareGeometryAndBootSolesMeetTheGround()
     {
