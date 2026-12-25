@@ -557,8 +557,39 @@ public sealed class QuickMatchTests
         }
     }
 
+    [UnityTest]
+    public IEnumerator CornerFabricMovesWithoutDetachingFromPole()
+    {
+        root = new GameObject("Fabric test");
+        var mesh = root.AddComponent<CornerFlagCloth>().CreateMesh();
+        var initial = mesh.vertices;
+        yield return new WaitForSeconds(0.12f);
+        var moved = mesh.vertices;
+        Assert.That(moved, Is.Not.EqualTo(initial));
+        for (int i = 0; i < moved.Length; i++)
+        {
+            Assert.That(mesh.bounds.Contains(moved[i]), Is.True);
+            if (i % 13 == 0)
+                Assert.That(moved[i], Is.EqualTo(initial[i]));
+            else
+                Assert.That(Vector3.Distance(moved[i], moved[i - 1]), Is.EqualTo(0.52f / 12f).Within(0.00001f));
+        }
+        var normals = mesh.normals;
+        Assert.That(Vector3.Dot(normals[0], normals[normals.Length / 2]), Is.LessThan(-0.99f));
+    }
+
     private static void CheckStadium(Transform stadium, int playerCount)
     {
+        var flags = stadium.Cast<Transform>().Where(t => t.name == "Corner Flag").ToArray();
+        Assert.That(flags.Length, Is.EqualTo(4));
+        var fabric = flags[0].GetComponent<MeshFilter>().sharedMesh;
+        foreach (var flag in flags)
+        {
+            Assert.That(flag.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(fabric));
+            Assert.That(flag.GetComponent<Collider>(), Is.Null);
+            Assert.That(Mathf.Abs(flag.position.x), Is.EqualTo(34f));
+            Assert.That(Mathf.Abs(flag.position.z), Is.EqualTo(52.5f));
+        }
         var paint = stadium.Find("Pitch paint");
         Assert.That(paint.GetComponent<Collider>(), Is.Null);
         var markings = paint.GetComponent<MeshRenderer>().bounds;

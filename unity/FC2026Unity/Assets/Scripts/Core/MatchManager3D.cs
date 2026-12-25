@@ -1625,13 +1625,15 @@ namespace FC2026.Core
         {
             var poleMaterial = CreateMaterial(new Color(0.78f, 0.83f, 0.9f), 0.62f);
             var flagMaterial = CreateMaterial(new Color(0.08f, 0.72f, 0.92f), 0.24f);
-            var inset = 0.42f;
+            stadiumAssets.Add(poleMaterial);
+            stadiumAssets.Add(flagMaterial);
+            var fabric = gameObject.AddComponent<CornerFlagCloth>().CreateMesh();
 
             for (var xSide = -1; xSide <= 1; xSide += 2)
             for (var zSide = -1; zSide <= 1; zSide += 2)
             {
-                var x = xSide * (PitchWidth * 0.5f - inset);
-                var z = zSide * (PitchLength * 0.5f - inset);
+                var x = xSide * PitchWidth * 0.5f;
+                var z = zSide * PitchLength * 0.5f;
                 var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 pole.name = "Corner Flag Pole";
                 pole.transform.SetParent(transform);
@@ -1640,13 +1642,12 @@ namespace FC2026.Core
                 pole.GetComponent<Renderer>().sharedMaterial = poleMaterial;
                 Destroy(pole.GetComponent<Collider>());
 
-                var flag = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                flag.name = "Corner Flag";
+                var flag = new GameObject("Corner Flag");
                 flag.transform.SetParent(transform);
-                flag.transform.position = new Vector3(x + xSide * 0.2f, 1.36f, z);
-                flag.transform.localScale = new Vector3(0.4f, 0.24f, 0.025f);
-                flag.GetComponent<Renderer>().sharedMaterial = flagMaterial;
-                Destroy(flag.GetComponent<Collider>());
+                flag.transform.position = new Vector3(x, 1.39f, z);
+                flag.transform.rotation = Quaternion.Euler(0f, -24f, 0f);
+                flag.AddComponent<MeshFilter>().sharedMesh = fabric;
+                flag.AddComponent<MeshRenderer>().sharedMaterial = flagMaterial;
             }
         }
 

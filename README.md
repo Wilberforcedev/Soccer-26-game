@@ -17,6 +17,7 @@ The React/TypeScript browser prototype and its Capacitor APK route have been ret
 The current 3D build includes:
 
 - Regulation pitch with flat painted lines, mowing bands, worn goalmouths and floodlights
+- Corner flags sit at the line intersections, clear of the restart ball. All four share one animated fabric mesh.
 - Four stepped stands use one mesh each. Supporters wear the match kit colours, sway during play and raise scarves when their team scores. Devices without the crowd shader use static stands.
 - A cyan ring follows the controlled player and their number appears beside the stamina bar. Soft contact shadows help judge ball height and player position.
 - Match shirts carry each starter’s squad number on both sides, with contrasting trim and a chest crest. Goalkeepers wear chevrons, and conflicting kits switch colours for the match.
