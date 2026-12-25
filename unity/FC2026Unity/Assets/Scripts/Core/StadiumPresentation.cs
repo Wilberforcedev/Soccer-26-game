@@ -32,79 +32,68 @@ namespace FC2026.Core
 
         public static Material CreateGrassMaterial()
         {
-            const int size = 256;
-            var texture = new Texture2D(size, size, TextureFormat.RGB24, true)
+            const int width = 512;
+            const int height = 1024;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, true)
             {
-                name = "FC2026 Pitch Grass",
-                wrapMode = TextureWrapMode.Repeat,
+                name = "Stadium turf",
+                wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Trilinear,
                 anisoLevel = 4
             };
-
-            var dark = new Color(0.05f, 0.28f, 0.1f);
-            var light = new Color(0.085f, 0.4f, 0.16f);
-            var wear = new Color(0.12f, 0.32f, 0.13f);
-
-            for (var y = 0; y < size; y++)
+            var pixels = new Color32[width * height];
+            var dark = new Color(0.085f, 0.365f, 0.17f);
+            var light = new Color(0.15f, 0.455f, 0.215f);
+            var worn = new Color(0.48f, 0.44f, 0.23f);
+            var random = new System.Random(27);
+            for (var y = 0; y < height; y++)
             {
-                for (var x = 0; x < size; x++)
+                var v = (y + 0.5f) / height;
+                var z = Mathf.Abs(v - 0.5f) * Gameplay.PitchBoundary.PitchLength;
+                var band = Mathf.FloorToInt(v * 16f) % 2;
+                var depth = Gameplay.PitchBoundary.PitchLength * 0.5f - z;
+                for (var x = 0; x < width; x++)
                 {
-                    var stripe = (y / 16) % 2 == 0 ? 0f : 1f;
-                    var noise = Mathf.PerlinNoise(x * 0.09f + 3.1f, y * 0.09f + 7.7f);
-                    var color = Color.Lerp(dark, light, stripe * 0.55f + noise * 0.25f);
-                    if (noise < 0.24f)
-                        color = Color.Lerp(color, wear, 0.4f);
-                    texture.SetPixel(x, y, color);
+                    var u = (x + 0.5f) / width;
+                    var lateral = Mathf.Abs(u - 0.5f) * Gameplay.PitchBoundary.PitchWidth;
+                    var grain = (float)random.NextDouble() - 0.5f;
+                    var patch = Mathf.PerlinNoise(u * 28f + 0.3f, v * 44f + 0.1f);
+                    var crossCut = Mathf.FloorToInt(u * 10f) % 2;
+                    var color = Color.Lerp(dark, light, 0.08f + band * 0.62f + crossCut * 0.13f);
+                    color *= 0.92f + patch * 0.16f + grain * 0.15f;
+                    var goal = Mathf.Clamp01(1f - lateral * lateral / 31f - depth * depth / 19f);
+                    var centre = Mathf.Clamp01(1f - (lateral * lateral + z * z) / 21f);
+                    var wear = (goal * 0.64f + centre * 0.22f) * (0.23f + patch + grain * 0.5f);
+                    color = Color.Lerp(color, worn, wear);
+                    color.a = 1f;
+                    pixels[y * width + x] = color;
                 }
             }
-
-            texture.Apply(true, false);
-
-            var material = CreateStandardMaterial(Color.white, 0.22f);
-            material.name = "FC2026 Grass";
+            texture.SetPixels32(pixels);
+            texture.Apply(true, true);
+            var material = CreateStandardMaterial(Color.white, 0.12f);
+            material.name = "Match grass";
             material.mainTexture = texture;
-            material.mainTextureScale = new Vector2(5f, 8f);
             return material;
         }
 
-        public static Material CreateCrowdMaterial(Color primary, Color secondary)
+        public static Material CreateCrowdMaterial()
         {
-            const int width = 256;
-            const int height = 128;
-            var texture = new Texture2D(width, height, TextureFormat.RGB24, true)
+            var texture = new Texture2D(16, 1, TextureFormat.RGBA32, false)
             {
-                name = "FC2026 Crowd",
-                wrapMode = TextureWrapMode.Repeat,
-                filterMode = FilterMode.Bilinear
+                name = "Stand palette", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
             };
-
-            var seats = new Color(0.035f, 0.05f, 0.075f);
-            var palette = new[]
+            texture.SetPixels32(new Color32[]
             {
-                primary, secondary,
-                new Color(0.72f, 0.52f, 0.38f), new Color(0.92f, 0.92f, 0.9f),
-                new Color(0.16f, 0.18f, 0.24f), new Color(0.85f, 0.68f, 0.18f)
-            };
-
-            for (var y = 0; y < height; y++)
-            {
-                for (var x = 0; x < width; x++)
-                {
-                    var hash = Mathf.Abs(Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.5453f) % 1f;
-                    var color = Color.Lerp(seats, new Color(0.08f, 0.1f, 0.14f), hash * 0.5f);
-                    var inSeatBlock = x % 5 != 0 && y % 4 != 0;
-                    if (inSeatBlock && hash > 0.32f)
-                        color = palette[Mathf.FloorToInt(hash * palette.Length) % palette.Length];
-                    texture.SetPixel(x, y, color);
-                }
-            }
-
-            texture.Apply(true, false);
-
-            var material = CreateStandardMaterial(Color.white, 0.12f);
-            material.name = "FC2026 Crowd";
+                new(24, 87, 52, 255), new(30, 43, 62, 255), new(73, 85, 99, 255), new(224, 202, 134, 255),
+                new(33, 113, 214, 255), new(240, 159, 39, 255), new(238, 239, 233, 255), new(179, 40, 52, 255),
+                new(34, 53, 87, 255), new(63, 149, 141, 255), new(100, 169, 212, 255), new(49, 51, 61, 255),
+                new(100, 61, 44, 255), new(177, 112, 73, 255), new(221, 164, 114, 255), new(242, 201, 165, 255)
+            });
+            texture.Apply(false, true);
+            var material = CreateStandardMaterial(Color.white, 0.08f);
+            material.name = "Supporters and terraces";
             material.mainTexture = texture;
-            material.mainTextureScale = new Vector2(9f, 1.5f);
             return material;
         }
 

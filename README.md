@@ -16,7 +16,9 @@ The React/TypeScript browser prototype and its Capacitor APK route have been ret
 
 The current 3D build includes:
 
-- regulation-scale pitch, stadium, floodlights, and 22 physical players
+- Regulation pitch with flat painted lines, mowing bands, worn goalmouths and floodlights
+- Four stepped stands with 3D supporters, aisles and roof supports. Each stand uses one mesh.
+- A cyan ring follows the controlled player. Soft contact shadows help judge ball height and player position.
 - Directional running, side steps and backpedalling with bending knees, planted boots and left- or right-footed kick follow-through
 - Rigidbody football physics, passing, shooting, tackling, goalkeeper behavior, and positional AI
 - Goalkeepers catch some fast low shots based on defending skill and parry others into live rebound areas

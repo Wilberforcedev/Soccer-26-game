@@ -241,8 +241,13 @@ namespace FC2026.Core
             StartCoroutine(StartMatch());
         }
 
+        private readonly List<UnityEngine.Object> stadiumAssets = new();
+
         private void OnDestroy()
         {
+            foreach (var asset in stadiumAssets)
+                if (asset != null) Destroy(asset);
+
             if (paused)
                 Time.timeScale = 1f;
 
@@ -1482,6 +1487,9 @@ namespace FC2026.Core
             CreateGoals();
             CreateBall();
             CreateTeams();
+            var contacts = new GameObject("Pitch contacts");
+            contacts.transform.SetParent(transform);
+            contacts.AddComponent<PitchContacts>().Build(playerStarts, ball.transform);
             CreateBroadcastCamera();
         }
 
@@ -1523,109 +1531,65 @@ namespace FC2026.Core
             StadiumPresentation.CreateFloodlightTowers(transform, metal, glow);
         }
 
+        private GameObject AddStadiumMesh(string name, StadiumGeometry geometry, Material material,
+            Vector3 position, Quaternion rotation)
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(transform, false);
+            obj.transform.SetPositionAndRotation(position, rotation);
+            var mesh = geometry.Build(name);
+            stadiumAssets.Add(mesh);
+            obj.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = obj.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mesh.UploadMeshData(true);
+            return obj;
+        }
+
         private void CreatePitch()
         {
             var grass = StadiumPresentation.CreateGrassMaterial();
-            var line = CreateMaterial(new Color(0.95f, 0.97f, 1f), 0.2f);
-
+            stadiumAssets.Add(grass.mainTexture);
+            stadiumAssets.Add(grass);
             var pitch = GameObject.CreatePrimitive(PrimitiveType.Plane);
             pitch.name = "3D Pitch";
             pitch.transform.SetParent(transform);
             pitch.transform.localScale = new Vector3(PitchWidth / 10f, 1f, PitchLength / 10f);
-            pitch.GetComponent<Renderer>().material = grass;
+            pitch.GetComponent<Renderer>().sharedMaterial = grass;
 
-            CreateLine(new Vector3(0, 0.035f, -PitchLength / 2f), new Vector3(PitchWidth, 0.04f, 0.12f), line);
-            CreateLine(new Vector3(0, 0.035f, PitchLength / 2f), new Vector3(PitchWidth, 0.04f, 0.12f), line);
-            CreateLine(new Vector3(-PitchWidth / 2f, 0.035f, 0), new Vector3(0.12f, 0.04f, PitchLength), line);
-            CreateLine(new Vector3(PitchWidth / 2f, 0.035f, 0), new Vector3(0.12f, 0.04f, PitchLength), line);
-            CreateLine(new Vector3(0, 0.035f, 0), new Vector3(PitchWidth, 0.04f, 0.12f), line);
-
-            // Penalty boxes give the prototype a true regulation-scale visual reference.
-            CreatePenaltyBox(-1, line);
-            CreatePenaltyBox(1, line);
-            CreatePitchDetails(line);
-        }
-
-        private void CreatePenaltyBox(int side, Material line)
-        {
-            var goalZ = side * PitchLength / 2f;
-            var boxDepth = 16.5f;
-            var boxWidth = 40.32f;
-            var insideZ = goalZ - side * boxDepth;
-            CreateLine(new Vector3(0, 0.036f, insideZ), new Vector3(boxWidth, 0.04f, 0.1f), line);
-            CreateLine(new Vector3(-boxWidth / 2f, 0.036f, goalZ - side * boxDepth / 2f), new Vector3(0.1f, 0.04f, boxDepth), line);
-            CreateLine(new Vector3(boxWidth / 2f, 0.036f, goalZ - side * boxDepth / 2f), new Vector3(0.1f, 0.04f, boxDepth), line);
-        }
-
-        private void CreatePitchDetails(Material line)
-        {
-            var sixYardDepth = 5.5f;
-            var sixYardWidth = 18.32f;
-
+            var paint = new StadiumGeometry();
+            const float halfWidth = PitchWidth / 2f;
+            const float halfLength = PitchLength / 2f;
+            paint.Rectangle(0f, 0f, PitchWidth, 0.11f, 0f);
+            paint.Arc(Vector3.zero, 9.15f, 0f, 360f, 128);
+            paint.Spot(Vector3.zero);
+            var arcAngle = Mathf.Asin(5.5f / 9.15f) * Mathf.Rad2Deg;
             for (var side = -1; side <= 1; side += 2)
             {
-                var goalZ = side * PitchLength / 2f;
-                var insideZ = goalZ - side * sixYardDepth;
-
-                CreateLine(new Vector3(0f, 0.035f, insideZ), new Vector3(sixYardWidth, 0.04f, 0.1f), line);
-                CreateLine(new Vector3(-sixYardWidth / 2f, 0.035f, goalZ - side * sixYardDepth / 2f), new Vector3(0.1f, 0.04f, sixYardDepth), line);
-                CreateLine(new Vector3(sixYardWidth / 2f, 0.035f, goalZ - side * sixYardDepth / 2f), new Vector3(0.1f, 0.04f, sixYardDepth), line);
-
-                var penaltyZ = side * (PitchLength / 2f - 11f);
-                CreatePitchSpot("Penalty Spot", new Vector3(0f, 0.075f, penaltyZ), line);
-
-                if (side < 0)
-                    CreatePitchCurve("South Penalty Arc", new Vector3(0f, 0.078f, penaltyZ), 9.15f, 36.9f, 143.1f, 36, line);
-                else
-                    CreatePitchCurve("North Penalty Arc", new Vector3(0f, 0.078f, penaltyZ), 9.15f, 216.9f, 323.1f, 36, line);
+                var z = side * halfLength;
+                paint.Rectangle(0f, z, PitchWidth, 0.11f, 0f);
+                paint.Rectangle(side * halfWidth, 0f, 0.11f, PitchLength, 0f);
+                AddBox(paint, side, 40.32f, 16.5f);
+                AddBox(paint, side, 18.32f, 5.5f);
+                var penalty = Vector3.forward * (z - side * 11f);
+                paint.Spot(penalty);
+                var start = side < 0 ? 0f : 180f;
+                paint.Arc(penalty, 9.15f, start + arcAngle, start + 180f - arcAngle, 48);
+                paint.Arc(new Vector3(-side * halfWidth, 0f, z), 1f, start + 90f, start + 180f, 16);
+                paint.Arc(new Vector3(side * halfWidth, 0f, z), 1f, start, start + 90f, 16);
             }
-
-            CreatePitchCurve("Centre Circle", new Vector3(0f, 0.078f, 0f), 9.15f, 0f, 360f, 64, line);
-            CreatePitchSpot("Centre Spot", new Vector3(0f, 0.075f, 0f), line);
-
-            var cornerRadius = 1f;
-            CreatePitchCurve("South West Corner Arc", new Vector3(-PitchWidth / 2f, 0.078f, -PitchLength / 2f), cornerRadius, 0f, 90f, 12, line);
-            CreatePitchCurve("South East Corner Arc", new Vector3(PitchWidth / 2f, 0.078f, -PitchLength / 2f), cornerRadius, 90f, 180f, 12, line);
-            CreatePitchCurve("North East Corner Arc", new Vector3(PitchWidth / 2f, 0.078f, PitchLength / 2f), cornerRadius, 180f, 270f, 12, line);
-            CreatePitchCurve("North West Corner Arc", new Vector3(-PitchWidth / 2f, 0.078f, PitchLength / 2f), cornerRadius, 270f, 360f, 12, line);
+            var white = CreateMaterial(new Color(0.95f, 0.97f, 1f), 0.08f);
+            stadiumAssets.Add(white);
+            AddStadiumMesh("Pitch paint", paint, white, Vector3.up * 0.008f, Quaternion.identity);
         }
 
-        private void CreatePitchSpot(string name, Vector3 position, Material material)
+        private static void AddBox(StadiumGeometry paint, int side, float width, float depth)
         {
-            var spot = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            spot.name = name;
-            spot.transform.SetParent(transform);
-            spot.transform.position = position;
-            spot.transform.localScale = new Vector3(0.34f, 0.025f, 0.34f);
-            spot.GetComponent<Renderer>().material = material;
-            Destroy(spot.GetComponent<Collider>());
-        }
-
-        private void CreatePitchCurve(string name, Vector3 center, float radius, float startDegrees, float endDegrees, int segments, Material material)
-        {
-            var curve = new GameObject(name);
-            curve.transform.SetParent(transform);
-
-            var renderer = curve.AddComponent<LineRenderer>();
-            renderer.useWorldSpace = true;
-            renderer.loop = false;
-            renderer.positionCount = segments + 1;
-            renderer.startWidth = 0.11f;
-            renderer.endWidth = 0.11f;
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            renderer.numCapVertices = 2;
-            renderer.numCornerVertices = 2;
-
-            for (var i = 0; i <= segments; i++)
-            {
-                var angle = Mathf.Lerp(startDegrees, endDegrees, i / (float)segments) * Mathf.Deg2Rad;
-                renderer.SetPosition(i, new Vector3(
-                    center.x + Mathf.Cos(angle) * radius,
-                    center.y,
-                    center.z + Mathf.Sin(angle) * radius));
-            }
+            var goal = side * PitchLength * 0.5f;
+            paint.Rectangle(0f, goal - side * depth, width, 0.11f, 0f);
+            paint.Rectangle(-width / 2f, goal - side * depth / 2f, 0.11f, depth, 0f);
+            paint.Rectangle(width / 2f, goal - side * depth / 2f, 0.11f, depth, 0f);
         }
 
         private void CreateGoalNet(int side, float goalZ, Material material)
@@ -1715,33 +1679,24 @@ namespace FC2026.Core
             triangles.Add(first + 3);
         }
 
-        private void CreateLine(Vector3 position, Vector3 scale, Material material)
-        {
-            var line = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            line.name = "Pitch Line";
-            line.transform.SetParent(transform);
-            line.transform.position = position;
-            line.transform.localScale = scale;
-            line.GetComponent<Renderer>().material = material;
-            Destroy(line.GetComponent<Collider>());
-        }
-
         private void CreateStadiumShell()
         {
-            var concrete = CreateMaterial(new Color(0.055f, 0.075f, 0.11f), 0.55f);
-            var crowdBlue = StadiumPresentation.CreateCrowdMaterial(new Color(0.12f, 0.3f, 0.6f), new Color(0.92f, 0.92f, 0.95f));
-            var crowdGold = StadiumPresentation.CreateCrowdMaterial(new Color(0.75f, 0.45f, 0.06f), new Color(0.92f, 0.9f, 0.82f));
-
-            CreateStand("West Stand", new Vector3(-47f, 6f, 0), new Vector3(20f, 12f, 118f), concrete, crowdBlue);
-            CreateStand("East Stand", new Vector3(47f, 6f, 0), new Vector3(20f, 12f, 118f), concrete, crowdGold);
-            CreateStand("North Stand", new Vector3(0, 6f, 66f), new Vector3(76f, 12f, 20f), concrete, crowdBlue);
-            CreateStand("South Stand", new Vector3(0, 6f, -66f), new Vector3(76f, 12f, 20f), concrete, crowdGold);
+            var crowd = StadiumPresentation.CreateCrowdMaterial();
+            stadiumAssets.Add(crowd.mainTexture);
+            stadiumAssets.Add(crowd);
+            var apron = new StadiumGeometry();
+            apron.Rectangle(0f, 0f, 76f, 114f, -0.025f);
+            AddStadiumMesh("Pitch surround", apron, crowd, Vector3.zero, Quaternion.identity);
+            CreateStand("West Stand", Vector3.left, 37f, 112f, crowd, 4, 27);
+            CreateStand("East Stand", Vector3.right, 37f, 112f, crowd, 5, 28);
+            CreateStand("North Stand", Vector3.forward, 56f, 74f, crowd, 4, 29);
+            CreateStand("South Stand", Vector3.back, 56f, 74f, crowd, 5, 30);
 
             var canopy = CreateMaterial(new Color(0.025f, 0.04f, 0.065f), 0.62f);
-            CreateStadiumBlock("West Canopy", new Vector3(-47f, 17.6f, 0f), new Vector3(21f, 0.8f, 120f), canopy);
-            CreateStadiumBlock("East Canopy", new Vector3(47f, 17.6f, 0f), new Vector3(21f, 0.8f, 120f), canopy);
-            CreateStadiumBlock("North Canopy", new Vector3(0f, 17.6f, 66f), new Vector3(78f, 0.8f, 21f), canopy);
-            CreateStadiumBlock("South Canopy", new Vector3(0f, 17.6f, -66f), new Vector3(78f, 0.8f, 21f), canopy);
+            CreateStadiumBlock("West Canopy", new Vector3(-52f, 17.6f, 0f), new Vector3(10f, 0.8f, 112f), canopy);
+            CreateStadiumBlock("East Canopy", new Vector3(52f, 17.6f, 0f), new Vector3(10f, 0.8f, 112f), canopy);
+            CreateStadiumBlock("North Canopy", new Vector3(0f, 17.6f, 71f), new Vector3(74f, 0.8f, 10f), canopy);
+            CreateStadiumBlock("South Canopy", new Vector3(0f, 17.6f, -71f), new Vector3(74f, 0.8f, 10f), canopy);
 
             var fascia = StadiumPresentation.CreateAdBoardMaterial(new Color(0.12f, 0.68f, 0.9f));
             CreateStadiumBlock("West LED Fascia", new Vector3(-36.7f, 1.15f, 0f), new Vector3(0.35f, 0.7f, 104f), fascia);
@@ -1792,40 +1747,16 @@ namespace FC2026.Core
             Destroy(block.GetComponent<Collider>());
         }
 
-        private void CreateStand(string name, Vector3 position, Vector3 scale, Material baseMaterial, Material crowdMaterial)
+        private void CreateStand(string name, Vector3 outward, float distance, float span,
+            Material material, int teamColor, int seed)
         {
-            var stand = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            stand.name = name;
-            stand.transform.SetParent(transform);
-            stand.transform.position = position;
-            stand.transform.localScale = scale;
-            stand.GetComponent<Renderer>().material = baseMaterial;
-
-            var horizontal = scale.x > scale.z;
-            var inward = horizontal
-                ? new Vector3(0f, 0f, -Mathf.Sign(position.z))
-                : new Vector3(-Mathf.Sign(position.x), 0f, 0f);
-            var halfDepth = (horizontal ? scale.z : scale.x) * 0.5f;
-            var tierDepth = halfDepth * 0.3f;
-
-            for (var tier = 0; tier < 3; tier++)
-            {
-                var tierPosition = position
-                                   + inward * (halfDepth - tier * tierDepth - tierDepth * 0.5f)
-                                   + Vector3.up * (-4.6f + tier * 3.4f);
-                var tierScale = horizontal
-                    ? new Vector3(scale.x * 0.94f, 1.1f, tierDepth)
-                    : new Vector3(tierDepth, 1.1f, scale.z * 0.94f);
-                CreateStadiumBlock($"{name} Tier {tier + 1}", tierPosition, tierScale, crowdMaterial);
-            }
-
-            var crowd = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            crowd.name = name + " Crowd";
-            crowd.transform.SetParent(transform);
-            crowd.transform.position = position + Vector3.up * 6.4f;
-            crowd.transform.localScale = new Vector3(scale.x * 0.92f, 1.3f, scale.z * 0.92f);
-            crowd.GetComponent<Renderer>().material = crowdMaterial;
-            Destroy(crowd.GetComponent<Collider>());
+            var geometry = new StadiumGeometry();
+            geometry.Stand(span, teamColor, seed);
+            var stand = AddStadiumMesh(name, geometry, material, outward * distance, Quaternion.LookRotation(outward));
+            // Keep the existing solid boundary independent of the decorative mesh.
+            var wall = stand.AddComponent<BoxCollider>();
+            wall.center = new Vector3(0f, 6f, 10f);
+            wall.size = new Vector3(outward.x == 0f ? 76f : 118f, 12f, 20f);
         }
 
         internal bool IsGoalFrame(Collider hit) => goalFrame.Contains(hit);

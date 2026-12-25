@@ -138,6 +138,7 @@ public sealed class QuickMatchTests
         Assert.That(players.All(p => p.Body != null && p.GetComponent<CapsuleCollider>().enabled));
         var camera = root.GetComponentInChildren<BroadcastCameraController>().GetComponent<Camera>();
         Assert.That(camera.isActiveAndEnabled);
+        CheckStadium(root.transform, players.Length);
         foreach (var name in new[] { "South LED Fascia", "North LED Fascia" })
         {
             var board = root.transform.Find(name).GetComponent<Renderer>().bounds;
@@ -225,6 +226,38 @@ public sealed class QuickMatchTests
         CheckKeeperDistribution(players, ball);
         CheckTackling(players, ball, match);
         yield return CheckQueuedHeader(players, ball, match);
+    }
+
+    private static void CheckStadium(Transform stadium, int playerCount)
+    {
+        var paint = stadium.Find("Pitch paint");
+        Assert.That(paint.GetComponent<Collider>(), Is.Null);
+        var markings = paint.GetComponent<MeshRenderer>().bounds;
+        Assert.That(markings.size.y, Is.LessThan(0.001f));
+        Assert.That(markings.size.x, Is.EqualTo(68.11f).Within(0.01f));
+        Assert.That(markings.size.z, Is.EqualTo(105.11f).Within(0.01f));
+        var turf = stadium.Find("3D Pitch").GetComponent<Renderer>().sharedMaterial;
+        Assert.That(turf.mainTextureScale, Is.EqualTo(Vector2.one));
+        Assert.That(turf.mainTexture.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
+        foreach (var side in new[] { "North", "South", "East", "West" })
+        {
+            var stand = stadium.Find(side + " Stand");
+            var mesh = stand.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(mesh.vertexCount, Is.InRange(10000, 65535));
+            Assert.That(mesh.subMeshCount, Is.EqualTo(1));
+            Assert.That(stand.GetComponent<BoxCollider>(), Is.Not.Null);
+        }
+
+        var shader = Resources.Load<Shader>("PitchContacts");
+        Assert.That(shader, Is.Not.Null);
+        if (!shader.isSupported)
+            return;
+        var contacts = stadium.Find("Pitch contacts").GetComponent<MeshFilter>().sharedMesh;
+        Assert.That(contacts.vertexCount, Is.EqualTo(4 * (playerCount + 1)));
+        var attributes = new System.Collections.Generic.List<Vector4>();
+        contacts.GetUVs(0, attributes);
+        Assert.That(attributes.Count(v => v.w > 0.5f), Is.EqualTo(4), "Only one selected player");
+        Assert.That(attributes.Last().z, Is.Positive, "Ball shadow is visible");
     }
 
     private static IEnumerator CheckQueuedHeader(FootballPlayerController[] players, BallController ball,
