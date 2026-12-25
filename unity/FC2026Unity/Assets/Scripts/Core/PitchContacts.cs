@@ -9,6 +9,7 @@ namespace FC2026.Core
     internal sealed class PitchContacts : MonoBehaviour
     {
         private Transform[] players;
+        private Transform[] hips;
         private Transform ball;
         private Vector3[] corners;
         private List<Vector4> data;
@@ -25,8 +26,13 @@ namespace FC2026.Core
             }
             ball = matchBall;
             players = new Transform[lineup.Count];
+            hips = new Transform[lineup.Count];
             for (var i = 0; i < lineup.Count; i++)
+            {
                 players[i] = lineup[i].transform;
+                var rig = players[i].GetComponent<ProceduralHumanoidRig>();
+                hips[i] = rig != null ? rig.Hips : null;
+            }
 
             var count = players.Length + 1;
             corners = new Vector3[count * 4];
@@ -75,7 +81,9 @@ namespace FC2026.Core
                     Project(i, Vector3.zero, 0f, 0f, false);
                     continue;
                 }
-                Project(i, player.position, 0.79f, 0.44f, active != null && active.transform == player);
+                // A slide or dive can carry the visible body away from its physics capsule.
+                var point = hips[i] != null ? hips[i].position : player.position;
+                Project(i, point, 0.79f, 0.44f, active != null && active.transform == player);
             }
             var height = Mathf.Max(0f, ball.position.y - 0.11f);
             Project(players.Length, ball.position, 0.22f + Mathf.Min(height * 0.075f, 0.36f),

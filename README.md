@@ -24,7 +24,7 @@ The current 3D build includes:
 - Players open the inside of the boot for ground passes and lift the foot for crosses. Short, low passes directly behind an outfield player can use a backheel.
 - Shot animations turn the hips and planted boot toward the launch direction. Low drives extend forward, chips lift the toe, and finesse shots sweep sideways.
 - A 32-panel match ball rolls with ground travel and shows backspin on lofted deliveries. A short trail follows fast shots.
-- Double-sided goal nets ripple where a scoring shot lands. The camera holds the goal in view briefly before following the scorer.
+- Double-sided goal nets ripple where a scoring shot lands. The camera holds on the net, then arcs in front of the scorer for the celebration. The normal broadcast view returns at kickoff.
 - Rigidbody football physics, passing, shooting, tackling, goalkeeper behavior, and positional AI
 - Keepers shuffle facing upfield, time their dives to the incoming shot and reach with padded gloves before landing and recovering.
 - Goalkeepers catch some fast low shots based on defending skill and parry others into live rebound areas

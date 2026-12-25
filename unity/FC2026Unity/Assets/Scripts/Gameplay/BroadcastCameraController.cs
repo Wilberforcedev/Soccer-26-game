@@ -6,6 +6,7 @@ namespace FC2026.Gameplay
     /// Broadcast-style match camera that anticipates play, frames the selected player
     /// and ball together, and widens slightly for fast or developing attacks.
     /// </summary>
+    [DefaultExecutionOrder(80)]
     [RequireComponent(typeof(Camera))]
     public sealed class BroadcastCameraController : MonoBehaviour
     {
@@ -22,6 +23,8 @@ namespace FC2026.Gameplay
         private Vector3 lookPoint;
         private Transform controlledPlayer;
         private Transform cinematicTarget;
+        private ProceduralHumanoidRig scorerRig;
+        public bool ShowingCelebration => cinematicTarget != null && Time.time >= cinematicStart && Time.time < cinematicUntil;
         private Camera broadcastCamera;
         private Vector3 previousBallPosition;
         private Vector3 smoothedBallVelocity;
@@ -39,6 +42,7 @@ namespace FC2026.Gameplay
         public void ResetView()
         {
             cinematicTarget = null;
+            scorerRig = null;
             if (ball == null)
                 return;
 
@@ -52,15 +56,16 @@ namespace FC2026.Gameplay
             controlledPlayer = playerTarget;
         }
 
-        public void FocusCelebration(Transform scorer, float seconds = 2.4f)
+        public void FocusCelebration(Transform scorer, float seconds = FootballMotionAnimator.CelebrationDuration)
         {
             if (scorer == null)
                 return;
 
             cinematicTarget = scorer;
+            scorerRig = scorer.GetComponent<ProceduralHumanoidRig>();
             // Allow the shot to hit the net before closing in on the scorer.
             cinematicStart = Time.time + 0.42f;
-            cinematicUntil = cinematicStart + Mathf.Max(1.2f, seconds);
+            cinematicUntil = Time.time + Mathf.Max(1.2f, seconds);
         }
 
         private void Awake()
@@ -141,19 +146,20 @@ namespace FC2026.Gameplay
 
         private void UpdateCelebrationCamera()
         {
-            var deltaTime = Time.deltaTime;
-            var forward = cinematicTarget.forward;
-            var side = cinematicTarget.right;
-            var desired = cinematicTarget.position - forward * 5.2f + side * 2.2f + Vector3.up * 2.3f;
-            transform.position = Vector3.Lerp(
-                transform.position, desired, 1f - Mathf.Exp(-7.5f * deltaTime));
-
-            var lookPoint = cinematicTarget.position + Vector3.up * 1.35f;
-            var desiredRotation = Quaternion.LookRotation(lookPoint - transform.position, Vector3.up);
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation, desiredRotation, 1f - Mathf.Exp(-10f * deltaTime));
-            broadcastCamera.fieldOfView = Mathf.Lerp(
-                broadcastCamera.fieldOfView, 33f, 1f - Mathf.Exp(-7f * deltaTime));
+            // Cut from the net to the front of the scorer, then arc across
+            // the face. The chest follows the knee slide even when physics stops.
+            var progress = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(cinematicStart, cinematicUntil, Time.time));
+            var animated = scorerRig != null && scorerRig.IsReady;
+            var height = animated ? scorerRig.HeightScale : 1f;
+            var focus = animated ? scorerRig.Chest.position - Vector3.up * (0.34f * height)
+                : cinematicTarget.position + Vector3.up * 1.12f;
+            var forward = animated ? scorerRig.VisualRoot.forward : cinematicTarget.forward;
+            var arc = Quaternion.Euler(0f, Mathf.Lerp(-24f, 18f, progress), 0f) * forward;
+            var distance = Mathf.Lerp(5.1f, 4.5f, progress) * height;
+            distance *= Mathf.Max(1f, 1.12f / broadcastCamera.aspect);
+            transform.position = focus + arc * distance + Vector3.up * (0.55f * height);
+            transform.rotation = Quaternion.LookRotation(focus - transform.position, Vector3.up);
+            broadcastCamera.fieldOfView = 35f;
         }
     }
 }

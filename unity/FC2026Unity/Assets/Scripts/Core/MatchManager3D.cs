@@ -942,14 +942,9 @@ namespace FC2026.Core
                 HandleDirectRestartGoal(homeGoal, scorerController, isThrowIn);
                 return;
             }
-            if (scorerController != null && scorerController.TeamDirection == scoringDirection)
-            {
-                // Only celebrate when the last touch belongs to the team awarded the goal.
-                scorer.GetComponent<FootballMotionAnimator>()?.TriggerCelebration();
-                broadcastCamera?.FocusCelebration(scorer);
-            }
-
-            RegisterGoal(homeGoal);
+            // Do not give an own-goal scorer a celebration.
+            RegisterGoal(homeGoal, scorerController != null && scorerController.TeamDirection == scoringDirection
+                ? scorer.GetComponent<FootballMotionAnimator>() : null);
         }
 
         public bool AwardFoul(int fouledTeamDirection, Vector3 foulPosition)
@@ -2210,7 +2205,9 @@ namespace FC2026.Core
             return true;
         }
 
-        public void RegisterGoal(bool homeGoal)
+        public void RegisterGoal(bool homeGoal) => RegisterGoal(homeGoal, null);
+
+        private void RegisterGoal(bool homeGoal, FootballMotionAnimator scorer)
         {
             if (resetting || matchFinished || !live)
                 return;
@@ -2236,18 +2233,25 @@ namespace FC2026.Core
             goalBanner = $"GOAL — {scoringName.ToUpperInvariant()}";
             commentary = $"GOAL for {scoringName}! The crowd erupts!";
             nextCommentaryAt = matchElapsed + 14f;
-            goalBannerUntil = Time.time + 2.4f;
-            StartCoroutine(ResetAfterGoal(homeGoal));
+            var duration = 1.5f;
+            if (scorer != null)
+            {
+                duration = FootballMotionAnimator.CelebrationDuration;
+                scorer.TriggerCelebration();
+                broadcastCamera?.FocusCelebration(scorer.transform, duration);
+            }
+            goalBannerUntil = Time.time + duration;
+            StartCoroutine(ResetAfterGoal(homeGoal, duration));
         }
 
-        private IEnumerator ResetAfterGoal(bool homeGoal)
+        private IEnumerator ResetAfterGoal(bool homeGoal, float duration)
         {
             resetting = true;
             live = false;
             if (ball != null)
                 (homeGoal ? southNet : northNet).Catch(ball);
 
-            yield return new WaitForSeconds(1.5f);
+            yield return new WaitForSeconds(duration);
             yield return StartCoroutine(BeginKickoff(homeGoal ? 1 : -1, 0.9f));
             resetting = false;
         }
@@ -2366,7 +2370,7 @@ namespace FC2026.Core
             if (cornerPrepActive)
                 GUI.Label(new Rect(0, Screen.height * 0.33f, Screen.width, 100f),
                     "CORNER SETUP  •  MOVE YOUR ATTACKER, THEN DELIVER", goalStyle);
-            else if (Time.time < goalBannerUntil)
+            else if (Time.time < goalBannerUntil && (broadcastCamera == null || !broadcastCamera.ShowingCelebration))
                 GUI.Label(new Rect(0, Screen.height * 0.33f, Screen.width, 100f), goalBanner, goalStyle);
 
             // On landscape phones the touch controls occupy the lower half of the

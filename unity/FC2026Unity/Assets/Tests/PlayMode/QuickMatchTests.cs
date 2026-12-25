@@ -55,6 +55,32 @@ public sealed class QuickMatchTests
     }
 
     [Test]
+    public void KneeSlideKeepsBootsAboveThePitchAndSlowsToAStop()
+    {
+        root = new GameObject("Celebration test");
+        root.transform.position = new Vector3(8f, 0f, 42f);
+        root.AddComponent<Rigidbody>().useGravity = false;
+        var motion = FootballVisualFactory.EnsureAnimatedRig(root, false, 0.5f);
+        var rig = root.GetComponent<ProceduralHumanoidRig>();
+        var origin = root.transform.position;
+        motion.TriggerCelebration(3);
+        var travel = 0f;
+        for (var frame = 0; frame < 48; frame++)
+        {
+            motion.SendMessage("UpdatePose", 0.05f, SendMessageOptions.RequireReceiver);
+            Assert.That(Mathf.Min(rig.LeftFoot.position.y, rig.RightFoot.position.y), Is.GreaterThan(0.065f));
+            var distance = Vector3.Dot(rig.VisualRoot.position - origin, -origin.normalized);
+            Assert.That(distance, Is.GreaterThanOrEqualTo(travel - 0.001f));
+            travel = distance;
+        }
+        Assert.That(travel, Is.EqualTo(1.8f).Within(0.01f));
+        Assert.That(rig.LeftLowerLeg.position.y, Is.EqualTo(0.09f).Within(0.005f));
+        Assert.That(root.transform.position, Is.EqualTo(origin));
+        motion.SendMessage("UpdatePose", 0.3f, SendMessageOptions.RequireReceiver);
+        Assert.That(motion.IsCelebrating, Is.False);
+    }
+
+    [Test]
     public void KeeperDivesMirrorAcrossEndsAndRecoverAfterLanding()
     {
         root = new GameObject("Goalkeeper motion test");
@@ -357,7 +383,16 @@ public sealed class QuickMatchTests
         Assert.That(moved, Is.True, "Shot into the right side should flex the nearby cords");
         Assert.That(south.vertices, Is.EqualTo(rest), "Only the struck net moves");
         Assert.That(ball.Body.position.z, Is.InRange(52.5f, 54.56f));
+        var broadcast = camera.GetComponent<BroadcastCameraController>();
+        var scorerRig = taker.GetComponent<ProceduralHumanoidRig>();
+        yield return new WaitForSeconds(0.75f);
+        Assert.That(broadcast.ShowingCelebration, Is.True);
+        CheckVisible(camera, scorerRig.Head.position);
+        CheckVisible(camera, scorerRig.Hips.position);
+        Assert.That(Vector3.Dot(camera.transform.forward, scorerRig.VisualRoot.forward), Is.LessThan(-0.8f));
         yield return WaitForLive(match);
+        Assert.That(broadcast.ShowingCelebration, Is.False);
+        Assert.That(taker.GetComponent<FootballMotionAnimator>().IsCelebrating, Is.False);
         Assert.That(north.vertices, Is.EqualTo(rest), "Net returns to rest for kickoff");
         Assert.That(ball.Owner, Is.Not.Null);
         Assert.That(ball.Owner.TeamId, Is.EqualTo(-1));

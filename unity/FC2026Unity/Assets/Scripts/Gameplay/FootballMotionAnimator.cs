@@ -9,7 +9,7 @@ namespace FC2026.Gameplay
         private const float ReceptionDuration = 0.32f;
         private const float KickDuration = 0.48f;
         private const float TackleDuration = 0.72f;
-        private const float CelebrationDuration = 2.6f;
+        internal const float CelebrationDuration = 2.6f;
         private const float DiveRecovery = 0.55f;
         private const float HeaderDuration = 0.56f;
         private const float OffBalanceDuration = 0.48f;
@@ -57,6 +57,7 @@ namespace FC2026.Gameplay
         private float strideScale = 1f;
         private float forwardLean = 1f;
         private int celebrationStyle;
+        private Quaternion celebrationFacing;
         private bool kickWithLeftFoot;
         private bool goalkeeper;
 
@@ -636,36 +637,50 @@ namespace FC2026.Gameplay
         private void ApplyCelebration()
         {
             var elapsed = CelebrationDuration - celebrationTimer;
-            var pulse = Mathf.Sin(elapsed * 5.2f);
-            rig.VisualRoot.localPosition = new Vector3(0f, Mathf.Max(0f, pulse) * 0.08f, 0f);
-
+            var arrive = Mathf.SmoothStep(0f, 1f, elapsed / 0.4f);
+            var pulse = Mathf.Sin(elapsed * 6.5f);
+            var height = rig.HeightScale;
+            var turn = Quaternion.Slerp(Quaternion.identity, celebrationFacing, arrive);
+            rig.VisualRoot.localRotation = turn;
+            rig.VisualRoot.localPosition = Vector3.zero;
+            rig.Chest.localRotation = Quaternion.Euler(-8f * arrive, 0f, 0f);
             switch (celebrationStyle)
             {
                 case 0: // arms wide
-                    rig.LeftUpperArm.localRotation = Quaternion.Euler(0f, 0f, 88f);
-                    rig.RightUpperArm.localRotation = Quaternion.Euler(0f, 0f, -88f);
-                    rig.Chest.localRotation = Quaternion.Euler(-8f, 0f, 0f);
+                    var spread = (82f + 8f * pulse) * arrive;
+                    rig.LeftUpperArm.localRotation = Quaternion.Euler(0f, 0f, spread);
+                    rig.RightUpperArm.localRotation = Quaternion.Euler(0f, 0f, -spread);
+                    rig.Chest.localRotation *= Quaternion.Euler(0f, 12f * pulse * arrive, 0f);
                     break;
                 case 1: // double fist pump
-                    rig.LeftUpperArm.localRotation = Quaternion.Euler(-35f, 0f, 72f);
-                    rig.RightUpperArm.localRotation = Quaternion.Euler(-35f, 0f, -72f);
-                    rig.LeftLowerArm.localRotation = Quaternion.Euler(-85f + pulse * 8f, 0f, 0f);
-                    rig.RightLowerArm.localRotation = Quaternion.Euler(-85f + pulse * 8f, 0f, 0f);
+                    var pump = (-46f - 32f * pulse) * arrive;
+                    rig.LeftUpperArm.localRotation = Quaternion.Euler(pump, 0f, 36f * arrive);
+                    rig.RightUpperArm.localRotation = Quaternion.Euler(pump, 0f, -36f * arrive);
+                    rig.LeftLowerArm.localRotation = rig.RightLowerArm.localRotation =
+                        Quaternion.Euler((-93f + 12f * pulse) * arrive, 0f, 0f);
                     break;
                 case 2: // point upward
-                    rig.RightUpperArm.localRotation = Quaternion.Euler(-102f, 0f, -8f);
-                    rig.RightLowerArm.localRotation = Quaternion.Euler(-18f, 0f, 0f);
-                    rig.LeftUpperArm.localRotation = Quaternion.Euler(5f, 0f, 38f);
+                    rig.RightUpperArm.localRotation = Quaternion.Euler(-153f * arrive, 0f, -8f * arrive);
+                    rig.RightLowerArm.localRotation = Quaternion.Euler(-18f * arrive, 0f, 0f);
+                    rig.LeftUpperArm.localRotation = Quaternion.Euler(5f * arrive, 0f, 38f * arrive);
+                    rig.Head.localRotation = Quaternion.Euler(-23f * arrive, 10f * arrive, 0f);
                     break;
-                default: // knee slide silhouette
-                    rig.VisualRoot.localPosition = new Vector3(0f, -0.35f, elapsed * 0.06f);
-                    rig.Chest.localRotation = Quaternion.Euler(-15f, 0f, 0f);
-                    rig.LeftUpperLeg.localRotation = Quaternion.Euler(58f, 0f, 0f);
-                    rig.RightUpperLeg.localRotation = Quaternion.Euler(58f, 0f, 0f);
-                    rig.LeftLowerLeg.localRotation = Quaternion.Euler(-72f, 0f, 0f);
-                    rig.RightLowerLeg.localRotation = Quaternion.Euler(-72f, 0f, 0f);
-                    rig.LeftUpperArm.localRotation = Quaternion.Euler(0f, 0f, 78f);
-                    rig.RightUpperArm.localRotation = Quaternion.Euler(0f, 0f, -78f);
+                default:
+                    // Lower onto both shins, then coast to a stop under constant friction.
+                    var drop = Mathf.SmoothStep(0f, 1f, (elapsed - 0.22f) / 0.38f);
+                    var t = Mathf.Clamp01((elapsed - 0.4f) / 1.45f);
+                    var slide = 1.8f * t * (2f - t);
+                    var thigh = -20f * drop;
+                    var shin = 90f * drop;
+                    var ankle = Mathf.Lerp(0.07f, 0.09f, drop);
+                    var hip = ankle + 0.4f * Mathf.Cos(thigh * Mathf.Deg2Rad) + 0.35f * Mathf.Cos(shin * Mathf.Deg2Rad);
+                    rig.VisualRoot.localPosition = turn * Vector3.forward * slide + Vector3.up * ((hip - 0.82f) * height);
+                    rig.LeftUpperLeg.localRotation = rig.RightUpperLeg.localRotation = Quaternion.Euler(thigh, 0f, 0f);
+                    rig.LeftLowerLeg.localRotation = rig.RightLowerLeg.localRotation = Quaternion.Euler(shin - thigh, 0f, 0f);
+                    rig.LeftFoot.localRotation = rig.RightFoot.localRotation = Quaternion.Euler(-shin, 0f, 0f);
+                    rig.Chest.localRotation = Quaternion.Euler(-18f * drop, 0f, 0f);
+                    rig.LeftUpperArm.localRotation = Quaternion.Euler(0f, 0f, 78f * arrive);
+                    rig.RightUpperArm.localRotation = Quaternion.Euler(0f, 0f, -78f * arrive);
                     break;
             }
         }
@@ -806,6 +821,10 @@ namespace FC2026.Gameplay
         {
             if (style >= 0)
                 celebrationStyle = style % 4;
+            var inward = Vector3.ProjectOnPlane(-transform.position, Vector3.up);
+            celebrationFacing = inward.sqrMagnitude > 1f
+                ? Quaternion.Inverse(transform.rotation) * Quaternion.LookRotation(inward)
+                : Quaternion.identity;
             celebrationTimer = CelebrationDuration;
         }
 
