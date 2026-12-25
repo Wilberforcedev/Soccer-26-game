@@ -87,6 +87,7 @@ namespace FC2026.Gameplay
         private float paceMultiplier = 1f;
         private PlayerPlayStyle playStyles;
         private bool prefersLeftFoot;
+        internal bool PrefersLeftFoot => prefersLeftFoot;
         private int skinTone = -1;
         private int hairColor = -1;
         private int faceVariant = -1;
@@ -1406,7 +1407,7 @@ namespace FC2026.Gameplay
                 return false;
             flat.Normalize();
 
-            var useLeftFoot = SelectLeftFoot(ball.Position);
+            var useLeftFoot = ball.IsHeldByKeeper ? prefersLeftFoot : SelectLeftFoot(ball.Position);
             var footErrorFactor = useLeftFoot == prefersLeftFoot ? 1f : 1.25f;
             var pressureDistance = NearestOpponentDistance(transform.position);
             // Nearby defenders add a small directional error while passing skill still shapes the base accuracy.

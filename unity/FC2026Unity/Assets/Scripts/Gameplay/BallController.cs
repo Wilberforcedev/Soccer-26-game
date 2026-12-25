@@ -40,6 +40,9 @@ namespace FC2026.Gameplay
         public Transform LastKicker { get; private set; }
         public FootballPlayerController Owner => owner;
         public bool IsHeldByKeeper { get; private set; }
+        internal float KeeperDropProgress { get; private set; }
+        private Vector3 dropStart;
+        private float dropDuration;
         public bool IsDirectThrowInDelivery { get; private set; }
         public bool IsIndirectFreeKickDelivery { get; private set; }
         public bool IsDirectFreeKickDelivery { get; private set; }
@@ -626,11 +629,35 @@ namespace FC2026.Gameplay
             body.position = centre;
         }
 
+        // Keep the drop on the physics clock. The outlet is selected at contact so
+        // a teammate moving into cover during the wind-up can still be avoided.
+        internal bool PrepareKeeperKick(float dt)
+        {
+            if (!IsHeldByKeeper)
+                return true;
+
+            if (KeeperDropProgress == 0f)
+            {
+                dropStart = body.position;
+                var fall = Mathf.Max(0.01f, dropStart.y - GroundY);
+                dropDuration = Mathf.Sqrt(2f * fall / Mathf.Max(0.01f, -Physics.gravity.y));
+            }
+
+            KeeperDropProgress = Mathf.Clamp01(KeeperDropProgress + dt / dropDuration);
+            var t = KeeperDropProgress;
+            var contact = owner.transform.position + owner.transform.forward * 0.62f;
+            var centre = Vector3.Lerp(dropStart, contact, t);
+            centre.y = Mathf.Lerp(dropStart.y, GroundY, t * t);
+            body.position = centre;
+            return t >= 1f;
+        }
+
         private void EndKeeperHold()
         {
             if (!IsHeldByKeeper)
                 return;
             IsHeldByKeeper = false;
+            KeeperDropProgress = 0f;
             body.useGravity = body.detectCollisions = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
         }
@@ -720,7 +747,9 @@ namespace FC2026.Gameplay
             if (IsHeldByKeeper)
             {
                 // Start the outlet at boot height so the existing pass trajectory still applies.
-                var release = owner.transform.position + flat * DribbleDistance;
+                var release = KeeperDropProgress >= 1f
+                    ? body.position
+                    : owner.transform.position + flat * DribbleDistance;
                 release.y = GroundY;
                 body.position = release;
                 visual?.ResetPose(release);

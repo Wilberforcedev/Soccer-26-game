@@ -26,7 +26,7 @@ The current 3D build includes:
 - Rigidbody football physics, passing, shooting, tackling, goalkeeper behavior, and positional AI
 - Keepers shuffle facing upfield, time their dives to the incoming shot and reach with padded gloves before landing and recovering.
 - Goalkeepers catch some fast low shots based on defending skill and parry others into live rebound areas
-- Keepers cradle clean catches with both gloves through landing and recovery. Tackles cannot dislodge a held ball, and outlets start at boot height.
+- Keepers cradle clean catches with both gloves through landing and recovery. Tackles cannot dislodge a held ball, and AI keepers drop the ball to their preferred boot before choosing a pass or clearance.
 - Throw-ins use an overhead animation and launch from hand height toward a nearby teammate
 - Crosses into space, timed player headers, and curved runs that respect the offside line
 - Automatic wide support sends one nearby defender on an outside overlap or midfielder on an inside underlap, with the run kept onside

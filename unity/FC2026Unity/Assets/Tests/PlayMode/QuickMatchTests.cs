@@ -491,8 +491,23 @@ public sealed class QuickMatchTests
                 ? new Vector3(3f, marker.transform.position.y, spot.z)
                 : new Vector3(20f, marker.transform.position.y, 0f);
             ball.ResetBall(spot);
-            ball.ForcePossession(keeper);
-            ai.SendMessage("DistributeFromGoal", ball, SendMessageOptions.RequireReceiver);
+            ball.Claim(keeper);
+            var motion = keeper.GetComponent<FootballMotionAnimator>();
+            motion.SendMessage("UpdatePose", 1f, SendMessageOptions.RequireReceiver);
+            var height = ball.Body.position.y;
+            Assert.That(height, Is.GreaterThan(1f));
+            var steps = 0;
+            while (ball.IsHeldByKeeper && steps < Mathf.CeilToInt(1f / Time.fixedDeltaTime))
+            {
+                steps++;
+                ai.SendMessage("DistributeFromGoal", ball, SendMessageOptions.RequireReceiver);
+                motion.SendMessage("UpdatePose", Time.fixedDeltaTime, SendMessageOptions.RequireReceiver);
+                Assert.That(ball.Body.position.y, Is.LessThan(height), "The gloves must not recapture the drop");
+                height = ball.Body.position.y;
+            }
+            Assert.That(steps * Time.fixedDeltaTime, Is.InRange(0.4f, 0.7f));
+            Assert.That(ball.IsHeldByKeeper, Is.False);
+            Assert.That(height, Is.EqualTo(0.115f).Within(0.01f));
             Assert.That(ball.IntendedReceiver, Is.EqualTo(outlet));
             if (pressed)
                 Assert.That(ball.Velocity.y, Is.GreaterThan(3f), "Lift the pass under pressure");

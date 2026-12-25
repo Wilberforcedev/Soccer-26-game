@@ -117,8 +117,38 @@ namespace FC2026.Gameplay
             {
                 CradleArm(rig.LeftUpperArm, rig.LeftLowerArm, -1f);
                 CradleArm(rig.RightUpperArm, rig.RightLowerArm, 1f);
-                held.FollowGloves((rig.LeftHand.position + rig.RightHand.position) * 0.5f);
+                if (held.KeeperDropProgress > 0f)
+                    ApplyKeeperDrop(held.KeeperDropProgress);
+                else
+                    held.FollowGloves((rig.LeftHand.position + rig.RightHand.position) * 0.5f);
             }
+        }
+
+        private void ApplyKeeperDrop(float t)
+        {
+            var open = Mathf.SmoothStep(0f, 1f, t / 0.48f);
+            var left = playerController.PrefersLeftFoot;
+            var side = left ? -1f : 1f;
+            rig.LeftUpperArm.localRotation = Quaternion.Slerp(rig.LeftUpperArm.localRotation,
+                Quaternion.Euler(-8f, 0f, 28f), open);
+            rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
+                Quaternion.Euler(-8f, 0f, -28f), open);
+            var relaxed = Quaternion.Euler(-18f, 0f, 0f);
+            rig.LeftLowerArm.localRotation = Quaternion.Slerp(rig.LeftLowerArm.localRotation, relaxed, open);
+            rig.RightLowerArm.localRotation = Quaternion.Slerp(rig.RightLowerArm.localRotation, relaxed, open);
+            rig.Spine.localRotation = Quaternion.Euler(8f * open, -side * 10f * open, 0f);
+            rig.Head.localRotation = Quaternion.Euler(20f * open, 0f, 0f);
+
+            // Draw the striking boot back, then meet the dropping ball at the
+            // same point where AnimateFeet starts its kick follow-through.
+            var pull = Mathf.SmoothStep(0f, 1f, t / 0.65f);
+            var swing = Mathf.SmoothStep(0f, 1f, (t - 0.65f) / 0.35f);
+            var boot = Vector3.Lerp(new Vector3(side * 0.13f, 0.07f, 0f),
+                new Vector3(side * 0.15f, 0.28f, -0.42f), pull);
+            boot = Vector3.Lerp(boot, new Vector3(side * 0.075f, 0.19f, 0.41f), swing) * rig.HeightScale;
+            var plant = new Vector3(-side * 0.16f, 0.07f, 0.01f) * rig.HeightScale;
+            PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot, left ? boot : plant, left ? 12f * swing : 0f);
+            PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot, left ? plant : boot, left ? 0f : 12f * swing);
         }
 
         private void CradleArm(Transform upper, Transform lower, float side)
