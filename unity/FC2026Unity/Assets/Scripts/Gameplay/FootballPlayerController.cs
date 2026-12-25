@@ -1118,7 +1118,8 @@ namespace FC2026.Gameplay
                   (playStyles.Has(PlayerPlayStyle.FinesseShot) ? 1.14f : 1f)
                 : 0f;
 
-            motion?.TriggerShot(useLeftFoot);
+            motion?.TriggerShot(useLeftFoot, flat, lift, curve, powerCharge01,
+                ball.Position.y - transform.position.y);
             ball.Kick(flat, power, lift, transform, curve);
             MatchManager3D.Instance?.RecordShot(TeamId, IsShotOnTarget(ball));
             kickLock = 0.32f;

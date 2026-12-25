@@ -133,6 +133,37 @@ public sealed class QuickMatchTests
             Assert.That(Mathf.Abs(Local(boot).z), Is.LessThan(0.01f));
         }
 
+        var originalRotation = root.transform.rotation;
+        foreach (var side in new[] { -1, 1 })
+        {
+            var aim = Quaternion.Euler(0f, side * 55f, 0f) * root.transform.forward;
+            var boot = side < 0 ? rig.LeftFoot : rig.RightFoot;
+            var plant = side < 0 ? rig.RightFoot : rig.LeftFoot;
+            motion.TriggerShot(side < 0, aim, 0.02f, 0f, 1f, 0.12f);
+            Pose(0.15f);
+            var driven = Local(boot);
+            Assert.That(driven.x * side, Is.GreaterThan(0.4f));
+            Assert.That(Local(plant).y, Is.EqualTo(0.07f).Within(0.005f));
+            Assert.That(Vector3.Dot(plant.forward, aim), Is.GreaterThan(0.99f));
+
+            motion.TriggerShot(side < 0, aim, 0.5f, 0f, 1f, 0.12f);
+            Pose(0.15f);
+            Assert.That(Local(boot).y, Is.GreaterThan(driven.y + 0.18f));
+            Assert.That(root.transform.rotation, Is.EqualTo(originalRotation));
+
+            motion.TriggerShot(side < 0, aim, 0.11f, side * 9f, 0.5f, 0.54f);
+            Pose(0f);
+            Assert.That(Local(boot).y, Is.GreaterThan(0.48f));
+            root.transform.rotation = Quaternion.Euler(0f, -side * 20f, 0f) * originalRotation;
+            Pose(0.12f);
+            Assert.That(Vector3.Dot(plant.forward, aim), Is.GreaterThan(0.99f), "Keep the launch direction");
+            root.transform.rotation = originalRotation;
+            motion.TriggerPass(side < 0);
+            Pose(0f);
+            Assert.That(Mathf.Abs(Local(boot).x), Is.LessThan(0.1f), "Clear the shot pose on a pass");
+            Pose(0.5f);
+        }
+
         motion.TriggerHeader(2.25f);
         Pose(0f);
         Assert.That(Local(rig.Head).y, Is.GreaterThan(2.05f));
