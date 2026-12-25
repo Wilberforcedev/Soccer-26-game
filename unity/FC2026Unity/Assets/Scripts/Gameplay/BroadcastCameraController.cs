@@ -26,6 +26,7 @@ namespace FC2026.Gameplay
         private Vector3 previousBallPosition;
         private Vector3 smoothedBallVelocity;
         private float cinematicUntil;
+        private float cinematicStart;
 
         public void Configure(Transform ballTarget, Transform playerTarget)
         {
@@ -57,7 +58,9 @@ namespace FC2026.Gameplay
                 return;
 
             cinematicTarget = scorer;
-            cinematicUntil = Time.time + Mathf.Max(1.2f, seconds);
+            // Allow the shot to hit the net before closing in on the scorer.
+            cinematicStart = Time.time + 0.42f;
+            cinematicUntil = cinematicStart + Mathf.Max(1.2f, seconds);
         }
 
         private void Awake()
@@ -81,7 +84,7 @@ namespace FC2026.Gameplay
                 return;
             }
             previousBallPosition = ball.position;
-            if (cinematicTarget != null)
+            if (cinematicTarget != null && Time.time >= cinematicStart)
             {
                 UpdateCelebrationCamera();
                 return;

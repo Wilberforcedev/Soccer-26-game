@@ -173,6 +173,10 @@ public sealed class QuickMatchTests
         foreach (var ai in root.GetComponentsInChildren<SimpleFootballAI>())
             ai.enabled = false;
         CheckKeeperSaves(players, ball);
+        var north = root.transform.Find("North goal net").GetComponent<MeshFilter>().sharedMesh;
+        var south = root.transform.Find("South goal net").GetComponent<MeshFilter>().sharedMesh;
+        var rest = north.vertices;
+        Assert.That(south.vertices, Is.EqualTo(rest));
         ball.ResetBall(new Vector3(2.9f, 1f, 51.5f));
         Physics.SyncTransforms();
         yield return null;
@@ -183,7 +187,26 @@ public sealed class QuickMatchTests
             yield return null;
         Assert.That(match.Live, Is.False, "Goal did not stop play");
         Assert.That(match.GetGoalDifferenceForTeam(1), Is.EqualTo(1));
+        var limit = Time.time + 0.65f;
+        var moved = false;
+        while (Time.time < limit && !moved)
+        {
+            yield return null;
+            var current = north.vertices;
+            for (var i = 0; i < rest.Length; i++)
+            {
+                var delta = current[i] - rest[i];
+                if (rest[i].z == 0f || rest[i].y == 0f)
+                    Assert.That(delta, Is.EqualTo(Vector3.zero), "Frame and floor must stay pinned");
+                if (delta.z > 0.01f && rest[i].x > 2f)
+                    moved = true;
+            }
+        }
+        Assert.That(moved, Is.True, "Shot into the right side should flex the nearby cords");
+        Assert.That(south.vertices, Is.EqualTo(rest), "Only the struck net moves");
+        Assert.That(ball.Body.position.z, Is.InRange(52.5f, 54.56f));
         yield return WaitForLive(match);
+        Assert.That(north.vertices, Is.EqualTo(rest), "Net returns to rest for kickoff");
         Assert.That(ball.Owner, Is.Not.Null);
         Assert.That(ball.Owner.TeamId, Is.EqualTo(-1));
         CheckVisible(camera, ball.Position);
@@ -289,6 +312,18 @@ public sealed class QuickMatchTests
             Assert.That(mesh.vertexCount, Is.InRange(10000, 65535));
             Assert.That(mesh.subMeshCount, Is.EqualTo(1));
             Assert.That(stand.GetComponent<BoxCollider>(), Is.Not.Null);
+        }
+
+        foreach (var end in new[] { "North", "South" })
+        {
+            var net = stadium.Find(end + " goal net");
+            Assert.That(net.GetComponent<Collider>(), Is.Null);
+            var bounds = net.GetComponent<MeshRenderer>().bounds;
+            Assert.That(bounds.size.x, Is.EqualTo(7.32f).Within(0.001f));
+            Assert.That(bounds.size.y, Is.EqualTo(2.44f).Within(0.001f));
+            Assert.That(Mathf.Abs(bounds.center.z), Is.EqualTo(53.525f).Within(0.001f));
+            Assert.That(net.GetComponent<MeshRenderer>().sharedMaterial.shader,
+                Is.EqualTo(Resources.Load<Shader>("GoalMesh")));
         }
 
         var shader = Resources.Load<Shader>("PitchContacts");

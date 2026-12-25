@@ -1,0 +1,46 @@
+Shader "Soccer/GoalMesh"
+{
+    SubShader
+    {
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
+        Pass
+        {
+            Cull Off
+            ZWrite Off
+            Blend SrcAlpha OneMinusSrcAlpha
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "UnityCG.cginc"
+
+            struct Varyings
+            {
+                float4 position : SV_POSITION;
+                float2 grid : TEXCOORD0;
+            };
+
+            Varyings vert(float4 vertex : POSITION, float2 uv : TEXCOORD0)
+            {
+                Varyings o;
+                o.position = UnityObjectToClipPos(vertex);
+                o.grid = uv;
+                return o;
+            }
+
+            fixed4 frag(Varyings input) : SV_Target
+            {
+                // Filter thin cords over the footprint of one screen pixel.
+                float2 distanceToCord = abs(frac(input.grid + 0.5) - 0.5);
+                float2 footprint = max(fwidth(input.grid), 0.001);
+                float2 lo = max(-0.045, distanceToCord - 0.5 * footprint);
+                float2 hi = min(0.045, distanceToCord + 0.5 * footprint);
+                float2 coverage = saturate((hi - lo) / footprint);
+                coverage = lerp(coverage, float2(0.09, 0.09), saturate(footprint * 2.0 - 1.0));
+                float opacity = 1.0 - (1.0 - coverage.x) * (1.0 - coverage.y);
+                return fixed4(0.91, 0.96, 1.0, opacity * 0.82);
+            }
+            ENDCG
+        }
+    }
+}

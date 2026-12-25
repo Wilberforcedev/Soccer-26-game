@@ -29,6 +29,8 @@ namespace FC2026.Core
         private const float HalfDurationSeconds = 90f;
 
         private BallController ball;
+        private GoalNet northNet;
+        private GoalNet southNet;
         private Vector3 previousBallPosition;
         private bool hasPreviousBallPosition;
         private FootballPlayerController userPlayer;
@@ -796,6 +798,8 @@ namespace FC2026.Core
 
             if (ball != null)
             {
+                northNet?.Clear();
+                southNet?.Clear();
                 ball.ResetBall(new Vector3(0f, 0.14f, 0f));
                 broadcastCamera?.ResetView();
                 previousBallPosition = ball.transform.position;
@@ -1592,93 +1596,6 @@ namespace FC2026.Core
             paint.Rectangle(width / 2f, goal - side * depth / 2f, 0.11f, depth, 0f);
         }
 
-        private void CreateGoalNet(int side, float goalZ, Material material)
-        {
-            const float depth = 2.5f;
-            const int acrossCount = 8;
-            const int depthCount = 4;
-            const int heightCount = 4;
-
-            var backZ = goalZ + side * depth;
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-
-            for (var i = 0; i <= acrossCount; i++)
-            {
-                var x = Mathf.Lerp(-GoalWidth / 2f, GoalWidth / 2f, i / (float)acrossCount);
-                AddNetSegment(vertices, triangles, new Vector3(x, 0.05f, backZ), new Vector3(x, GoalHeight, backZ));
-            }
-
-            for (var i = 0; i <= heightCount; i++)
-            {
-                var y = Mathf.Lerp(0.05f, GoalHeight, i / (float)heightCount);
-                AddNetSegment(vertices, triangles, new Vector3(-GoalWidth / 2f, y, backZ), new Vector3(GoalWidth / 2f, y, backZ));
-            }
-
-            for (var edge = -1; edge <= 1; edge += 2)
-            {
-                var x = edge * GoalWidth / 2f;
-                for (var i = 0; i <= depthCount; i++)
-                {
-                    var z = Mathf.Lerp(goalZ, backZ, i / (float)depthCount);
-                    AddNetSegment(vertices, triangles, new Vector3(x, 0.05f, z), new Vector3(x, GoalHeight, z));
-                }
-
-                for (var i = 0; i <= heightCount; i++)
-                {
-                    var y = Mathf.Lerp(0.05f, GoalHeight, i / (float)heightCount);
-                    AddNetSegment(vertices, triangles, new Vector3(x, y, goalZ), new Vector3(x, y, backZ));
-                }
-            }
-
-            for (var i = 0; i <= acrossCount; i++)
-            {
-                var x = Mathf.Lerp(-GoalWidth / 2f, GoalWidth / 2f, i / (float)acrossCount);
-                AddNetSegment(vertices, triangles, new Vector3(x, GoalHeight, goalZ), new Vector3(x, GoalHeight, backZ));
-            }
-
-            for (var i = 0; i <= depthCount; i++)
-            {
-                var z = Mathf.Lerp(goalZ, backZ, i / (float)depthCount);
-                AddNetSegment(vertices, triangles, new Vector3(-GoalWidth / 2f, GoalHeight, z), new Vector3(GoalWidth / 2f, GoalHeight, z));
-            }
-
-            var mesh = new Mesh { name = "Goal Net Mesh" };
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-
-            var net = new GameObject("Goal Net");
-            net.transform.SetParent(transform);
-            var filter = net.AddComponent<MeshFilter>();
-            var renderer = net.AddComponent<MeshRenderer>();
-            filter.sharedMesh = mesh;
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-        }
-
-        private static void AddNetSegment(List<Vector3> vertices, List<int> triangles, Vector3 start, Vector3 end)
-        {
-            var direction = (end - start).normalized;
-            var side = Vector3.Cross(direction, Vector3.up);
-            if (side.sqrMagnitude < 0.001f)
-                side = Vector3.Cross(direction, Vector3.forward);
-            side = side.normalized * 0.018f;
-
-            var first = vertices.Count;
-            vertices.Add(start - side);
-            vertices.Add(start + side);
-            vertices.Add(end + side);
-            vertices.Add(end - side);
-            triangles.Add(first);
-            triangles.Add(first + 1);
-            triangles.Add(first + 2);
-            triangles.Add(first);
-            triangles.Add(first + 2);
-            triangles.Add(first + 3);
-        }
-
         private void CreateStadiumShell()
         {
             var crowd = StadiumPresentation.CreateCrowdMaterial();
@@ -1764,11 +1681,14 @@ namespace FC2026.Core
         private void CreateGoals()
         {
             var white = CreateMaterial(Color.white, 0.1f);
-            CreateGoal(-1, white);
-            CreateGoal(1, white);
+            var cords = new Material(Resources.Load<Shader>("GoalMesh"));
+            stadiumAssets.Add(white);
+            stadiumAssets.Add(cords);
+            southNet = CreateGoal(-1, white, cords);
+            northNet = CreateGoal(1, white, cords);
         }
 
-        private void CreateGoal(int side, Material material)
+        private GoalNet CreateGoal(int side, Material material, Material cords)
         {
             var z = side * PitchLength / 2f;
             var left = -GoalWidth / 2f - 0.06f;
@@ -1778,7 +1698,12 @@ namespace FC2026.Core
             CreatePost(new Vector3(right, GoalHeight / 2f, z), new Vector3(0.12f, GoalHeight, 0.12f), material);
             CreatePost(new Vector3(0, GoalHeight + 0.06f, z), new Vector3(GoalWidth + 0.24f, 0.12f, 0.12f), material);
 
-            CreateGoalNet(side, z, material);
+            var net = new GameObject(side < 0 ? "South goal net" : "North goal net");
+            net.transform.SetParent(transform, false);
+            net.transform.SetPositionAndRotation(Vector3.forward * z, Quaternion.LookRotation(Vector3.forward * side));
+            var pocket = net.AddComponent<GoalNet>();
+            pocket.Build(cords);
+            return pocket;
         }
 
         private void CreatePost(Vector3 position, Vector3 scale, Material material)
@@ -2314,10 +2239,7 @@ namespace FC2026.Core
             resetting = true;
             live = false;
             if (ball != null)
-            {
-                ball.Body.linearVelocity = Vector3.zero;
-                ball.Body.angularVelocity = Vector3.zero;
-            }
+                (homeGoal ? southNet : northNet).Catch(ball);
 
             yield return new WaitForSeconds(1.5f);
             yield return StartCoroutine(BeginKickoff(homeGoal ? 1 : -1, 0.9f));

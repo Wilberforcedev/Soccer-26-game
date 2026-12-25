@@ -21,6 +21,7 @@ The current 3D build includes:
 - A cyan ring follows the controlled player and their number appears beside the stamina bar. Soft contact shadows help judge ball height and player position.
 - Match shirts carry each starter’s squad number on both sides, with contrasting trim and a chest crest. Goalkeepers wear chevrons, and conflicting kits switch colours for the match.
 - Directional running, side steps and backpedalling with bending knees, planted boots and left- or right-footed kick follow-through
+- Double-sided goal nets ripple where a scoring shot lands. The camera holds the goal in view briefly before following the scorer.
 - Rigidbody football physics, passing, shooting, tackling, goalkeeper behavior, and positional AI
 - Goalkeepers catch some fast low shots based on defending skill and parry others into live rebound areas
 - Throw-ins use an overhead animation and launch from hand height toward a nearby teammate
