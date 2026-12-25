@@ -13,7 +13,7 @@ namespace FC2026.Gameplay
         private const float DiveRecovery = 0.55f;
         private const float HeaderDuration = 0.56f;
         private const float OffBalanceDuration = 0.48f;
-        private const float ThrowInDuration = 0.9f;
+        private const float ThrowInDuration = 0.54f;
 
         private Rigidbody body;
         private ProceduralHumanoidRig rig;
@@ -37,6 +37,7 @@ namespace FC2026.Gameplay
         private float headerHeight;
         private float offBalanceTimer;
         private float throwInTimer;
+        private Vector3 throwDirection;
         private float offBalanceSide = 1f;
         private float kickIntensity = 1f;
         private Vector3 kickDirection;
@@ -120,12 +121,19 @@ namespace FC2026.Gameplay
 
             ApplyBasePose(speed01);
 
-            if (celebrationTimer > 0f)
+            if (playerController != null && held != null && held.Owner == playerController &&
+                MatchManager3D.Instance != null && MatchManager3D.Instance.IsThrowInTaker(playerController))
+                ApplyThrowIn(true);
+            else if (celebrationTimer > 0f)
                 ApplyCelebration();
             else if (diveTimer > 0f)
                 ApplyGoalkeeperDive();
             else if (throwInTimer > 0f)
-                ApplyThrowIn();
+            {
+                ApplyLocomotion(speed01, turnLean, localVelocity.z, false);
+                AnimateFeet(localVelocity, speed, frequency);
+                ApplyThrowIn(false);
+            }
             else if (tackleTimer > 0f)
                 ApplyTackle();
             else if (headerTimer > 0f)
@@ -144,8 +152,8 @@ namespace FC2026.Gameplay
 
             if (held != null && held.IsHeldByKeeper && held.Owner == playerController)
             {
-                CradleArm(rig.LeftUpperArm, rig.LeftLowerArm, -1f);
-                CradleArm(rig.RightUpperArm, rig.RightLowerArm, 1f);
+                PositionArm(rig.LeftUpperArm, rig.LeftLowerArm, -1f);
+                PositionArm(rig.RightUpperArm, rig.RightLowerArm, 1f);
                 if (held.KeeperDropProgress > 0f)
                     ApplyKeeperDrop(held.KeeperDropProgress);
                 else
@@ -180,14 +188,15 @@ namespace FC2026.Gameplay
             PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot, left ? plant : boot, left ? 0f : 12f * swing);
         }
 
-        private void CradleArm(Transform upper, Transform lower, float side)
+        private void PositionArm(Transform upper, Transform lower, float side,
+            float upperPitch = -40f, float lowerPitch = -109f, float palmOffset = 0.165f)
         {
             // Keep a fixed glove spacing even on broad shoulders and shorter arms.
             var elbowX = side * 0.23f;
             var upperRoll = Mathf.Asin((elbowX - upper.localPosition.x) / -lower.localPosition.y);
-            var lowerRoll = Mathf.Asin((side * 0.165f - elbowX) / (0.28f * rig.HeightScale));
-            upper.localRotation = Quaternion.Euler(-40f, 0f, upperRoll * Mathf.Rad2Deg);
-            lower.rotation = rig.Chest.rotation * Quaternion.Euler(-109f, 0f, lowerRoll * Mathf.Rad2Deg);
+            var lowerRoll = Mathf.Asin((side * palmOffset - elbowX) / (0.28f * rig.HeightScale));
+            upper.localRotation = Quaternion.Euler(upperPitch, 0f, upperRoll * Mathf.Rad2Deg);
+            lower.rotation = rig.Chest.rotation * Quaternion.Euler(lowerPitch, 0f, lowerRoll * Mathf.Rad2Deg);
         }
 
         private void ApplyBasePose(float speed01)
@@ -527,16 +536,50 @@ namespace FC2026.Gameplay
                 Quaternion.Euler(side * 22f, 0f, -24f), weight);
         }
 
-        private void ApplyThrowIn()
+        // Sample the same pose for the physics origin and the visible hands.
+        internal Vector3 ThrowInOrigin(Vector3 direction)
         {
-            var progress = 1f - throwInTimer / ThrowInDuration;
-            var release = Mathf.Sin(Mathf.Clamp01(progress) * Mathf.PI);
-            rig.Chest.localRotation = Quaternion.Euler(-8f * release, 0f, 0f);
-            rig.LeftUpperArm.localRotation = Quaternion.Euler(-132f, 0f, 14f);
-            rig.RightUpperArm.localRotation = Quaternion.Euler(-132f, 0f, -14f);
-            rig.LeftLowerArm.localRotation = Quaternion.Euler(-28f + 20f * release, 0f, 0f);
-            rig.RightLowerArm.localRotation = Quaternion.Euler(-28f + 20f * release, 0f, 0f);
-            rig.VisualRoot.localPosition = new Vector3(0f, 0.025f * release, 0f);
+            var ready = direction.sqrMagnitude < 0.001f;
+            if (ready)
+                throwInTimer = 0f;
+            else
+            {
+                TriggerThrowIn();
+                throwDirection = direction.normalized;
+            }
+            ApplyBasePose(0f);
+            ApplyThrowIn(ready);
+            return (rig.LeftHand.position + rig.RightHand.position) * 0.5f;
+        }
+
+        private void ApplyThrowIn(bool ready)
+        {
+            var progress = ready ? 0f : 1f - throwInTimer / ThrowInDuration;
+            var sweep = Mathf.SmoothStep(0f, 1f, progress / 0.45f);
+            var weight = 1f - Mathf.SmoothStep(0f, 1f, (progress - 0.45f) / 0.55f);
+            var yaw = ready ? 0f : Mathf.Clamp(Vector3.SignedAngle(transform.forward,
+                throwDirection, Vector3.up), -88f, 88f);
+            rig.VisualRoot.localPosition = Vector3.Lerp(rig.VisualRoot.localPosition, Vector3.zero, weight);
+            rig.VisualRoot.localRotation = Quaternion.Slerp(rig.VisualRoot.localRotation, Quaternion.identity, weight);
+            rig.Hips.localRotation = Quaternion.Slerp(rig.Hips.localRotation, Quaternion.identity, weight);
+            rig.Spine.localRotation = Quaternion.Slerp(rig.Spine.localRotation,
+                Quaternion.Euler(0f, yaw * 0.45f, 0f), weight);
+            rig.Chest.localRotation = Quaternion.Slerp(rig.Chest.localRotation,
+                Quaternion.Euler(14f * sweep, yaw * 0.55f, 0f), weight);
+            var upper = ready ? -150f : Mathf.Lerp(-133f, -64f, sweep);
+            var lower = ready ? -160f : Mathf.Lerp(-150f, -82f, sweep);
+            BlendThrowArm(rig.LeftUpperArm, rig.LeftLowerArm, -1f, upper, lower, weight);
+            BlendThrowArm(rig.RightUpperArm, rig.RightLowerArm, 1f, upper, lower, weight);
+        }
+
+        private void BlendThrowArm(Transform upper, Transform lower, float side,
+            float upperPitch, float lowerPitch, float weight)
+        {
+            var startUpper = upper.localRotation;
+            var startLower = lower.localRotation;
+            PositionArm(upper, lower, side, upperPitch, lowerPitch, 0.15f);
+            upper.localRotation = Quaternion.Slerp(startUpper, upper.localRotation, weight);
+            lower.localRotation = Quaternion.Slerp(startLower, lower.localRotation, weight);
         }
 
         private void ApplyTackle()
@@ -687,6 +730,8 @@ namespace FC2026.Gameplay
         {
             kickTimer = 0f;
             headerTimer = 0f;
+            receptionTimer = tackleTimer = offBalanceTimer = 0f;
+            throwDirection = transform.forward;
             throwInTimer = ThrowInDuration;
         }
 

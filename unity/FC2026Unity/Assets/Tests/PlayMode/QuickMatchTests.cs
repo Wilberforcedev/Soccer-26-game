@@ -373,6 +373,43 @@ public sealed class QuickMatchTests
         CheckTackling(players, ball, match);
         yield return CheckQueuedHeader(players, ball, match);
         CheckMatchBall(ball);
+        CheckThrowInRelease(players.First(p => !p.IsGoalkeeper), ball);
+    }
+
+    private static void CheckThrowInRelease(FootballPlayerController thrower, BallController ball)
+    {
+        var rig = thrower.GetComponent<ProceduralHumanoidRig>();
+        var motion = thrower.GetComponent<FootballMotionAnimator>();
+        thrower.Body.linearVelocity = Vector3.zero;
+        foreach (var side in new[] { -1, 1 })
+        foreach (var along in new[] { -1, 1 })
+        {
+            thrower.transform.position = Vector3.right * (34f * side);
+            thrower.transform.rotation = Quaternion.LookRotation(Vector3.left * side);
+            ball.ResetBall(thrower.transform.position + Vector3.up);
+            ball.ForcePossession(thrower);
+            motion.SendMessage("ThrowInOrigin", Vector3.zero, SendMessageOptions.RequireReceiver);
+            var ready = (rig.LeftHand.position + rig.RightHand.position) * 0.5f;
+            Assert.That(ready.y, Is.GreaterThan(rig.Head.position.y + 0.23f));
+            Assert.That(Vector3.Distance(rig.LeftHand.position, rig.RightHand.position),
+                Is.EqualTo(0.30f).Within(0.005f));
+            var left = rig.LeftFoot.position;
+            var right = rig.RightFoot.position;
+
+            ball.ThrowIn(Vector3.forward * along, 13f, 0.32f, thrower.transform);
+            var release = (rig.LeftHand.position + rig.RightHand.position) * 0.5f;
+            Assert.That(Vector3.Distance(ball.Body.position, release), Is.LessThan(0.005f));
+            Assert.That(Vector3.Distance(release, rig.Head.position), Is.GreaterThan(0.30f));
+            Assert.That(ball.Velocity.x * side, Is.Negative);
+            Assert.That(ball.Velocity.z * along, Is.Positive);
+            Assert.That(ball.IsDirectThrowInDelivery, Is.True);
+            Assert.That(ball.Owner, Is.Null);
+            Assert.That(Vector3.Distance(left, rig.LeftFoot.position), Is.LessThan(0.005f));
+            Assert.That(Vector3.Distance(right, rig.RightFoot.position), Is.LessThan(0.005f));
+            motion.SendMessage("UpdatePose", 0.2f, SendMessageOptions.RequireReceiver);
+            Assert.That(rig.LeftHand.position.y, Is.LessThan(release.y));
+            Assert.That(rig.RightHand.position.y, Is.LessThan(release.y));
+        }
     }
 
     private static void CheckMatchBall(BallController ball)

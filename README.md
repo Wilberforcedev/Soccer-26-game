@@ -30,7 +30,7 @@ The current 3D build includes:
 - Goalkeepers catch some fast low shots based on defending skill and parry others into live rebound areas
 - Keepers cradle clean catches with both gloves through landing and recovery. Tackles cannot dislodge a held ball, and AI keepers drop the ball to their preferred boot before choosing a pass or clearance.
 - Outfield players cushion low passes with the near boot and lift a knee for bouncing deliveries. Queued one-touch actions take priority.
-- Throw-ins use an overhead animation and launch from hand height toward a nearby teammate
+- Throw-in takers hold the ball overhead with both hands, plant their feet and turn toward the receiver. The ball launches from between the palms.
 - Crosses into space, timed player headers, and curved runs that respect the offside line
 - Automatic wide support sends one nearby defender on an outside overlap or midfielder on an inside underlap, with the run kept onside
 - Manually aimed and charged ground and through dink passes

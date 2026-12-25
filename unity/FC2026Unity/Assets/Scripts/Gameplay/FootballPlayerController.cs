@@ -1353,6 +1353,13 @@ namespace FC2026.Gameplay
             return bestReceiver != null;
         }
 
+        internal Vector3 ThrowInOrigin(Vector3 direction)
+        {
+            if (motion != null)
+                return motion.ThrowInOrigin(direction);
+            return transform.position + Vector3.up * 2.05f + transform.forward * 0.12f;
+        }
+
         internal void KickDelivery(BallController ball, bool leftFoot, Vector3 direction,
             float speed, float lift, float curve = 0f)
         {
@@ -1432,7 +1439,6 @@ namespace FC2026.Gameplay
                 : throughBall ? 0.17f : lofted ? 0.25f : 0.025f;
             if (isThrowIn)
             {
-                motion?.TriggerThrowIn();
                 ball.ThrowIn(flat, speed, lift, transform);
             }
             else
