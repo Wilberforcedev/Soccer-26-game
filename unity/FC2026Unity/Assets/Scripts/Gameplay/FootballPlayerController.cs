@@ -16,8 +16,9 @@ namespace FC2026.Gameplay
         private const float ShotChargeDuration = 0.9f;
         private const float LoftPassHoldDuration = 0.28f;
         private const float CrossChargeDuration = 0.75f;
-        private const float HeaderContactMinHeight = 0.95f;
-        private const float HeaderContactMaxHeight = 2.35f;
+        private const float HeaderContactMinHeight = 1.25f;
+        internal const float HeaderContactMaxHeight = 2.35f;
+        internal const float HeaderReach = 0.85f;
 
         [SerializeField] private float moveSpeed = 7.1f;
         [SerializeField] private float sprintSpeed = 9.7f;
@@ -637,7 +638,7 @@ namespace FC2026.Gameplay
         {
             if (ball == null || !ball.CanContest(this) || kickLock > 0f || !ball.CanBeControlledBy(this))
                 return false;
-            if (!IsGoalkeeper && ball.Position.y >= HeaderContactMinHeight)
+            if (!IsGoalkeeper && ball.Position.y - transform.position.y >= HeaderContactMinHeight)
                 return false;
 
             var delta = ball.Position - transform.position;
@@ -1060,6 +1061,10 @@ namespace FC2026.Gameplay
         {
             var ball = BallController.Instance;
             var header = CanHeaderBall(ball);
+            // An unreachable cross cannot fall back to the larger ground kick radius.
+            if (!header && ball != null && ball.Owner == null && !IsGoalkeeper &&
+                ball.Position.y - transform.position.y >= HeaderContactMinHeight)
+                return false;
             if (header && MatchManager3D.Instance != null &&
                 MatchManager3D.Instance.CheckOffsideContact(this))
                 return false;
@@ -1136,22 +1141,28 @@ namespace FC2026.Gameplay
             passFollowRunActive = true;
         }
 
-        private bool CanHeaderBall(BallController ball)
+        internal bool CanHeaderBall(BallController ball)
         {
-            if (ball == null || IsGoalkeeper || ball.Owner != null ||
-                ball.Position.y < HeaderContactMinHeight ||
-                ball.Position.y > HeaderContactMaxHeight)
+            if (ball == null || IsGoalkeeper || kickLock > 0f || !ball.CanContest(this))
                 return false;
 
             var delta = ball.Position - transform.position;
+            if (delta.y < HeaderContactMinHeight || delta.y > HeaderContactMaxHeight)
+                return false;
+
             delta.y = 0f;
-            return delta.sqrMagnitude <= kickReach * kickReach;
+            return delta.sqrMagnitude <= HeaderReach * HeaderReach;
         }
+
+        internal bool AttemptBufferedHeader(float aim, float power) =>
+            AttemptShot(targetXOverride: ChooseShotTargetX(aim), powerCharge01: power);
 
         private bool AttemptHeaderShot(BallController ball, float distance, Vector3 flat, float powerCharge01)
         {
             var pressureDistance = NearestOpponentDistance(transform.position);
-            var contactQuality = Mathf.Clamp01(1f - Mathf.Abs(ball.Position.y - 1.55f) * 0.62f);
+            var contact = ball.Position - transform.position;
+            var stretch = Mathf.InverseLerp(0.35f, HeaderReach, Flat(contact).magnitude);
+            var contactQuality = Mathf.Clamp01(1f - Mathf.Abs(contact.y - 1.8f) * 0.55f - stretch * 0.22f);
             var pressureAccuracy = Mathf.Lerp(0.72f, 1f, Mathf.InverseLerp(1.2f, 5f, pressureDistance));
             var accuracy = Mathf.Lerp(0.3f, 0.78f, shootingStat) * contactQuality *
                            pressureAccuracy * Mathf.Lerp(0.82f, 1f, stamina) *
@@ -1171,7 +1182,7 @@ namespace FC2026.Gameplay
             var power = Mathf.Sqrt(horizontalSpeed * horizontalSpeed + verticalSpeed * verticalSpeed);
             var lift = power > 0.01f ? verticalSpeed / power : 0f;
 
-            motion?.TriggerHeader();
+            motion?.TriggerHeader(contact.y);
             ball.Kick(flat, power, lift, transform);
             MatchManager3D.Instance?.RecordShot(TeamId, IsShotOnTarget(ball));
             kickLock = 0.46f;
@@ -1207,9 +1218,9 @@ namespace FC2026.Gameplay
 
             // Only the user-controlled player reads directional aim input.
             // CPU shot placement must not change with the human player's movement.
-            var aimInput = IsUserControlled
-                ? aimOverride ?? (Application.isMobilePlatform ? mobileMove.x : Input.GetAxisRaw("Horizontal"))
-                : 0f;
+            var aimInput = aimOverride ?? (IsUserControlled
+                ? (Application.isMobilePlatform ? mobileMove.x : Input.GetAxisRaw("Horizontal"))
+                : 0f);
             return PitchBoundary.ShotTargetX(side, aimInput);
         }
 
@@ -1241,9 +1252,9 @@ namespace FC2026.Gameplay
             var allowOffsideTarget = MatchManager3D.Instance != null &&
                                      MatchManager3D.Instance.HasOffsideRestartExemption(this);
             FootballPlayerController crossReceiver = null;
-            if (!IsUserControlled &&
-                TryFindCrossReceiver(ball.Position, target, allowOffsideTarget,
-                    out crossReceiver, out var receiverTarget))
+            // Keep the user's chosen landing point but let an onside runner attack it.
+            if (TryFindCrossReceiver(ball.Position, target, allowOffsideTarget,
+                    out crossReceiver, out var receiverTarget) && !IsUserControlled)
                 target = receiverTarget;
             var flat = new Vector3(target.x - ball.Position.x, 0f, target.z - ball.Position.z);
             if (flat.sqrMagnitude < 0.01f)
@@ -1260,6 +1271,21 @@ namespace FC2026.Gameplay
             var speed = Mathf.Lerp(13.5f, 22.5f, Mathf.Clamp01(power01)) *
                         Mathf.Lerp(0.92f, 1.04f, passingStat);
             var lift = Mathf.Lerp(0.32f, 0.43f, Mathf.InverseLerp(12f, 28f, distance));
+            if (crossReceiver != null)
+            {
+                // With linear drag, horizontal travel per unit of launch speed is
+                // (1 - exp(-drag * time)) / drag. Use it to meet the runner at head height.
+                var horizontal = speed * 0.92f;
+                var travel = distance / horizontal;
+                var drag = ball.Body.linearDamping;
+                var gravity = Mathf.Abs(Physics.gravity.y);
+                var drop = drag < 0.001f
+                    ? 0.5f * gravity * travel * travel
+                    : gravity * (-Mathf.Log(Mathf.Max(0.01f, 1f - drag * travel)) / drag - travel) / drag;
+                var vertical = Mathf.Clamp((1.8f - ball.Position.y + drop) / travel, 0f, horizontal * 0.85f);
+                speed = Mathf.Sqrt(horizontal * horizontal + vertical * vertical);
+                lift = vertical / speed;
+            }
             var useLeftFoot = SelectLeftFoot(ball.Position);
             motion?.TriggerPass(useLeftFoot);
             ball.Kick(flat, speed, lift, transform, Mathf.Sign(-transform.position.x) * 0.8f);
@@ -1289,7 +1315,7 @@ namespace FC2026.Gameplay
                 var receiverProgress = candidatePosition.z * TeamDirection;
                 if (Mathf.Abs(candidatePosition.x) > 20.16f ||
                     receiverProgress < 34f || receiverProgress > 49.5f ||
-                    receiverProgress < ballProgress - 2f)
+                    (!IsUserControlled && receiverProgress < ballProgress - 2f))
                     continue;
 
                 var distance = Vector2.Distance(
@@ -1306,6 +1332,8 @@ namespace FC2026.Gameplay
                 var targetDistance = Vector2.Distance(
                     new Vector2(predicted.x, predicted.z),
                     new Vector2(preferredTarget.x, preferredTarget.z));
+                if (IsUserControlled && targetDistance > 6f)
+                    continue;
                 var openness = NearestOpponentDistance(candidatePosition);
                 var score = targetDistance - Mathf.Min(openness, 8f) * 0.28f -
                             physicalStat * 0.65f;

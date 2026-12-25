@@ -890,8 +890,8 @@ namespace FC2026.Gameplay
 
         private void ChaseLooseBall(BallController ball, Vector3 ballFlat, float distToBall, Vector3 target)
         {
-            if (actionTimer <= 0f && distToBall <= 2.05f &&
-                ball.Position.y >= 0.95f && ball.Position.y <= 2.35f &&
+            if (actionTimer <= 0f && controller.CanHeaderBall(ball) &&
+                (ball.IntendedReceiver != controller || !ball.PendingAction.HasValue) &&
                 Mathf.Abs(attackDirection * 52.5f - ballFlat.z) < 25f &&
                 controller.AttemptShot())
             {

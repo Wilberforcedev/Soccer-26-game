@@ -1,4 +1,5 @@
 using UnityEngine;
+using FC2026.Core;
 
 namespace FC2026.Gameplay
 {
@@ -22,6 +23,7 @@ namespace FC2026.Gameplay
         private float celebrationTimer;
         private float diveTimer;
         private float headerTimer;
+        private float headerHeight;
         private float offBalanceTimer;
         private float throwInTimer;
         private float offBalanceSide = 1f;
@@ -95,7 +97,9 @@ namespace FC2026.Gameplay
             else if (tackleTimer > 0f)
                 ApplyTackle();
             else if (headerTimer > 0f)
-                ApplyHeader();
+                ApplyHeader(HeaderDuration - headerTimer);
+            else if (TryAnticipateHeader(out var timeToContact))
+                ApplyHeader(-timeToContact);
             else if (offBalanceTimer > 0f)
                 ApplyOffBalance();
             else
@@ -170,16 +174,60 @@ namespace FC2026.Gameplay
             rig.Head.localRotation = Quaternion.Euler(Mathf.Lerp(1f, 5f, speed01), cycle * 1.5f, -turnAngle * 0.28f);
         }
 
-        private void ApplyHeader()
+        private bool TryAnticipateHeader(out float timeToContact)
         {
-            var progress = 1f - headerTimer / HeaderDuration;
-            var contact = Mathf.Sin(Mathf.Clamp01(progress) * Mathf.PI);
-            rig.Hips.localRotation = Quaternion.Euler(-3f * contact, 0f, 0f);
-            rig.Spine.localRotation = Quaternion.Euler(-15f * contact, 0f, 0f);
-            rig.Chest.localRotation = Quaternion.Euler(-10f * contact, 0f, 0f);
-            rig.Head.localRotation = Quaternion.Euler(18f * contact, 0f, 0f);
-            rig.LeftUpperArm.localRotation = Quaternion.Euler(-10f * contact, 0f, -8f * contact);
-            rig.RightUpperArm.localRotation = Quaternion.Euler(-10f * contact, 0f, 8f * contact);
+            timeToContact = 0f;
+            var ball = BallController.Instance;
+            if (playerController == null || ball == null || ball.IntendedReceiver != playerController ||
+                !ball.HasPendingShot || !MatchManager3D.IsLive)
+                return false;
+
+            var offset = ball.Position - transform.position;
+            var relative = ball.Velocity - body.linearVelocity;
+            var flat = new Vector2(offset.x, offset.z);
+            var velocity = new Vector2(relative.x, relative.z);
+            if (velocity.sqrMagnitude < 1f)
+                return false;
+
+            var closest = -Vector2.Dot(flat, velocity) / velocity.sqrMagnitude;
+            if (closest <= 0f || closest > 0.45f)
+                return false;
+
+            var miss = (flat + velocity * closest).sqrMagnitude;
+            const float reach = FootballPlayerController.HeaderReach;
+            if (miss > reach * reach)
+                return false;
+
+            timeToContact = Mathf.Max(0f, closest - Mathf.Sqrt((reach * reach - miss) / velocity.sqrMagnitude));
+            headerHeight = offset.y + relative.y * timeToContact + 0.5f * Physics.gravity.y * timeToContact * timeToContact;
+            return timeToContact < 0.32f && headerHeight > 1.85f && headerHeight <= FootballPlayerController.HeaderContactMaxHeight;
+        }
+
+        private void ApplyHeader(float elapsed)
+        {
+            // Negative time is the approach. The ball is released at the apex.
+            var height = rig.HeightScale;
+            var rise = Mathf.Clamp(headerHeight - 1.84f * height, 0f, 0.57f);
+            var gravity = Mathf.Max(1f, -Physics.gravity.y);
+            var landing = Mathf.Sqrt(2f * rise / gravity);
+            var airborne = Mathf.Max(0f, rise - 0.5f * gravity * elapsed * elapsed);
+            var settle = Mathf.Clamp01((elapsed - landing) / 0.2f);
+            var compression = Mathf.Sin(settle * Mathf.PI) * rise * 0.18f;
+            var contact = elapsed < 0f
+                ? Mathf.SmoothStep(0f, 1f, 1f + elapsed / 0.32f)
+                : Mathf.SmoothStep(0f, 1f, headerTimer / HeaderDuration);
+            var stoop = Mathf.Clamp01((1.75f * height - headerHeight) / 0.5f) * contact;
+            rig.VisualRoot.localPosition = Vector3.up * (airborne - compression - 0.24f * stoop * height);
+            rig.Spine.localRotation = Quaternion.Euler(12f * contact + 24f * stoop, 0f, 0f);
+            rig.Chest.localRotation = Quaternion.Euler(8f * contact + 14f * stoop, 0f, 0f);
+            rig.Head.localRotation = Quaternion.Euler(12f * contact - 16f * stoop, 0f, 0f);
+            rig.LeftUpperArm.localRotation = Quaternion.Euler(18f * contact, 0f, 40f * contact);
+            rig.RightUpperArm.localRotation = Quaternion.Euler(18f * contact, 0f, -40f * contact);
+            var ankle = 0.07f * height + airborne;
+            PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot,
+                new Vector3(-0.13f * rig.WidthScale, ankle + 0.16f * airborne, 0.15f * airborne));
+            PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot,
+                new Vector3(0.13f * rig.WidthScale, ankle + 0.08f * airborne, -0.2f * airborne));
         }
 
         private void ApplyOffBalance()
@@ -375,8 +423,9 @@ namespace FC2026.Gameplay
             throwInTimer = ThrowInDuration;
         }
 
-        public void TriggerHeader()
+        public void TriggerHeader(float contactHeight = 1.8f)
         {
+            headerHeight = contactHeight;
             kickTimer = 0f;
             headerTimer = HeaderDuration;
         }

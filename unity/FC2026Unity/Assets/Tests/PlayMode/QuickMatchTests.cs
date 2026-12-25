@@ -97,6 +97,19 @@ public sealed class QuickMatchTests
             Assert.That(Mathf.Abs(Local(boot).z), Is.LessThan(0.01f));
         }
 
+        motion.TriggerHeader(2.25f);
+        Pose(0f);
+        Assert.That(Local(rig.Head).y, Is.GreaterThan(2.05f));
+        Assert.That(Local(rig.LeftFoot).y, Is.GreaterThan(0.35f));
+        Pose(0.38f);
+        Assert.That(Local(rig.LeftFoot).y, Is.EqualTo(0.07f).Within(0.005f));
+        Assert.That(rig.VisualRoot.localPosition.y, Is.Negative, "Bend the knees on landing");
+        motion.TriggerHeader(1.3f);
+        Pose(0f);
+        Assert.That(Local(rig.Head).y, Is.LessThan(1.5f));
+        Assert.That(Local(rig.RightFoot).y, Is.EqualTo(0.07f).Within(0.005f));
+        Pose(0.6f);
+
         motion.TriggerTackle();
         Pose(0.36f);
         Assert.That(Local(rig.RightFoot).z, Is.GreaterThan(0.6f));
@@ -211,6 +224,55 @@ public sealed class QuickMatchTests
         CheckDribbling(players, ball);
         CheckKeeperDistribution(players, ball);
         CheckTackling(players, ball, match);
+        yield return CheckQueuedHeader(players, ball, match);
+    }
+
+    private static IEnumerator CheckQueuedHeader(FootballPlayerController[] players, BallController ball,
+        MatchManager3D match)
+    {
+        var winger = players.Single(p => p.IsUserControlled);
+        var runner = players.First(p => p.TeamId == winger.TeamId && p != winger && !p.IsGoalkeeper);
+        var direction = winger.TeamDirection;
+        match.RegisterPassForOffside(null);
+        ball.ResetBall(Vector3.up * 0.15f);
+        for (var i = 0; i < players.Length; i++)
+        {
+            var player = players[i];
+            player.GetComponent<SimpleFootballAI>().enabled = false;
+            player.Body.linearVelocity = Vector3.zero;
+            var depth = player.TeamId == winger.TeamId ? 12f : 49f;
+            player.Body.position = new Vector3(-27f + i * 2.5f, 0f, depth * direction);
+        }
+        // Let previous kick locks expire before creating a new delivery.
+        yield return new WaitForSeconds(0.55f);
+        winger.transform.position = new Vector3(20f, 0f, 40f * direction);
+        runner.transform.position = new Vector3(-3.3f, 0f, 44f * direction);
+        var spot = runner.transform.position + Vector3.up * 2.2f;
+        ball.ResetBall(spot + Vector3.right * 1.6f);
+        Assert.That(runner.AttemptShot(), Is.False, "Cannot head a distant ball");
+        ball.ResetBall(runner.transform.position + Vector3.up * 1.55f + Vector3.right * 1.6f);
+        Assert.That(runner.AttemptShot(), Is.False, "Do not use ground reach on a missed header");
+        ball.ResetBall(winger.transform.position + Vector3.up * 0.15f);
+        ball.ForcePossession(winger);
+        Assert.That(winger.AttemptCross(), Is.True);
+        Assert.That(ball.IntendedReceiver, Is.EqualTo(runner));
+
+        // Isolate the last few metres of the flight from random crossing error.
+        ball.ResetBall(spot + Vector3.right * 2.4f);
+        ball.Kick(Vector3.left, 10f, 0f, winger.transform);
+        ball.SetIntendedReceiver(runner);
+        winger.QueuePass();
+        winger.QueueShot();
+        Physics.SyncTransforms();
+        for (var step = 0; step < Mathf.CeilToInt(0.3f / Time.fixedDeltaTime) && ball.LastKicker == winger.transform; step++)
+            yield return new WaitForFixedUpdate();
+        Assert.That(ball.LastKicker, Is.EqualTo(runner.transform));
+        Assert.That(ball.Owner, Is.Null);
+        Assert.That(ball.IntendedReceiver, Is.Null);
+        Assert.That(ball.Position.y, Is.GreaterThan(1.7f));
+        Assert.That(ball.Velocity.z * direction, Is.Positive);
+        Assert.That(runner.IsUserControlled, Is.True);
+        Assert.That(players.Count(p => p.IsUserControlled), Is.EqualTo(1));
     }
 
     private static void CheckKeeperDistribution(FootballPlayerController[] players, BallController ball)

@@ -60,6 +60,9 @@ namespace FC2026.Gameplay
         internal OneTouchAction? PendingAction =>
             nextAction.HasValue && Time.time <= nextAction.Value.expires ? nextAction.Value.action : (OneTouchAction?)null;
 
+        internal bool HasPendingShot => PendingAction is OneTouchAction.Shoot or OneTouchAction.Chip
+            or OneTouchAction.Finesse or OneTouchAction.Low;
+
         internal void CancelOneTouchAction()
         {
             nextAction = null;
@@ -212,7 +215,29 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            UpdateFreeBall();
+            if (!TryBufferedHeader())
+                UpdateFreeBall();
+        }
+
+        private bool TryBufferedHeader()
+        {
+            var receiver = IntendedReceiver;
+            if (receiver == null || !HasPendingShot)
+                return false;
+
+            var command = nextAction.Value;
+            var active = FootballPlayerController.ActiveUserPlayer;
+            if (active == null || !CanQueueOneTouch(active) || !receiver.CanHeaderBall(this))
+                return false;
+
+            // Kick clears the receiver and buffered input. Save the handoff context first.
+            var passer = LastKicker;
+            var outlet = keeperOutletUser;
+            if (!receiver.AttemptBufferedHeader(command.aim.x, command.power))
+                return false;
+
+            MatchManager3D.Instance.OnPassReceived(receiver, passer, outlet);
+            return true;
         }
 
         private void UpdateDribble()

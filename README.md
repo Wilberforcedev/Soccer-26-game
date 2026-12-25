@@ -101,6 +101,8 @@ Aim with the movement keys or joystick when passing. Aiming back lets you pick a
 
 **One-touch passing** — While your pass is travelling, aim and release Pass or Lob, or tap Through, within 0.35 seconds of reception. The intended outfielder plays your latest command immediately after a clean touch. If no teammate is available, you keep possession. A block, manual switch or pause cancels the command. Holding Pass across the reception keeps charging the lob.
 
+**Headers** — Aim a cross near an onside teammate in the box. Use more power for a long delivery. Release Shoot in the last 0.35 seconds before the ball reaches them. The receiver uses your aim and power if the ball comes within 0.85 metres and is 1.25 to 2.35 metres high. A high delivery prompts a jump and a low one prompts a stoop. You take control after the header.
+
 **First-time shots** — Release Shoot within 0.35 seconds before your intended teammate controls a pass. Aim as you release. The receiver uses your direction and charge on a clean reception. You can also tap Chip, Finesse or Low on mobile, or press B for a low shot on desktop. Your latest pass or shot replaces the previous command. Keep holding Shoot through reception to finish charging after the switch. The stamina strip briefly shows shot power or the queued first-time action.
 
 ### Android
