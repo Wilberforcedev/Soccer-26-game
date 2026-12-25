@@ -674,6 +674,34 @@ public sealed class QuickMatchTests
             "Exactly one defender should accelerate toward a tied rebound");
     }
 
+    private static void CheckReceptionPose(FootballPlayerController receiver, BallController ball)
+    {
+        var motion = receiver.GetComponent<FootballMotionAnimator>();
+        var rig = receiver.GetComponent<ProceduralHumanoidRig>();
+        var root = receiver.transform;
+        var previous = receiver.Body.linearVelocity;
+        receiver.Body.linearVelocity = Vector3.zero;
+        motion.SendMessage("UpdatePose", 3f, SendMessageOptions.RequireReceiver);
+        foreach (var side in new[] { -1, 1 })
+        foreach (var height in new[] { 0.2f, 1f })
+        {
+            var foot = side < 0 ? rig.LeftFoot : rig.RightFoot;
+            var support = side < 0 ? rig.RightFoot : rig.LeftFoot;
+            ball.ResetBall(root.TransformPoint(new Vector3(side * 0.26f, height, 0.46f)));
+            ball.Body.linearVelocity = -root.forward * 5f;
+            ball.Claim(receiver);
+            Assert.That(ball.Owner, Is.EqualTo(receiver));
+            motion.SendMessage("UpdatePose", 0.02f, SendMessageOptions.RequireReceiver);
+            var raised = root.InverseTransformPoint(foot.position);
+            Assert.That(raised.z, Is.GreaterThan(0.14f));
+            Assert.That(raised.y, Is.InRange(height < 0.5f ? 0.1f : 0.4f, height < 0.5f ? 0.3f : 0.7f));
+            Assert.That(root.InverseTransformPoint(support.position).y, Is.LessThan(0.12f));
+            motion.SendMessage("UpdatePose", 0.35f, SendMessageOptions.RequireReceiver);
+            Assert.That(root.InverseTransformPoint(foot.position).y, Is.LessThan(0.12f));
+        }
+        receiver.Body.linearVelocity = previous;
+    }
+
     private static void CheckReceiverControl(FootballPlayerController[] players, BallController ball)
     {
         var passer = players.Single(p => p.IsUserControlled);
@@ -683,6 +711,8 @@ public sealed class QuickMatchTests
         var spot = new Vector3(0f, 0.2f, -10f * passer.TeamDirection);
         receiver.transform.position = new Vector3(0f, receiver.transform.position.y, spot.z);
         other.transform.position = new Vector3(3f, other.transform.position.y, spot.z);
+
+        CheckReceptionPose(receiver, ball);
 
         // A different teammate picking up a deflected pass must not force a switch.
         ball.ResetBall(spot);

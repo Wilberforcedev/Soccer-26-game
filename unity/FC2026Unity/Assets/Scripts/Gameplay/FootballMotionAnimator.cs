@@ -6,6 +6,7 @@ namespace FC2026.Gameplay
     [RequireComponent(typeof(Rigidbody), typeof(ProceduralHumanoidRig))]
     public sealed class FootballMotionAnimator : MonoBehaviour
     {
+        private const float ReceptionDuration = 0.32f;
         private const float KickDuration = 0.48f;
         private const float TackleDuration = 0.72f;
         private const float CelebrationDuration = 2.6f;
@@ -19,6 +20,11 @@ namespace FC2026.Gameplay
         private FootballPlayerController playerController;
         private float locomotionPhase;
         private float kickTimer;
+        private float receptionTimer;
+        private Vector3 receptionTarget;
+        private float receptionSide;
+        private float kneeLift;
+        private float cushion;
         private float tackleTimer;
         private float celebrationTimer;
         private float diveTimer;
@@ -71,6 +77,9 @@ namespace FC2026.Gameplay
             if (rig == null || !rig.IsReady || body == null)
                 return;
 
+            if (receptionTimer > 0f)
+                receptionTimer = playerController != null && playerController.HasBall
+                    ? Mathf.Max(0f, receptionTimer - dt) : 0f;
             kickTimer = Mathf.Max(0f, kickTimer - dt);
             tackleTimer = Mathf.Max(0f, tackleTimer - dt);
             celebrationTimer = Mathf.Max(0f, celebrationTimer - dt);
@@ -293,6 +302,56 @@ namespace FC2026.Gameplay
             rig.RightUpperLeg.localRotation = Quaternion.Euler(-7f * sway, 0f, 4f * sway);
         }
 
+        internal void TriggerReception(Vector3 contact, Vector3 relativeVelocity)
+        {
+            receptionTimer = 0f;
+            if (relativeVelocity.sqrMagnitude < 1f || rig == null || !rig.IsReady)
+                return;
+
+            var local = transform.InverseTransformPoint(contact) / rig.HeightScale;
+            var approach = transform.InverseTransformDirection(-relativeVelocity);
+            // Use the passing lane for a central ball, then the preferred foot for a straight pass.
+            receptionSide = Mathf.Abs(local.x) > 0.09f ? Mathf.Sign(local.x)
+                : Mathf.Abs(approach.x) > 0.6f ? Mathf.Sign(approach.x)
+                : playerController.PrefersLeftFoot ? -1f : 1f;
+            kneeLift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.43f, 0.98f, local.y));
+            cushion = Mathf.Lerp(0.055f, 0.19f, Mathf.InverseLerp(2f, 16f, relativeVelocity.magnitude));
+            var width = Mathf.Clamp(Mathf.Abs(local.x), 0.14f, 0.36f);
+            var reach = Mathf.Clamp(local.z - 0.12f, 0.17f, 0.39f);
+            // Fold the shin under a raised thigh for bouncing passes.
+            receptionTarget = new Vector3(receptionSide * width,
+                Mathf.Clamp(local.y - 0.04f, 0.115f, 0.54f), Mathf.Lerp(reach, 0.27f, kneeLift));
+            receptionTimer = ReceptionDuration;
+        }
+
+        private void ApplyReception(ref Vector3 left, ref Vector3 right, ref float leftPitch, ref float rightPitch)
+        {
+            var t = 1f - receptionTimer / ReceptionDuration;
+            var weight = 1f - Mathf.SmoothStep(0f, 1f, (t - 0.18f) / 0.82f);
+            var give = Mathf.SmoothStep(0f, 1f, t / 0.63f);
+            var target = receptionTarget - Vector3.forward * (cushion * give);
+            target.y -= 0.06f * kneeLift * give;
+            target *= rig.HeightScale;
+            var pitch = Mathf.Lerp(-12f, 28f, kneeLift);
+            if (receptionSide < 0f)
+            {
+                left = Vector3.Lerp(left, target, weight);
+                leftPitch = Mathf.Lerp(leftPitch, pitch, weight);
+            }
+            else
+            {
+                right = Vector3.Lerp(right, target, weight);
+                rightPitch = Mathf.Lerp(rightPitch, pitch, weight);
+            }
+
+            var spread = (18f + 16f * kneeLift) * weight;
+            rig.LeftUpperArm.localRotation *= Quaternion.Euler(0f, 0f, spread);
+            rig.RightUpperArm.localRotation *= Quaternion.Euler(0f, 0f, -spread);
+            rig.Chest.localRotation *= Quaternion.Euler(-8f * kneeLift * weight,
+                receptionSide * 14f * weight, receptionSide * 7f * weight);
+            rig.Head.localRotation *= Quaternion.Euler(18f * weight, 0f, 0f);
+        }
+
         private void AnimateFeet(Vector3 velocity, float speed, float frequency)
         {
             var height = rig.HeightScale;
@@ -329,6 +388,8 @@ namespace FC2026.Gameplay
                 left = Vector3.Lerp(left, kickWithLeftFoot ? strike : plant, blend);
                 right = Vector3.Lerp(right, kickWithLeftFoot ? plant : strike, blend);
             }
+            else if (receptionTimer > 0f)
+                ApplyReception(ref left, ref right, ref leftPitch, ref rightPitch);
 
             PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot, left, leftPitch);
             PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot, right, rightPitch);
@@ -511,6 +572,7 @@ namespace FC2026.Gameplay
 
         public void TriggerKick(float intensity = 1f, bool leftFoot = false)
         {
+            receptionTimer = 0f;
             kickIntensity = Mathf.Clamp(intensity, 0.45f, 1.15f);
             kickWithLeftFoot = leftFoot;
             kickTimer = KickDuration;

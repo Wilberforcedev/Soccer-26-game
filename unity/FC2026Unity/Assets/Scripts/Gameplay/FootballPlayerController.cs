@@ -1052,6 +1052,11 @@ namespace FC2026.Gameplay
         }
 
         // Use the preferred foot for centered contact; use the nearby foot when the ball is clearly to one side.
+        internal void ReceiveTouch(Vector3 contact, Vector3 incoming)
+        {
+            motion?.TriggerReception(contact, incoming - body.linearVelocity);
+        }
+
         private bool SelectLeftFoot(Vector3 ballPosition)
         {
             var localX = transform.InverseTransformPoint(ballPosition).x;

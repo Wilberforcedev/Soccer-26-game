@@ -482,6 +482,8 @@ namespace FC2026.Gameplay
             if (match != null && match.CheckOffsideContact(player, true))
                 return;
 
+            if (!player.IsGoalkeeper)
+                player.ReceiveTouch(Position, body.linearVelocity);
             CushionReception(player, keeperSave);
             owner = player;
             if (keeperSave)
