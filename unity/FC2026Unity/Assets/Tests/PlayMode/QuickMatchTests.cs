@@ -250,6 +250,38 @@ public sealed class QuickMatchTests
         CheckKeeperDistribution(players, ball);
         CheckTackling(players, ball, match);
         yield return CheckQueuedHeader(players, ball, match);
+        CheckMatchBall(ball);
+    }
+
+    private static void CheckMatchBall(BallController ball)
+    {
+        var shell = ball.transform.Find("Match ball panels");
+        Assert.That(shell.GetComponent<Collider>(), Is.Null);
+        Assert.That(ball.GetComponentsInChildren<Collider>().Length, Is.EqualTo(1));
+        Assert.That(ball.WorldRadius, Is.EqualTo(0.11f).Within(0.001f));
+        var mesh = shell.GetComponent<MeshFilter>().sharedMesh;
+        Assert.That(mesh.subMeshCount, Is.EqualTo(1));
+        var vertices = mesh.vertices;
+        Assert.That(vertices.All(v => v.magnitude >= 0.4919f && v.magnitude <= 0.5001f));
+        var indices = mesh.triangles;
+        for (var i = 0; i < indices.Length; i += 3)
+        {
+            var a = vertices[indices[i]];
+            var b = vertices[indices[i + 1]];
+            var c = vertices[indices[i + 2]];
+            Assert.That(Vector3.Dot(Vector3.Cross(b - a, c - a), a), Is.Positive);
+        }
+
+        var start = Vector3.up * 0.12f;
+        ball.ResetBall(start);
+        var quarterTurn = Mathf.PI * ball.WorldRadius * 0.5f;
+        ball.transform.position = start + Vector3.forward * quarterTurn;
+        shell.SendMessage("LateUpdate", SendMessageOptions.RequireReceiver);
+        Assert.That(Vector3.Angle(shell.up, Vector3.forward), Is.LessThan(0.1f));
+        Assert.That(ball.Body.angularVelocity, Is.EqualTo(Vector3.zero));
+        ball.ResetBall(start);
+        Assert.That(Quaternion.Angle(shell.rotation, Quaternion.identity), Is.LessThan(0.01f));
+        Assert.That(ball.GetComponent<TrailRenderer>().emitting, Is.False);
     }
 
     private static void CheckKits(FootballPlayerController[] players)

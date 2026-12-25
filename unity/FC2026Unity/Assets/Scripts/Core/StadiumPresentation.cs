@@ -99,41 +99,22 @@ namespace FC2026.Core
 
         public static Material CreateBallMaterial()
         {
-            const int width = 256;
-            const int height = 128;
-            var texture = new Texture2D(width, height, TextureFormat.RGB24, true)
+            // All panels share one material. Each band samples a single palette entry.
+            var palette = new Texture2D(5, 1, TextureFormat.RGBA32, false)
             {
-                name = "FC2026 Match Ball",
-                wrapMode = TextureWrapMode.Repeat,
-                filterMode = FilterMode.Trilinear
+                name = "Match ball palette",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
             };
-
-            var white = new Color(0.97f, 0.98f, 1f);
-            var panel = new Color(0.07f, 0.09f, 0.13f);
-            for (var y = 0; y < height; y++)
+            palette.SetPixels32(new Color32[]
             {
-                for (var x = 0; x < width; x++)
-                {
-                    var seam = Mathf.Abs(Mathf.Sin(x * 0.16f) * Mathf.Cos(y * 0.1f));
-                    var color = Color.Lerp(white, new Color(0.82f, 0.86f, 0.92f), seam * 0.16f);
-                    var row = y / 32;
-                    var centerX = (x + (row % 2) * 32) % 64;
-                    var centerY = y % 32;
-                    var dx = centerX - 32f;
-                    var dy = (centerY - 16f) * 0.9f;
-                    var angle = Mathf.Atan2(dy, dx);
-                    var radius = 10f + Mathf.Cos(angle * 5f) * 1.4f;
-                    if (dx * dx + dy * dy < radius * radius)
-                        color = panel;
-                    texture.SetPixel(x, y, color);
-                }
-            }
-
-            texture.Apply(true, false);
-
-            var material = CreateStandardMaterial(Color.white, 0.35f);
+                new(248, 251, 255, 255), new(18, 30, 55, 255), new(17, 196, 228, 255),
+                new(254, 136, 48, 255), new(102, 117, 137, 255)
+            });
+            palette.Apply(false, true);
+            var material = CreateStandardMaterial(Color.white, 0.32f);
             material.name = "FC2026 Match Ball";
-            material.mainTexture = texture;
+            material.mainTexture = palette;
             return material;
         }
 

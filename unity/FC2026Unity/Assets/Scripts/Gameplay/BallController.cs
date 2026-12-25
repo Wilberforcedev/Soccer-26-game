@@ -23,6 +23,8 @@ namespace FC2026.Gameplay
         private Rigidbody body;
         private SphereCollider sphere;
         private TrailRenderer trail;
+        private Material trailMaterial;
+        private MatchBallVisual visual;
         private FootballPlayerController owner;
         private FootballPlayerController restartSecondTouchPlayer;
         private FootballPlayerController collisionTarget;
@@ -150,11 +152,14 @@ namespace FC2026.Gameplay
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             sphere = GetComponent<SphereCollider>();
+            visual = GetComponentInChildren<MatchBallVisual>();
             EnsureTrail();
         }
 
         private void OnDestroy()
         {
+            if (trailMaterial != null)
+                Destroy(trailMaterial);
             if (Instance == this)
                 Instance = null;
         }
@@ -409,7 +414,7 @@ namespace FC2026.Gameplay
             body.linearVelocity = velocity;
 
             if (trail != null)
-                trail.emitting = velocity.magnitude > 8.5f;
+                trail.emitting = velocity.sqrMagnitude > 14f * 14f;
         }
 
         public void ThrowIn(Vector3 direction, float power, float lift, Transform thrower)
@@ -722,6 +727,7 @@ namespace FC2026.Gameplay
 
             body.linearVelocity = flat * horizontalSpeed + Vector3.up * verticalSpeed;
             body.angularVelocity = Vector3.up * Mathf.Clamp(curve, -14f, 14f);
+            visual?.Launch(flat, speed, lift01);
 
             if (kickerController != null)
                 IgnoreCollisionsWith(kickerController, 0.22f);
@@ -744,6 +750,7 @@ namespace FC2026.Gameplay
             RestoreCollisions();
             transform.position = position;
             transform.rotation = Quaternion.identity;
+            visual?.ResetPose(position);
             body.linearVelocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             if (trail != null)
@@ -793,17 +800,24 @@ namespace FC2026.Gameplay
             if (trail == null)
                 trail = gameObject.AddComponent<TrailRenderer>();
 
-            trail.time = 0.32f;
+            // Keep a short streak behind driven shots without drawing through a passing lane.
+            trail.time = 0.085f;
+            trail.minVertexDistance = 0.06f;
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            trail.receiveShadows = false;
             trail.startWidth = 0.075f;
             trail.endWidth = 0f;
             trail.numCapVertices = 2;
             trail.emitting = false;
-            trail.startColor = new Color(1f, 1f, 1f, 0.5f);
+            trail.startColor = new Color(0.88f, 0.97f, 1f, 0.38f);
             trail.endColor = new Color(1f, 1f, 1f, 0f);
 
             var shader = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
             if (shader != null)
-                trail.material = new Material(shader) { color = Color.white };
+            {
+                trailMaterial = new Material(shader) { color = Color.white };
+                trail.sharedMaterial = trailMaterial;
+            }
         }
     }
 }

@@ -1719,14 +1719,20 @@ namespace FC2026.Core
 
         private void CreateBall()
         {
-            var ballObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            ballObject.name = "FC2026 Match Ball";
+            var ballObject = new GameObject("FC2026 Match Ball");
+            ballObject.AddComponent<SphereCollider>().radius = 0.5f;
             ballObject.transform.SetParent(transform);
             ballObject.transform.position = new Vector3(0f, 0.14f, 0f);
             ballObject.transform.localScale = Vector3.one * 0.22f;
-            ballObject.GetComponent<Renderer>().material = StadiumPresentation.CreateBallMaterial();
+            var material = StadiumPresentation.CreateBallMaterial();
+            stadiumAssets.Add(material.mainTexture);
+            stadiumAssets.Add(material);
+            var shell = new GameObject("Match ball panels");
+            shell.transform.SetParent(ballObject.transform, false);
+            var visual = shell.AddComponent<MatchBallVisual>();
             ballObject.AddComponent<Rigidbody>();
             ball = ballObject.AddComponent<BallController>();
+            visual.Build(ball, material);
             previousBallPosition = ballObject.transform.position;
             hasPreviousBallPosition = true;
         }
