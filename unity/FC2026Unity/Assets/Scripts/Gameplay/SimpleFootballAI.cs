@@ -998,7 +998,7 @@ namespace FC2026.Gameplay
                 Brake(26f);
                 var upfield = Quaternion.LookRotation(Vector3.forward * attackDirection);
                 transform.rotation = Quaternion.Slerp(transform.rotation, upfield, 12f * Time.fixedDeltaTime);
-                if (actionTimer <= 0f)
+                if (actionTimer <= 0f && (motion == null || !motion.IsDiving))
                     DistributeFromGoal(ball);
                 return;
             }
@@ -1037,12 +1037,14 @@ namespace FC2026.Gameplay
                     predictedX = position.x + velocity.x * interceptTime;
                 var interceptTarget = new Vector3(Mathf.Clamp(predictedX, -4.5f, 4.5f),
                     0f, inFront ? selfFlat.z : goalZ);
-                MoveTowards(interceptTarget, moveSpeed * 1.12f, 28f);
+                MoveTowards(interceptTarget, moveSpeed * 1.12f, 28f, faceUpfield: true);
 
                 var lateralReach = Mathf.Abs(predictedX - transform.position.x);
                 var keeperSkill = controller.DefendingStat;
                 var maximumDiveReach = Mathf.Lerp(3.25f, 4.15f, keeperSkill);
-                var reactionWindow = Mathf.Lerp(1.05f, 1.45f, keeperSkill);
+                // Shuffle while there is time. Launch close enough to the interception
+                // that the hands are still extended when the shot arrives.
+                var reactionWindow = Mathf.Lerp(0.32f, 0.44f, keeperSkill);
                 var needsDive = lateralReach > 1.05f && lateralReach < maximumDiveReach;
 
                 // Stronger goalkeepers react sooner and can reach farther across the goal.
@@ -1051,7 +1053,10 @@ namespace FC2026.Gameplay
                     var side = Mathf.Sign(predictedX - transform.position.x);
                     diveTimer = 1.1f;
                     actionTimer = 0.65f;
-                    motion?.TriggerGoalkeeperDive(side);
+                    var contactHeight = position.y + velocity.y * interceptTime +
+                                        0.5f * Physics.gravity.y * interceptTime * interceptTime;
+                    transform.rotation = Quaternion.LookRotation(Vector3.forward * attackDirection);
+                    motion?.TriggerGoalkeeperDive(side * attackDirection, contactHeight, interceptTime);
                     body.AddForce(new Vector3(side * 3.1f, 0f, -attackDirection * 0.45f), ForceMode.VelocityChange);
                 }
                 return;
@@ -1071,7 +1076,7 @@ namespace FC2026.Gameplay
                 return;
             }
 
-            MoveTowards(baseTarget, moveSpeed * 0.85f, 20f);
+            MoveTowards(baseTarget, moveSpeed * 0.85f, 20f, faceUpfield: true);
         }
 
         private struct TeamPlan
@@ -1303,7 +1308,7 @@ namespace FC2026.Gameplay
             return target;
         }
 
-        private void MoveTowards(Vector3 target, float speed, float acceleration)
+        private void MoveTowards(Vector3 target, float speed, float acceleration, bool faceUpfield = false)
         {
             if (body == null)
                 return;
@@ -1335,6 +1340,12 @@ namespace FC2026.Gameplay
                      Mathf.Lerp(0.74f, 1f, stamina) * tacticalMultiplier *
                      (controller != null ? controller.ContactSpeedFactor : 1f);
 
+            faceUpfield |= goalkeeper && motion != null && motion.IsDiving;
+            if (faceUpfield)
+            {
+                var facing = Quaternion.LookRotation(Vector3.forward * attackDirection);
+                transform.rotation = Quaternion.Slerp(transform.rotation, facing, 12f * Time.fixedDeltaTime);
+            }
             var self = Flat(transform.position);
             var direction = target - self;
             direction.y = 0f;
@@ -1348,7 +1359,8 @@ namespace FC2026.Gameplay
                                           (controller != null ? controller.ContactAccelerationFactor : 1f);
                 var changed = Vector3.MoveTowards(current, targetVelocity, contactAcceleration * Time.fixedDeltaTime);
                 body.linearVelocity = new Vector3(changed.x, body.linearVelocity.y, changed.z);
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), 9f * Time.fixedDeltaTime);
+                if (!faceUpfield)
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), 9f * Time.fixedDeltaTime);
             }
             else
             {

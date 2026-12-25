@@ -55,6 +55,42 @@ public sealed class QuickMatchTests
     }
 
     [Test]
+    public void KeeperDivesMirrorAcrossEndsAndRecoverAfterLanding()
+    {
+        root = new GameObject("Goalkeeper motion test");
+        root.AddComponent<Rigidbody>().useGravity = false;
+        var motion = FootballVisualFactory.EnsureAnimatedRig(root, true, 0.5f);
+        var rig = root.GetComponent<ProceduralHumanoidRig>();
+        Assert.That(rig.LeftLowerArm.Find("Left Glove cuff"), Is.Not.Null);
+        Assert.That(rig.RightLowerArm.Find("Right Glove thumb"), Is.Not.Null);
+        void Pose(float dt) => motion.SendMessage("UpdatePose", dt, SendMessageOptions.RequireReceiver);
+
+        foreach (var direction in new[] { -1, 1 })
+        foreach (var side in new[] { -1, 1 })
+        foreach (var height in new[] { 0.2f, 2.2f })
+        {
+            root.transform.rotation = Quaternion.LookRotation(Vector3.forward * direction);
+            var localSide = side * direction;
+            var lead = localSide > 0 ? rig.RightHand : rig.LeftHand;
+            motion.TriggerGoalkeeperDive(localSide, height, 0.3f);
+            Pose(0.3f);
+            Assert.That(lead.position.x * side, Is.GreaterThan(1f));
+            Assert.That(lead.position.z * direction, Is.Positive);
+            if (height < 1f)
+                Assert.That(lead.position.y, Is.InRange(0.1f, 0.4f));
+            else
+                Assert.That(lead.position.y, Is.GreaterThan(1.7f));
+            Pose(0.22f);
+            Assert.That(rig.Hips.position.y, Is.LessThan(0.6f));
+            Assert.That(Mathf.Min(rig.LeftHand.position.y, rig.RightHand.position.y), Is.GreaterThan(0.1f));
+            Pose(0.34f);
+            Assert.That(motion.IsDiving, Is.False);
+            Assert.That(Quaternion.Angle(rig.VisualRoot.localRotation, Quaternion.identity), Is.LessThan(0.01f));
+            Assert.That(root.transform.position, Is.EqualTo(Vector3.zero));
+        }
+    }
+
+    [Test]
     public void StridesPlantTheBootAndActionsReachForward()
     {
         root = new GameObject("Motion test");
@@ -846,9 +882,15 @@ public sealed class QuickMatchTests
             var previousPosition = keeper.transform.position;
             keeper.transform.position = new Vector3(0f, previousPosition.y, -50f * direction);
             ai.enabled = true;
-            ball.ResetBall(new Vector3(2.5f, .2f, -43f * direction));
+            ball.ResetBall(new Vector3(2.5f, .2f, -44f * direction));
             ball.Body.linearVelocity = Vector3.back * (direction * 20f);
             ai.SendMessage("UpdateGoalkeeper", ball, SendMessageOptions.RequireReceiver);
+            var motion = keeper.GetComponent<FootballMotionAnimator>();
+            Assert.That(motion.IsDiving, Is.True, "Commit to a reachable shot");
+            motion.SendMessage("UpdatePose", 0.3f, SendMessageOptions.RequireReceiver);
+            var rig = keeper.GetComponent<ProceduralHumanoidRig>();
+            var glove = direction > 0 ? rig.RightHand : rig.LeftHand;
+            Assert.That(glove.position.x, Is.GreaterThan(keeper.transform.position.x + 0.8f));
             ball.ResetBall(new Vector3(1.2f, .2f, -50f * direction));
             ball.Body.linearVelocity = Vector3.back * (direction * 6f);
             ai.SendMessage("UpdateGoalkeeper", ball, SendMessageOptions.RequireReceiver);

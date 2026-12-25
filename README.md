@@ -24,6 +24,7 @@ The current 3D build includes:
 - A 32-panel match ball rolls with ground travel and shows backspin on lofted deliveries. A short trail follows fast shots.
 - Double-sided goal nets ripple where a scoring shot lands. The camera holds the goal in view briefly before following the scorer.
 - Rigidbody football physics, passing, shooting, tackling, goalkeeper behavior, and positional AI
+- Keepers shuffle facing upfield, time their dives to the incoming shot and reach with padded gloves before landing and recovering.
 - Goalkeepers catch some fast low shots based on defending skill and parry others into live rebound areas
 - Throw-ins use an overhead animation and launch from hand height toward a nearby teammate
 - Crosses into space, timed player headers, and curved runs that respect the offside line

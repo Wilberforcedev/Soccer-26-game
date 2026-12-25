@@ -9,7 +9,7 @@ namespace FC2026.Gameplay
         private const float KickDuration = 0.48f;
         private const float TackleDuration = 0.72f;
         private const float CelebrationDuration = 2.6f;
-        private const float DiveDuration = 0.82f;
+        private const float DiveRecovery = 0.55f;
         private const float HeaderDuration = 0.56f;
         private const float OffBalanceDuration = 0.48f;
         private const float ThrowInDuration = 0.9f;
@@ -29,6 +29,8 @@ namespace FC2026.Gameplay
         private float offBalanceSide = 1f;
         private float kickIntensity = 1f;
         private float diveSide = 1f;
+        private float diveHeight;
+        private float diveReachTime;
         private float cadence = 1f;
         private float strideScale = 1f;
         private float forwardLean = 1f;
@@ -388,16 +390,45 @@ namespace FC2026.Gameplay
 
         private void ApplyGoalkeeperDive()
         {
-            var t = 1f - diveTimer / DiveDuration;
-            var arc = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
-            rig.VisualRoot.localPosition = new Vector3(diveSide * arc * 0.48f, arc * 0.22f, 0f);
-            rig.VisualRoot.localRotation = Quaternion.Euler(0f, 0f, -diveSide * arc * 72f);
-            rig.LeftUpperArm.localRotation = Quaternion.Euler(-78f, 0f, 58f * diveSide);
-            rig.RightUpperArm.localRotation = Quaternion.Euler(-78f, 0f, 58f * diveSide);
-            rig.LeftLowerArm.localRotation = Quaternion.Euler(-18f, 0f, 0f);
-            rig.RightLowerArm.localRotation = Quaternion.Euler(-18f, 0f, 0f);
-            rig.LeftUpperLeg.localRotation = Quaternion.Euler(20f, 0f, 12f);
-            rig.RightUpperLeg.localRotation = Quaternion.Euler(-18f, 0f, -12f);
+            var elapsed = diveReachTime + DiveRecovery - diveTimer;
+            var push = Mathf.SmoothStep(0f, 1f, elapsed / diveReachTime);
+            var land = Mathf.SmoothStep(0f, 1f, (elapsed - diveReachTime) / 0.22f);
+            var recovery = Mathf.SmoothStep(0f, 1f, (elapsed - diveReachTime - 0.24f) / 0.31f);
+            var reach = push * (1f - recovery);
+            var high = diveHeight * (1f - land);
+            var roll = Mathf.Lerp(84f, 43f, high) * reach;
+            var tilt = Quaternion.Euler(0f, 0f, -diveSide * roll);
+            var height = rig.HeightScale;
+
+            // Rotate about the hips instead of swinging the entire body around the boots.
+            var hip = rig.Hips.localPosition;
+            var pivot = new Vector3(diveSide * reach * 0.36f,
+                Mathf.Lerp(hip.y, (0.46f + 0.84f * high) * height, reach), 0f);
+            rig.VisualRoot.localRotation = tilt;
+            rig.VisualRoot.localPosition = pivot - tilt * hip;
+            rig.Head.localRotation = Quaternion.Euler(6f * reach, 0f, diveSide * 18f * reach);
+
+            // Both gloves face the ball. The lower arm leads on a low save.
+            var lead = diveSide > 0f ? rig.RightUpperArm : rig.LeftUpperArm;
+            var support = diveSide > 0f ? rig.LeftUpperArm : rig.RightUpperArm;
+            var leadAngle = Mathf.Lerp(84f, 133f, high);
+            lead.localRotation = Quaternion.AngleAxis(diveSide * (leadAngle * reach + roll), Vector3.forward) *
+                                 Quaternion.AngleAxis(-12f * reach, Vector3.right);
+            // Bring the other arm forward around the chest as the keeper rolls.
+            support.localRotation = Quaternion.Euler(-145f * reach, 0f, -diveSide * 18f * reach);
+            rig.LeftLowerArm.localRotation = rig.RightLowerArm.localRotation = Quaternion.Euler(-12f * reach, 0f, 0f);
+
+            var nearLeg = diveSide > 0f ? rig.RightUpperLeg : rig.LeftUpperLeg;
+            var farLeg = diveSide > 0f ? rig.LeftUpperLeg : rig.RightUpperLeg;
+            nearLeg.localRotation = Quaternion.Euler(-24f * reach, 0f, -diveSide * 6f * reach);
+            farLeg.localRotation = Quaternion.Euler(9f * reach, 0f, -diveSide * 12f * reach);
+            rig.LeftLowerLeg.localRotation = rig.RightLowerLeg.localRotation = Quaternion.Euler(28f * reach, 0f, 0f);
+
+            // Keep the boots and gloves clear of the grass during takeoff and recovery.
+            var floor = Mathf.Min(rig.LeftFoot.position.y, rig.RightFoot.position.y) - 0.07f * height;
+            floor = Mathf.Min(floor, Mathf.Min(rig.LeftHand.position.y, rig.RightHand.position.y) - 0.105f);
+            if (floor < transform.position.y)
+                rig.VisualRoot.position += Vector3.up * (transform.position.y - floor);
         }
 
         public void TriggerOffBalance(float duration, float side)
@@ -450,12 +481,14 @@ namespace FC2026.Gameplay
             celebrationTimer = CelebrationDuration;
         }
 
-        public void TriggerGoalkeeperDive(float side)
+        public void TriggerGoalkeeperDive(float side, float contactHeight = 1f, float timeToContact = 0.3f)
         {
             if (!goalkeeper)
                 return;
             diveSide = side == 0f ? 1f : Mathf.Sign(side);
-            diveTimer = DiveDuration;
+            diveHeight = Mathf.InverseLerp(0.25f, 2.15f, contactHeight);
+            diveReachTime = Mathf.Clamp(timeToContact, 0.1f, 0.44f);
+            diveTimer = diveReachTime + DiveRecovery;
         }
     }
 }

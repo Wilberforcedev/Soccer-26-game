@@ -25,6 +25,8 @@ namespace FC2026.Gameplay
         public Transform LeftLowerLeg { get; private set; }
         public Transform RightUpperLeg { get; private set; }
         public Transform RightLowerLeg { get; private set; }
+        public Transform LeftHand { get; private set; }
+        public Transform RightHand { get; private set; }
         public Transform LeftFoot { get; private set; }
         public Transform RightFoot { get; private set; }
 
@@ -133,14 +135,29 @@ namespace FC2026.Gameplay
             CreatePart("Left Boot", PrimitiveType.Sphere, LeftFoot, new Vector3(0f, -0.015f, 0.07f) * HeightScale, new Vector3(0.13f, 0.11f, 0.28f) * HeightScale, boots);
             CreatePart("Right Boot", PrimitiveType.Sphere, RightFoot, new Vector3(0f, -0.015f, 0.07f) * HeightScale, new Vector3(0.13f, 0.11f, 0.28f) * HeightScale, boots);
 
-            var leftHand = CreatePart("Left Hand", PrimitiveType.Sphere, LeftLowerArm, new Vector3(0f, -0.28f * HeightScale, 0.015f), new Vector3(0.105f, 0.14f, 0.08f), detailedSkin);
-            var rightHand = CreatePart("Right Hand", PrimitiveType.Sphere, RightLowerArm, new Vector3(0f, -0.28f * HeightScale, 0.015f), new Vector3(0.105f, 0.14f, 0.08f), detailedSkin);
-
+            var handMaterial = detailedSkin;
             if (goalkeeper)
             {
-                leftHand.transform.localScale *= 1.35f;
-                rightHand.transform.localScale *= 1.35f;
+                handMaterial = TrackRuntimeAsset(new Material(detailedShirt));
+                handMaterial.color = new Color(0.95f, 0.98f, 1f);
             }
+            LeftHand = BuildHand(LeftLowerArm, "Left", -1f, handMaterial, detailedShorts);
+            RightHand = BuildHand(RightLowerArm, "Right", 1f, handMaterial, detailedShorts);
+        }
+
+        private Transform BuildHand(Transform arm, string side, float sign, Material palm, Material trim)
+        {
+            var size = IsGoalkeeper ? new Vector3(0.16f, 0.21f, 0.105f) : new Vector3(0.105f, 0.14f, 0.08f);
+            var hand = CreatePart(side + " Hand", PrimitiveType.Sphere, arm,
+                new Vector3(0f, -0.28f * HeightScale, 0.015f), size, palm);
+            if (IsGoalkeeper)
+            {
+                CreatePart(side + " Glove cuff", PrimitiveType.Cylinder, arm,
+                    new Vector3(0f, -0.205f * HeightScale, 0f), new Vector3(0.14f, 0.04f, 0.13f), trim);
+                CreatePart(side + " Glove thumb", PrimitiveType.Sphere, arm,
+                    new Vector3(-sign * 0.07f, -0.27f * HeightScale, 0.045f), new Vector3(0.066f, 0.11f, 0.073f), palm);
+            }
+            return hand.transform;
         }
 
         private void OnDestroy()
