@@ -94,7 +94,7 @@ namespace FC2026.Gameplay
             RightLowerLeg = CreateBone("Right Lower Leg", RightUpperLeg, new Vector3(0f, -0.40f * HeightScale, 0f));
             RightFoot = CreateBone("Right Foot", RightLowerLeg, new Vector3(0f, -0.35f * HeightScale, 0f));
 
-            // Smooth tapered trunk and rounded deltoids give the kit a shoulder-to-waist shape.
+            // The shirt and shorts overlap at the waist when the player leans.
             CreatePart("Pelvis / Shorts", PrimitiveType.Sphere, Hips, new Vector3(0f, -0.035f * HeightScale, 0f), new Vector3(0.48f * WidthScale, 0.31f * HeightScale, 0.37f * WidthScale), detailedShorts);
             var print = TrackRuntimeAsset(MatchShirt.Create(shirt.color, shorts.color,
                 Mathf.Clamp(shirtNumber, 0, 99), goalkeeper));
@@ -105,9 +105,11 @@ namespace FC2026.Gameplay
                 mainTextureScale = Vector2.one,
                 mainTextureOffset = Vector2.zero
             });
-            CreateTaperedTorso("Athletic Torso", Spine, torsoMaterial);
-            CreatePart("Left Shoulder", PrimitiveType.Sphere, Chest, new Vector3(-0.275f * WidthScale, 0.09f * HeightScale, 0f), new Vector3(0.28f * WidthScale, 0.29f * HeightScale, 0.31f * WidthScale), detailedShirt);
-            CreatePart("Right Shoulder", PrimitiveType.Sphere, Chest, new Vector3(0.275f * WidthScale, 0.09f * HeightScale, 0f), new Vector3(0.28f * WidthScale, 0.29f * HeightScale, 0.31f * WidthScale), detailedShirt);
+            AttachMesh("Athletic Torso", Spine, torsoMaterial, BuildProfile("Shirt", 20,
+                new(-0.32f, 0.22f, 0.13f, 0f), new(-0.23f, 0.245f, 0.145f, 0f),
+                new(-0.10f, 0.255f, 0.15f, 0f), new(0.08f, 0.28f, 0.16f, 0f),
+                new(0.24f, 0.32f, 0.17f, 0f), new(0.39f, 0.335f, 0.175f, 0f),
+                new(0.51f, 0.235f, 0.13f, 0f)));
 
             CreatePart("Neck", PrimitiveType.Capsule, Chest, new Vector3(0f, 0.14f * HeightScale, 0f), new Vector3(0.105f * WidthScale, 0.14f * HeightScale, 0.105f * WidthScale), detailedSkin);
             CreatePart("Head Mesh", PrimitiveType.Sphere, Head, Vector3.zero, new Vector3(0.30f, 0.34f, 0.29f), detailedSkin);
@@ -118,22 +120,40 @@ namespace FC2026.Gameplay
             CreatePart("Hair", PrimitiveType.Sphere, Head, new Vector3(0f, 0.12f, -0.065f), new Vector3(0.31f, 0.14f, 0.30f), detailedHair);
             CreateTexturedFace();
 
-            CreateLimb(LeftUpperArm, "Left Sleeve", 0.28f, 0.125f, detailedShirt);
-            CreateLimb(LeftLowerArm, "Left Forearm", 0.28f, 0.092f, detailedSkin);
-            CreateLimb(RightUpperArm, "Right Sleeve", 0.28f, 0.125f, detailedShirt);
-            CreateLimb(RightLowerArm, "Right Forearm", 0.28f, 0.092f, detailedSkin);
-            CreatePart("Left Elbow", PrimitiveType.Sphere, LeftLowerArm, new Vector3(0f, 0.12f * HeightScale, 0f), new Vector3(0.19f, 0.17f, 0.19f), detailedSkin);
-            CreatePart("Right Elbow", PrimitiveType.Sphere, RightLowerArm, new Vector3(0f, 0.12f * HeightScale, 0f), new Vector3(0.19f, 0.17f, 0.19f), detailedSkin);
-
-            CreateLimb(LeftUpperLeg, "Left Thigh", 0.37f, 0.14f * WidthScale, detailedSkin);
-            CreateLimb(LeftUpperLeg, "Left Shorts Leg", 0.22f, 0.15f * WidthScale, detailedShorts);
-            CreateLimb(LeftLowerLeg, "Left Sock", 0.35f, 0.115f * WidthScale, detailedSocks);
-            CreateLimb(RightUpperLeg, "Right Thigh", 0.37f, 0.14f * WidthScale, detailedSkin);
-            CreateLimb(RightUpperLeg, "Right Shorts Leg", 0.22f, 0.15f * WidthScale, detailedShorts);
-            CreateLimb(RightLowerLeg, "Right Sock", 0.35f, 0.115f * WidthScale, detailedSocks);
-
-            CreatePart("Left Boot", PrimitiveType.Sphere, LeftFoot, new Vector3(0f, -0.015f, 0.07f) * HeightScale, new Vector3(0.13f, 0.11f, 0.28f) * HeightScale, boots);
-            CreatePart("Right Boot", PrimitiveType.Sphere, RightFoot, new Vector3(0f, -0.015f, 0.07f) * HeightScale, new Vector3(0.13f, 0.11f, 0.28f) * HeightScale, boots);
+            // Pair each left and right part on the same mesh. Rounded ends overlap
+            // the adjacent bone so the elbows and knees stay covered in flexion.
+            Pair("Sleeve", LeftUpperArm, RightUpperArm, detailedShirt, BuildProfile("Sleeve", 12,
+                new(-0.195f, .087f, .093f, 0f), new(-.18f, .089f, .095f, 0f),
+                new(-.16f, .085f, .091f, 0f), new(-.06f, .105f, .116f, 0f),
+                new(.012f, .109f, .121f, 0f), new(.065f, .082f, .096f, 0f),
+                new(.097f, .037f, .045f, 0f)));
+            Pair("Upper Arm", LeftUpperArm, RightUpperArm, detailedSkin, BuildProfile("Upper arm", 12,
+                new(-.345f, .022f, .024f, 0f), new(-.316f, .053f, .054f, 0f),
+                new(-.282f, .059f, .061f, 0f), new(-.218f, .068f, .075f, .006f),
+                new(-.15f, .069f, .076f, 0f)));
+            Pair("Forearm", LeftLowerArm, RightLowerArm, detailedSkin, BuildProfile("Forearm", 12,
+                new(-.255f, .039f, .041f, .009f), new(-.195f, .042f, .044f, .006f),
+                new(-.082f, .062f, .064f, 0f), new(-.04f, .063f, .064f, 0f),
+                new(0f, .056f, .059f, 0f), new(.042f, .034f, .032f, 0f)));
+            Pair("Shorts Leg", LeftUpperLeg, RightUpperLeg, detailedShorts, BuildProfile("Shorts", 14,
+                new(-.235f, .112f, .126f, .008f), new(-.218f, .114f, .129f, .008f),
+                new(-.193f, .11f, .128f, .007f), new(-.06f, .124f, .152f, -.006f),
+                new(.045f, .112f, .146f, -.012f), new(.097f, .079f, .107f, -.012f)));
+            Pair("Thigh", LeftUpperLeg, RightUpperLeg, detailedSkin, BuildProfile("Thigh", 14,
+                new(-.465f, .032f, .038f, 0f), new(-.438f, .066f, .069f, .003f),
+                new(-.399f, .076f, .084f, .008f), new(-.354f, .078f, .083f, .004f),
+                new(-.278f, .094f, .105f, .009f), new(-.19f, .102f, .116f, .008f)));
+            Pair("Sock", LeftLowerLeg, RightLowerLeg, detailedSocks, BuildProfile("Calf", 14,
+                new(-.36f, .046f, .048f, 0f), new(-.302f, .046f, .051f, 0f),
+                new(-.245f, .052f, .058f, -.006f), new(-.135f, .074f, .083f, -.016f),
+                new(-.089f, .073f, .079f, -.011f), new(-.065f, .069f, .072f, -.005f),
+                new(-.061f, .074f, .076f, -.005f), new(-.033f, .074f, .076f, -.004f),
+                new(-.029f, .062f, .063f, 0f)));
+            Pair("Boot", LeftFoot, RightFoot, boots, BuildProfile("Boot", 16,
+                new(-.07f, .068f, .139f, .07f), new(-.055f, .071f, .144f, .07f),
+                new(-.046f, .069f, .142f, .07f), new(-.019f, .066f, .135f, .065f),
+                new(.007f, .061f, .109f, .043f), new(.032f, .055f, .074f, .014f),
+                new(.049f, .051f, .06f, .005f)));
 
             var handMaterial = detailedSkin;
             if (goalkeeper)
@@ -332,38 +352,37 @@ namespace FC2026.Gameplay
             return texture;
         }
 
-        private void CreateTaperedTorso(string name, Transform parent, Material material)
+        // Bottom to top, each ring stores height, half-width, half-depth and
+        // forward offset. The offset moves the calf back and the boot toe forward.
+        private Mesh BuildProfile(string name, int sides, params Vector4[] rings)
         {
-            var heights = new[] { -0.32f, -0.23f, -0.10f, 0.08f, 0.24f, 0.39f, 0.51f };
-            var radiusX = new[] { 0.22f, 0.245f, 0.255f, 0.28f, 0.32f, 0.335f, 0.235f };
-            var radiusZ = new[] { 0.13f, 0.145f, 0.15f, 0.16f, 0.17f, 0.175f, 0.13f };
-            const int sides = 20;
             // Duplicate the seam so the last quad only samples the final UV interval.
-            const int stride = sides + 1;
-            var vertices = new Vector3[heights.Length * stride + 2];
+            int stride = sides + 1;
+            var vertices = new Vector3[rings.Length * stride + 2];
             var uvs = new Vector2[vertices.Length];
-            var triangles = new int[(heights.Length - 1) * sides * 6 + sides * 6];
+            var triangles = new int[(rings.Length - 1) * sides * 6 + sides * 6];
 
-            for (var ring = 0; ring < heights.Length; ring++)
+            for (var ring = 0; ring < rings.Length; ring++)
             for (var side = 0; side <= sides; side++)
             {
                 var angle = (side % sides) * Mathf.PI * 2f / sides;
                 vertices[ring * stride + side] = new Vector3(
-                    Mathf.Cos(angle) * radiusX[ring] * WidthScale,
-                    heights[ring] * HeightScale,
-                    Mathf.Sin(angle) * radiusZ[ring] * WidthScale);
-                uvs[ring * stride + side] = new Vector2(side / (float)sides, ring / (float)(heights.Length - 1));
+                    Mathf.Cos(angle) * rings[ring].y * WidthScale,
+                    rings[ring].x * HeightScale,
+                    (Mathf.Sin(angle) * rings[ring].z + rings[ring].w) * WidthScale);
+                uvs[ring * stride + side] = new Vector2(side / (float)sides, ring / (float)(rings.Length - 1));
             }
 
             var bottomCenter = vertices.Length - 2;
             var topCenter = vertices.Length - 1;
-            vertices[bottomCenter] = new Vector3(0f, heights[0] * HeightScale, 0f);
-            vertices[topCenter] = new Vector3(0f, heights[heights.Length - 1] * HeightScale, 0f);
+            vertices[bottomCenter] = new Vector3(0f, rings[0].x * HeightScale, rings[0].w * WidthScale);
+            var lastRing = rings[rings.Length - 1];
+            vertices[topCenter] = new Vector3(0f, lastRing.x * HeightScale, lastRing.w * WidthScale);
             uvs[bottomCenter] = new Vector2(0.5f, 0f);
             uvs[topCenter] = new Vector2(0.5f, 1f);
 
             var index = 0;
-            for (var ring = 0; ring < heights.Length - 1; ring++)
+            for (var ring = 0; ring < rings.Length - 1; ring++)
             for (var side = 0; side < sides; side++)
             {
                 var next = side + 1;
@@ -385,7 +404,7 @@ namespace FC2026.Gameplay
                 triangles[index++] = bottomCenter;
                 triangles[index++] = side;
                 triangles[index++] = next;
-                var top = (heights.Length - 1) * stride;
+                var top = (rings.Length - 1) * stride;
                 triangles[index++] = topCenter;
                 triangles[index++] = top + next;
                 triangles[index++] = top + side;
@@ -397,7 +416,7 @@ namespace FC2026.Gameplay
             mesh.triangles = triangles;
             mesh.RecalculateNormals();
             var normals = mesh.normals;
-            for (var ring = 0; ring < heights.Length; ring++)
+            for (var ring = 0; ring < rings.Length; ring++)
             {
                 var first = ring * stride;
                 var last = first + sides;
@@ -406,21 +425,21 @@ namespace FC2026.Gameplay
             mesh.normals = normals;
             mesh.RecalculateBounds();
 
-            var torso = new GameObject(name);
-            torso.transform.SetParent(parent, false);
-            torso.AddComponent<MeshFilter>().sharedMesh = mesh;
-            torso.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return mesh;
         }
 
-        private void CreateLimb(Transform parent, string name, float length, float radius, Material material)
+        private static void Pair(string part, Transform left, Transform right, Material material, Mesh mesh)
         {
-            CreatePart(
-                name,
-                PrimitiveType.Capsule,
-                parent,
-                new Vector3(0f, -length * 0.52f * HeightScale, 0f),
-                new Vector3(radius, length * 0.52f * HeightScale, radius),
-                material);
+            AttachMesh("Left " + part, left, material, mesh);
+            AttachMesh("Right " + part, right, material, mesh);
+        }
+
+        private static void AttachMesh(string name, Transform parent, Material material, Mesh mesh)
+        {
+            var part = new GameObject(name);
+            part.transform.SetParent(parent, false);
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
         }
 
         private static Transform CreateBone(string name, Transform parent, Vector3 localPosition)

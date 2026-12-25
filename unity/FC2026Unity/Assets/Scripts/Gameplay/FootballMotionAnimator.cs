@@ -171,9 +171,9 @@ namespace FC2026.Gameplay
             var left = playerController.PrefersLeftFoot;
             var side = left ? -1f : 1f;
             rig.LeftUpperArm.localRotation = Quaternion.Slerp(rig.LeftUpperArm.localRotation,
-                Quaternion.Euler(-8f, 0f, 28f), open);
-            rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
                 Quaternion.Euler(-8f, 0f, -28f), open);
+            rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
+                Quaternion.Euler(-8f, 0f, 28f), open);
             var relaxed = Quaternion.Euler(-18f, 0f, 0f);
             rig.LeftLowerArm.localRotation = Quaternion.Slerp(rig.LeftLowerArm.localRotation, relaxed, open);
             rig.RightLowerArm.localRotation = Quaternion.Slerp(rig.RightLowerArm.localRotation, relaxed, open);
@@ -235,6 +235,9 @@ namespace FC2026.Gameplay
                 var idleSway = Mathf.Sin(Time.time * 1.35f + locomotionPhase) * 1.6f;
                 rig.Hips.localRotation = Quaternion.Euler(0f, idleSway * 0.35f, idleSway);
                 rig.Chest.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 1.6f) * 1.4f, 0f, -idleSway * 0.3f);
+                rig.LeftUpperArm.localRotation = Quaternion.Euler(4f, 0f, -8f);
+                rig.RightUpperArm.localRotation = Quaternion.Euler(4f, 0f, 8f);
+                rig.LeftLowerArm.localRotation = rig.RightLowerArm.localRotation = Quaternion.Euler(-16f, 0f, 0f);
                 var ball = BallController.Instance;
                 if (ball != null)
                 {
@@ -246,19 +249,22 @@ namespace FC2026.Gameplay
             }
 
             var cycle = Mathf.Cos(locomotionPhase * 2f * Mathf.PI);
-            var opposite = -cycle;
+
             var sprint = Mathf.InverseLerp(0.45f, 1f, speed01);
             var arm = Mathf.Lerp(12f, 38f, speed01) * (carryingBall ? 0.78f : 1f);
             var turnAngle = lateralLean * Mathf.Lerp(3f, 13f, speed01);
             var armSpread = carryingBall ? 12f : 5f;
 
             rig.VisualRoot.localRotation = Quaternion.Euler(sprint * 2.5f, 0f, -turnAngle * 0.32f);
-            // The left arm swings back as the left foot comes forward.
-            arm *= -Mathf.Clamp(forwardSpeed / 2f, -1f, 1f);
-            rig.LeftUpperArm.localRotation = Quaternion.Euler(opposite * arm, 0f, armSpread);
-            rig.RightUpperArm.localRotation = Quaternion.Euler(cycle * arm, 0f, -armSpread);
-            rig.LeftLowerArm.localRotation = Quaternion.Euler(-18f - Mathf.Abs(cycle) * 12f, 0f, 0f);
-            rig.RightLowerArm.localRotation = Quaternion.Euler(-18f - Mathf.Abs(opposite) * 12f, 0f, 0f);
+            // Arm bones point down. Negative roll opens the left arm away from
+            // the ribs. Flex the leading elbow and let the trailing arm extend.
+            float drive = cycle * Mathf.Clamp(forwardSpeed / 2f, -1f, 1f);
+            float bend = Mathf.Lerp(18f, 74f, speed01);
+            float flex = drive * Mathf.Lerp(5f, 16f, speed01);
+            rig.LeftUpperArm.localRotation = Quaternion.Euler(drive * arm, 0f, -armSpread);
+            rig.RightUpperArm.localRotation = Quaternion.Euler(-drive * arm, 0f, armSpread);
+            rig.LeftLowerArm.localRotation = Quaternion.Euler(-bend + flex, 0f, 0f);
+            rig.RightLowerArm.localRotation = Quaternion.Euler(-bend - flex, 0f, 0f);
 
             rig.Hips.localRotation = Quaternion.Euler(0f, cycle * 4.5f * speed01, -turnAngle * 0.24f);
             rig.Chest.localRotation = Quaternion.Euler(Mathf.Lerp(2f, 11f, speed01) * forwardLean, -cycle * 4f,
@@ -344,8 +350,8 @@ namespace FC2026.Gameplay
             rig.Spine.localRotation = Quaternion.Euler(12f * contact + 24f * stoop, twist * 0.45f, 0f);
             rig.Chest.localRotation = Quaternion.Euler(8f * contact + 14f * stoop, twist * 0.3f, 0f);
             rig.Head.localRotation = Quaternion.Euler(-6f * contact + 30f * nod - 16f * stoop, twist * 0.25f, 0f);
-            rig.LeftUpperArm.localRotation = Quaternion.Euler(18f * contact + twist * 0.25f, 0f, 40f * contact);
-            rig.RightUpperArm.localRotation = Quaternion.Euler(18f * contact - twist * 0.25f, 0f, -40f * contact);
+            rig.LeftUpperArm.localRotation = Quaternion.Euler(18f * contact + twist * 0.25f, 0f, -40f * contact);
+            rig.RightUpperArm.localRotation = Quaternion.Euler(18f * contact - twist * 0.25f, 0f, 40f * contact);
             var ankle = 0.07f * height + airborne;
             var pivot = rig.VisualRoot.localRotation;
             PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot,
@@ -410,8 +416,8 @@ namespace FC2026.Gameplay
             }
 
             var spread = (18f + 16f * kneeLift) * weight;
-            rig.LeftUpperArm.localRotation *= Quaternion.Euler(0f, 0f, spread);
-            rig.RightUpperArm.localRotation *= Quaternion.Euler(0f, 0f, -spread);
+            rig.LeftUpperArm.localRotation *= Quaternion.Euler(0f, 0f, -spread);
+            rig.RightUpperArm.localRotation *= Quaternion.Euler(0f, 0f, spread);
             rig.Chest.localRotation *= Quaternion.Euler(-8f * kneeLift * weight,
                 receptionSide * 14f * weight, receptionSide * 7f * weight);
             rig.Head.localRotation *= Quaternion.Euler(18f * weight, 0f, 0f);
@@ -425,9 +431,9 @@ namespace FC2026.Gameplay
             rig.Chest.localRotation *= Quaternion.Euler(0f, shieldSide * 24f * weight, 0f);
             rig.Head.localRotation *= Quaternion.Euler(12f * weight, -shieldSide * 32f * weight, 0f);
             rig.LeftUpperArm.localRotation = Quaternion.Slerp(rig.LeftUpperArm.localRotation,
-                Quaternion.Euler(4f - 16f * shieldSide, 0f, 40f - 21f * shieldSide), weight);
+                Quaternion.Euler(4f - 16f * shieldSide, 0f, -40f - 21f * shieldSide), weight);
             rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
-                Quaternion.Euler(4f + 16f * shieldSide, 0f, -40f - 21f * shieldSide), weight);
+                Quaternion.Euler(4f + 16f * shieldSide, 0f, 40f - 21f * shieldSide), weight);
             var bend = Quaternion.Euler(-48f, 0f, 0f);
             rig.LeftLowerArm.localRotation = Quaternion.Slerp(rig.LeftLowerArm.localRotation, bend, weight);
             rig.RightLowerArm.localRotation = Quaternion.Slerp(rig.RightLowerArm.localRotation, bend, weight);
@@ -442,9 +448,9 @@ namespace FC2026.Gameplay
             rig.Head.localRotation = Quaternion.Slerp(rig.Head.localRotation,
                 Quaternion.Euler(-6f, 0f, 4f * lateral), weight);
             rig.LeftUpperArm.localRotation = Quaternion.Slerp(rig.LeftUpperArm.localRotation,
-                Quaternion.Euler(12f, 0f, 34f - 8f * lateral), weight);
-            rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
                 Quaternion.Euler(12f, 0f, -34f - 8f * lateral), weight);
+            rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
+                Quaternion.Euler(12f, 0f, 34f - 8f * lateral), weight);
             var bend = Quaternion.Euler(-54f, 0f, 0f);
             rig.LeftLowerArm.localRotation = Quaternion.Slerp(rig.LeftLowerArm.localRotation, bend, weight);
             rig.RightLowerArm.localRotation = Quaternion.Slerp(rig.RightLowerArm.localRotation, bend, weight);
@@ -567,9 +573,9 @@ namespace FC2026.Gameplay
             rig.Chest.localRotation = Quaternion.Slerp(rig.Chest.localRotation,
                 Quaternion.Euler(12f * kickIntensity - kickLift * 17f, side * 16f + kickCurl * 14f, -side * 7f), weight);
             rig.LeftUpperArm.localRotation = Quaternion.Slerp(rig.LeftUpperArm.localRotation,
-                Quaternion.Euler(-side * 22f, 0f, 24f), weight);
+                Quaternion.Euler(-side * 22f, 0f, -24f), weight);
             rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
-                Quaternion.Euler(side * 22f, 0f, -24f), weight);
+                Quaternion.Euler(side * 22f, 0f, 24f), weight);
         }
 
         // Sample the same pose for the physics origin and the visible hands.
@@ -630,8 +636,8 @@ namespace FC2026.Gameplay
             var plant = new Vector3(-side * 0.13f, 0.07f, -0.12f * extension);
             PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot, (tackleLeft ? plant : boot) * rig.HeightScale);
             PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot, (tackleLeft ? boot : plant) * rig.HeightScale);
-            rig.LeftUpperArm.localRotation = Quaternion.Euler((tackleLeft ? 22f : -18f) * extension, 0f, 42f * extension);
-            rig.RightUpperArm.localRotation = Quaternion.Euler((tackleLeft ? -18f : 22f) * extension, 0f, -42f * extension);
+            rig.LeftUpperArm.localRotation = Quaternion.Euler((tackleLeft ? 22f : -18f) * extension, 0f, -42f * extension);
+            rig.RightUpperArm.localRotation = Quaternion.Euler((tackleLeft ? -18f : 22f) * extension, 0f, 42f * extension);
         }
 
         private void ApplyCelebration()
@@ -648,21 +654,21 @@ namespace FC2026.Gameplay
             {
                 case 0: // arms wide
                     var spread = (82f + 8f * pulse) * arrive;
-                    rig.LeftUpperArm.localRotation = Quaternion.Euler(0f, 0f, spread);
-                    rig.RightUpperArm.localRotation = Quaternion.Euler(0f, 0f, -spread);
+                    rig.LeftUpperArm.localRotation = Quaternion.Euler(0f, 0f, -spread);
+                    rig.RightUpperArm.localRotation = Quaternion.Euler(0f, 0f, spread);
                     rig.Chest.localRotation *= Quaternion.Euler(0f, 12f * pulse * arrive, 0f);
                     break;
                 case 1: // double fist pump
                     var pump = (-46f - 32f * pulse) * arrive;
-                    rig.LeftUpperArm.localRotation = Quaternion.Euler(pump, 0f, 36f * arrive);
-                    rig.RightUpperArm.localRotation = Quaternion.Euler(pump, 0f, -36f * arrive);
+                    rig.LeftUpperArm.localRotation = Quaternion.Euler(pump, 0f, -36f * arrive);
+                    rig.RightUpperArm.localRotation = Quaternion.Euler(pump, 0f, 36f * arrive);
                     rig.LeftLowerArm.localRotation = rig.RightLowerArm.localRotation =
                         Quaternion.Euler((-93f + 12f * pulse) * arrive, 0f, 0f);
                     break;
                 case 2: // point upward
-                    rig.RightUpperArm.localRotation = Quaternion.Euler(-153f * arrive, 0f, -8f * arrive);
+                    rig.RightUpperArm.localRotation = Quaternion.Euler(-153f * arrive, 0f, 8f * arrive);
                     rig.RightLowerArm.localRotation = Quaternion.Euler(-18f * arrive, 0f, 0f);
-                    rig.LeftUpperArm.localRotation = Quaternion.Euler(5f * arrive, 0f, 38f * arrive);
+                    rig.LeftUpperArm.localRotation = Quaternion.Euler(5f * arrive, 0f, -38f * arrive);
                     rig.Head.localRotation = Quaternion.Euler(-23f * arrive, 10f * arrive, 0f);
                     break;
                 default:
@@ -679,8 +685,8 @@ namespace FC2026.Gameplay
                     rig.LeftLowerLeg.localRotation = rig.RightLowerLeg.localRotation = Quaternion.Euler(shin - thigh, 0f, 0f);
                     rig.LeftFoot.localRotation = rig.RightFoot.localRotation = Quaternion.Euler(-shin, 0f, 0f);
                     rig.Chest.localRotation = Quaternion.Euler(-18f * drop, 0f, 0f);
-                    rig.LeftUpperArm.localRotation = Quaternion.Euler(0f, 0f, 78f * arrive);
-                    rig.RightUpperArm.localRotation = Quaternion.Euler(0f, 0f, -78f * arrive);
+                    rig.LeftUpperArm.localRotation = Quaternion.Euler(0f, 0f, -78f * arrive);
+                    rig.RightUpperArm.localRotation = Quaternion.Euler(0f, 0f, 78f * arrive);
                     break;
             }
         }

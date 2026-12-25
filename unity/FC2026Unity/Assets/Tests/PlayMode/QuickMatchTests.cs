@@ -96,6 +96,56 @@ public sealed class QuickMatchTests
     }
 
     [Test]
+    public void ProfiledLimbsShareGeometryAndBootSolesMeetTheGround()
+    {
+        root = new GameObject("Player mesh test");
+        root.AddComponent<Rigidbody>().useGravity = false;
+        FootballVisualFactory.EnsureAnimatedRig(root, false, 0.5f);
+        var rig = root.GetComponent<ProceduralHumanoidRig>();
+        Mesh CheckPair(Transform left, Transform right, string name)
+        {
+            var part = left.Find("Left " + name);
+            var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(right.Find("Right " + name).GetComponent<MeshFilter>().sharedMesh, Is.SameAs(mesh));
+            Assert.That(part.GetComponent<Collider>(), Is.Null);
+            Assert.That(mesh.vertexCount, Is.LessThan(150));
+            Assert.That(mesh.normals.All(n => n.sqrMagnitude > 0.95f), Is.True);
+            return mesh;
+        }
+
+        CheckPair(rig.LeftUpperArm, rig.RightUpperArm, "Sleeve");
+        CheckPair(rig.LeftUpperArm, rig.RightUpperArm, "Upper Arm");
+        CheckPair(rig.LeftLowerArm, rig.RightLowerArm, "Forearm");
+        CheckPair(rig.LeftUpperLeg, rig.RightUpperLeg, "Shorts Leg");
+        CheckPair(rig.LeftUpperLeg, rig.RightUpperLeg, "Thigh");
+        CheckPair(rig.LeftLowerLeg, rig.RightLowerLeg, "Sock");
+        var boot = CheckPair(rig.LeftFoot, rig.RightFoot, "Boot");
+        Assert.That(boot.bounds.min.y, Is.EqualTo(-0.07f * rig.HeightScale).Within(0.0001f));
+        Assert.That(boot.vertices.Count(v => Mathf.Abs(v.y - boot.bounds.min.y) < 0.0001f), Is.GreaterThan(12));
+    }
+
+    [Test]
+    public void ArmsClearTheRibsAndFlexOnTheForwardSwing()
+    {
+        root = new GameObject("Arm motion test");
+        var body = root.AddComponent<Rigidbody>();
+        body.useGravity = false;
+        var motion = FootballVisualFactory.EnsureAnimatedRig(root, false, 0.5f);
+        var rig = root.GetComponent<ProceduralHumanoidRig>();
+        float LocalX(Transform joint) => rig.Chest.InverseTransformPoint(joint.position).x;
+        body.linearVelocity = Vector3.forward * 9.5f;
+        motion.SendMessage("UpdatePose", 0f);
+        Assert.That(LocalX(rig.LeftLowerArm), Is.LessThan(LocalX(rig.LeftUpperArm)));
+        Assert.That(LocalX(rig.RightLowerArm), Is.GreaterThan(LocalX(rig.RightUpperArm)));
+        Assert.That(Quaternion.Angle(Quaternion.identity, rig.RightLowerArm.localRotation),
+            Is.GreaterThan(Quaternion.Angle(Quaternion.identity, rig.LeftLowerArm.localRotation)));
+        motion.TriggerCelebration(0);
+        motion.SendMessage("UpdatePose", 0.5f);
+        Assert.That(LocalX(rig.LeftHand), Is.LessThan(-0.65f * rig.WidthScale));
+        Assert.That(LocalX(rig.RightHand), Is.GreaterThan(0.65f * rig.WidthScale));
+    }
+
+    [Test]
     public void KneeSlideKeepsBootsAboveThePitchAndSlowsToAStop()
     {
         root = new GameObject("Celebration test");
