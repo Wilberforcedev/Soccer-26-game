@@ -243,6 +243,7 @@ namespace FC2026.Core
             StartCoroutine(StartMatch());
         }
 
+        private Material crowdMaterial;
         private readonly List<UnityEngine.Object> stadiumAssets = new();
 
         private void OnDestroy()
@@ -1594,6 +1595,7 @@ namespace FC2026.Core
         private void CreateStadiumShell()
         {
             var crowd = StadiumPresentation.CreateCrowdMaterial();
+            crowdMaterial = crowd;
             stadiumAssets.Add(crowd.mainTexture);
             stadiumAssets.Add(crowd);
             var apron = new StadiumGeometry();
@@ -1755,6 +1757,11 @@ namespace FC2026.Core
                 awaySecondary = original;
             }
 
+            if (crowdMaterial.HasProperty("_HomeKit"))
+            {
+                crowdMaterial.SetColor("_HomeKit", homePrimary);
+                crowdMaterial.SetColor("_AwayKit", awayPrimary);
+            }
             var homeShirt = CreateMaterial(homePrimary, 0.3f);
             var awayShirt = CreateMaterial(awayPrimary, 0.32f);
             var homeKeeperColor = homeClub != null ? ToColor(homeClub.GoalkeeperColor) : new Color(0.95f, 0.65f, 0.08f);
@@ -2226,6 +2233,8 @@ namespace FC2026.Core
                 }
             }
 
+            if (crowdMaterial != null && crowdMaterial.HasProperty("_Goal"))
+                crowdMaterial.SetVector("_Goal", new Vector4(scoringTeamId, Time.timeSinceLevelLoad, 0f, 0f));
             if (scoringTeamId == 1) homeScore++;
             else awayScore++;
 

@@ -91,7 +91,9 @@ namespace FC2026.Core
                 new(100, 61, 44, 255), new(177, 112, 73, 255), new(221, 164, 114, 255), new(242, 201, 165, 255)
             });
             texture.Apply(false, true);
-            var material = CreateStandardMaterial(Color.white, 0.08f);
+            var shader = Resources.Load<Shader>("Supporters");
+            var material = shader != null && shader.isSupported
+                ? new Material(shader) : CreateStandardMaterial(Color.white, 0.08f);
             material.name = "Supporters and terraces";
             material.mainTexture = texture;
             return material;

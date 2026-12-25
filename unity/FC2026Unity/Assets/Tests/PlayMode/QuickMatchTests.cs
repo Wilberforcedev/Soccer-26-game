@@ -365,6 +365,13 @@ public sealed class QuickMatchTests
             yield return null;
         Assert.That(match.Live, Is.False, "Goal did not stop play");
         Assert.That(match.GetGoalDifferenceForTeam(1), Is.EqualTo(1));
+        var crowd = root.transform.Find("North Stand").GetComponent<MeshRenderer>().sharedMaterial;
+        if (crowd.HasProperty("_Goal"))
+        {
+            var reaction = crowd.GetVector("_Goal");
+            Assert.That(reaction.x, Is.EqualTo(1f), "Home supporters should celebrate");
+            Assert.That(reaction.y, Is.EqualTo(Time.timeSinceLevelLoad).Within(0.5f));
+        }
         var limit = Time.time + 0.65f;
         var moved = false;
         while (Time.time < limit && !moved)
@@ -561,11 +568,23 @@ public sealed class QuickMatchTests
         var turf = stadium.Find("3D Pitch").GetComponent<Renderer>().sharedMaterial;
         Assert.That(turf.mainTextureScale, Is.EqualTo(Vector2.one));
         Assert.That(turf.mainTexture.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
+        var supporters = Resources.Load<Shader>("Supporters");
+        Assert.That(supporters, Is.Not.Null);
+        var shared = stadium.Find("North Stand").GetComponent<MeshRenderer>().sharedMaterial;
+        if (supporters.isSupported)
+        {
+            Assert.That(shared.shader, Is.EqualTo(supporters));
+            Assert.That(shared.GetColor("_HomeKit"), Is.Not.EqualTo(shared.GetColor("_AwayKit")));
+            Assert.That(shared.GetVector("_Goal").x, Is.Zero);
+        }
         foreach (var side in new[] { "North", "South", "East", "West" })
         {
             var stand = stadium.Find(side + " Stand");
             var mesh = stand.GetComponent<MeshFilter>().sharedMesh;
             Assert.That(mesh.vertexCount, Is.InRange(10000, 65535));
+            Assert.That(mesh.GetVertexAttributeDimension(UnityEngine.Rendering.VertexAttribute.TexCoord1),
+                Is.EqualTo(4), "Supporter animation data");
+            Assert.That(stand.GetComponent<MeshRenderer>().sharedMaterial, Is.EqualTo(shared));
             Assert.That(mesh.subMeshCount, Is.EqualTo(1));
             Assert.That(stand.GetComponent<BoxCollider>(), Is.Not.Null);
         }
