@@ -125,7 +125,12 @@ namespace FC2026.Gameplay
             const float halfLength = PitchBoundary.PitchLength / 2f;
             var end = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(halfLength - 30f, halfLength - 16f, Mathf.Abs(ball.position.z)));
             var goal = new Vector3(0f, focus.y, Mathf.Sign(ball.position.z) * halfLength);
-            focus = Vector3.Lerp(focus, goal, end * 0.5f);
+            // A high cross on the near wing is closer to the lens than the goal.
+            // Give the ball more of the frame as it climbs or the screen narrows.
+            float narrow = Mathf.InverseLerp(1f, 0.6f, broadcastCamera.aspect);
+            float loft = Mathf.InverseLerp(2f, 12f, ball.position.y);
+            float goalWeight = end * (0.5f - 0.1f * loft) * (1f - 0.75f * narrow);
+            focus = Vector3.Lerp(focus, goal, goalWeight);
             focus.z = Mathf.Clamp(focus.z, -halfLength, halfLength);
             focus.x = Mathf.Clamp(focus.x, -PitchBoundary.PitchWidth / 2f, PitchBoundary.PitchWidth / 2f);
 
@@ -141,7 +146,32 @@ namespace FC2026.Gameplay
             var spread = Mathf.Max(gap.magnitude, end * Mathf.Abs(ball.position.x));
             var zoom = Mathf.Lerp(minFieldOfView, maxFieldOfView, Mathf.InverseLerp(2f, 30f, spread));
             zoom = Mathf.Min(maxFieldOfView, zoom + Mathf.Min(smoothedBallVelocity.magnitude * 0.12f, 3f));
-            broadcastCamera.fieldOfView = Mathf.Lerp(broadcastCamera.fieldOfView, zoom, snap ? 1f : 1f - Mathf.Exp(-3f * dt));
+            // Check actual screen coverage after camera smoothing. A fixed zoom based
+            // on pass length misses high balls and the far post on narrower displays.
+            float ballFit = RequiredFieldOfView(ball.position);
+            float postsFit = 0f;
+            if (end > 0f)
+            {
+                var crossbar = new Vector3(0f, PitchBoundary.GoalHeight, goal.z);
+                var halfBar = Vector3.right * (PitchBoundary.GoalWidth * 0.5f);
+                postsFit = Mathf.Max(RequiredFieldOfView(crossbar - halfBar),
+                    RequiredFieldOfView(crossbar + halfBar));
+                postsFit *= end * (1f - narrow);
+            }
+
+            // Open immediately if play reaches the margin, ease back after the cross.
+            float safety = Mathf.Min(74f, Mathf.Max(ballFit, postsFit));
+            float target = Mathf.Max(zoom, safety);
+            float eased = Mathf.Lerp(broadcastCamera.fieldOfView, target, snap ? 1f : 1f - Mathf.Exp(-3f * dt));
+            broadcastCamera.fieldOfView = Mathf.Max(eased, safety);
+        }
+
+        private float RequiredFieldOfView(Vector3 point)
+        {
+            var local = Quaternion.Inverse(transform.rotation) * (point - transform.position);
+            float extent = Mathf.Max(Mathf.Abs(local.y), Mathf.Abs(local.x) / broadcastCamera.aspect);
+            // Leave six percent on each edge for the ball radius and the goal frame.
+            return 2f * Mathf.Rad2Deg * Mathf.Atan2(extent, Mathf.Max(0.15f, local.z) * 0.88f);
         }
 
         private void UpdateCelebrationCamera()

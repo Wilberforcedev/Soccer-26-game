@@ -46,6 +46,47 @@ public sealed class QuickMatchTests
         }
     }
 
+    [TestCase(16f / 9f)]
+    [TestCase(4f / 3f)]
+    [TestCase(1f)]
+    [TestCase(0.6f)]
+    public void HighCrossKeepsBallInViewAndFramesBothPostsInLandscape(float aspect)
+    {
+        root = new GameObject("High cross camera test");
+        var camera = root.AddComponent<Camera>();
+        camera.aspect = aspect;
+        var rig = root.AddComponent<BroadcastCameraController>();
+        var target = new GameObject("Airborne ball").transform;
+        var support = new GameObject("Forward").transform;
+        try
+        {
+            rig.Configure(target, support);
+            foreach (int end in new[] { -1, 1 })
+            foreach (int wing in new[] { -1, 1 })
+            foreach (float distance in new[] { 36f, 40f, 46f, 52.5f })
+            foreach (float height in new[] { 0.14f, 6f, 12f })
+            {
+                support.position = new Vector3(0f, 0f, end * 52.5f);
+                target.position = new Vector3(wing * 34f, height, end * distance);
+                rig.ResetView();
+                CheckVisible(camera, target.position);
+                if (aspect >= 1f)
+                {
+                    CheckVisible(camera, new Vector3(-3.66f, 2.44f, end * 52.5f));
+                    CheckVisible(camera, new Vector3(3.66f, 2.44f, end * 52.5f));
+                }
+            }
+            target.position = support.position = Vector3.zero;
+            rig.ResetView();
+            Assert.That(camera.fieldOfView, Is.EqualTo(40f).Within(0.01f));
+        }
+        finally
+        {
+            Object.Destroy(target.gameObject);
+            Object.Destroy(support.gameObject);
+        }
+    }
+
     private static void CheckVisible(Camera camera, Vector3 point)
     {
         var view = camera.WorldToViewportPoint(point);

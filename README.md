@@ -46,7 +46,7 @@ The current 3D build includes:
 - Balance, agility, and dribbling affect stumble recovery and ball control when a carrier rides a shoulder challenge
 - Rating-earned PlayStyles appear as badges on career player profiles and add small gameplay strengths: Rapid sprinting, Technical close control, Finesse Shot accuracy and curl, Intercept loose-ball reach, Aerial heading, and Pinged Pass range/accuracy. CPU players also use Finesse Shot and Pinged Pass strengths when choosing actions
 - keyboard and Android touch controls
-- broadcast camera that follows the intended receiver, widens for crosses and returns to midfield at kickoff
+- The broadcast camera follows the intended receiver and adjusts for high crosses. It widens to include both posts near goal on landscape screens and prioritises the ball in portrait.
 - match score and goal detection
 - generated fictional clubs, players, and kits
 - a deterministic career world with 128 national top divisions, 2,048 fictional clubs, 51,200 players, league seasons, a national cup, transfers, cross-border scouting, AI transfer windows, contracts, and career saves
