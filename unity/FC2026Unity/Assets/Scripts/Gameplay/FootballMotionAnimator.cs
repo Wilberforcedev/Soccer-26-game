@@ -19,6 +19,8 @@ namespace FC2026.Gameplay
         private ProceduralHumanoidRig rig;
         private FootballPlayerController playerController;
         private float locomotionPhase;
+        private float shieldWeight;
+        private float shieldSide;
         private float kickTimer;
         private float receptionTimer;
         private Vector3 receptionTarget;
@@ -97,6 +99,12 @@ namespace FC2026.Gameplay
             if (speed01 >= 0.035f)
                 locomotionPhase = Mathf.Repeat(locomotionPhase + dt * frequency, 1f);
 
+            var held = BallController.Instance;
+            var shielding = held != null && playerController != null && held.Owner == playerController &&
+                held.ShieldPressure.HasValue && playerController.IsShielding;
+            shieldWeight = Mathf.MoveTowards(shieldWeight, shielding ? 1f : 0f, dt * 7f);
+            shieldSide = Mathf.MoveTowards(shieldSide, shielding ? held.ShieldPressure.Value : 0f, dt * 8f);
+
             ApplyBasePose(speed01);
 
             if (celebrationTimer > 0f)
@@ -121,7 +129,6 @@ namespace FC2026.Gameplay
                     ApplyKick();
             }
 
-            var held = BallController.Instance;
             if (held != null && held.IsHeldByKeeper && held.Owner == playerController)
             {
                 CradleArm(rig.LeftUpperArm, rig.LeftLowerArm, -1f);
@@ -352,8 +359,27 @@ namespace FC2026.Gameplay
             rig.Head.localRotation *= Quaternion.Euler(18f * weight, 0f, 0f);
         }
 
+        private void ApplyShield(float weight)
+        {
+            // Brace the shoulder facing the marker. Keep the head over the ball
+            // and the arms bent as pressure crosses from one side to the other.
+            rig.Spine.localRotation *= Quaternion.Euler(10f * weight, 0f, -shieldSide * 9f * weight);
+            rig.Chest.localRotation *= Quaternion.Euler(0f, shieldSide * 24f * weight, 0f);
+            rig.Head.localRotation *= Quaternion.Euler(12f * weight, -shieldSide * 32f * weight, 0f);
+            rig.LeftUpperArm.localRotation = Quaternion.Slerp(rig.LeftUpperArm.localRotation,
+                Quaternion.Euler(4f - 16f * shieldSide, 0f, 40f - 21f * shieldSide), weight);
+            rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
+                Quaternion.Euler(4f + 16f * shieldSide, 0f, -40f - 21f * shieldSide), weight);
+            var bend = Quaternion.Euler(-48f, 0f, 0f);
+            rig.LeftLowerArm.localRotation = Quaternion.Slerp(rig.LeftLowerArm.localRotation, bend, weight);
+            rig.RightLowerArm.localRotation = Quaternion.Slerp(rig.RightLowerArm.localRotation, bend, weight);
+        }
+
         private void AnimateFeet(Vector3 velocity, float speed, float frequency)
         {
+            var brace = kickTimer > 0f ? 0f : shieldWeight * (1f - receptionTimer / ReceptionDuration);
+            if (brace > 0f)
+                ApplyShield(brace);
             var height = rig.HeightScale;
             var moving = Mathf.InverseLerp(0.33f, 1.8f, speed);
             var direction = speed > 0.33f ? velocity / speed : Vector3.zero;
@@ -366,11 +392,18 @@ namespace FC2026.Gameplay
             var lift = Mathf.Lerp(0.08f, 0.31f, Mathf.Clamp01(speed / 9.5f)) * moving * height;
             var bounce = Mathf.Cos((locomotionPhase - stance * 0.5f) * 4f * Mathf.PI);
             var crouch = (0.068f + 0.018f * bounce + shuffle * 0.025f) * moving;
-            rig.VisualRoot.localPosition -= Vector3.up * height * (0.015f + crouch);
+            rig.VisualRoot.localPosition -= Vector3.up * height * (0.015f + crouch + brace * 0.078f);
             var width = Mathf.Max(0.13f * rig.WidthScale + shuffle * moving * 0.07f,
                 0.5f * (Mathf.Abs(step.x) + 0.145f * height));
+            width += 0.095f * height * brace;
             var left = StepTarget(locomotionPhase, stance, step, lift, -width, out var leftPitch);
             var right = StepTarget(Mathf.Repeat(locomotionPhase + 0.5f, 1f), stance, step, lift, width, out var rightPitch);
+
+            // Stagger the stance so the far boot stays forward without
+            // overriding the running stride or the leg-length constraints.
+            var stagger = shieldSide * brace * height * Mathf.Lerp(0.16f, 0.06f, moving);
+            left.z += stagger;
+            right.z -= stagger;
 
             if (kickTimer > 0f)
             {

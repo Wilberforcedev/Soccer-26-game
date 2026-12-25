@@ -103,7 +103,7 @@ Aim with the movement keys or joystick when passing. Aiming back lets you pick a
 
 **Standing tackles** — Face the ball and approach from the exposed side. A carrier holding Shield can block a tackle from directly behind. CPU defenders step around the carrier to find another angle. On mobile, the Tackle button shows recovery time. Collecting a loose ball does not add to tackles won.
 
-**Dribbling** — Sprint straight ahead for a longer touch. Ease off or cut across your running direction to bring the ball closer. Hold V or Shield to protect the ball on the side away from nearby defenders.
+**Dribbling** — Sprint straight ahead for a longer touch. Ease off or cut across your running direction to bring the ball closer. Hold V or Shield to lower your stance, brace against pressure and keep the ball on the far foot. Along the touchline the automatic sideways touch shortens, but you can still run the ball out.
 
 **Off-ball movement** — Runners anticipate where they can meet a pass. After a short completed pass, the previous ball carrier briefly offers a diagonal return option. A manually triggered run takes priority.
 

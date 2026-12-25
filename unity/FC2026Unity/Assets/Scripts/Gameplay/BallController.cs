@@ -39,6 +39,7 @@ namespace FC2026.Gameplay
         public Rigidbody Body => body;
         public Transform LastKicker { get; private set; }
         public FootballPlayerController Owner => owner;
+        internal float? ShieldPressure { get; private set; }
         public bool IsHeldByKeeper { get; private set; }
         internal float KeeperDropProgress { get; private set; }
         private Vector3 dropStart;
@@ -252,6 +253,7 @@ namespace FC2026.Gameplay
 
         private void UpdateDribble()
         {
+            ShieldPressure = null;
             if (owner == null)
             {
                 ReleasePossession(false);
@@ -359,7 +361,22 @@ namespace FC2026.Gameplay
 
             var right = owner.transform.right;
             var side = Mathf.Clamp(Vector3.Dot(pressure, right), -1f, 1f);
-            return (forward * 0.65f - right * side).normalized * 0.58f;
+            ShieldPressure = side;
+            var offset = (forward * 0.65f - right * side).normalized * 0.58f;
+
+            // Limit only the automatic sidestep. A deliberate run across the
+            // touchline and a moving ball's momentum still count as normal.
+            const float safeX = PitchBoundary.PitchWidth * 0.5f - 0.18f;
+            var straight = forward * 0.58f;
+            var edge = Mathf.Max(safeX, Mathf.Abs(position.x + straight.x));
+            var targetX = position.x + offset.x;
+            if (Mathf.Abs(targetX) > edge)
+            {
+                var available = Mathf.Sign(targetX) * edge - position.x;
+                var fraction = Mathf.InverseLerp(straight.x, offset.x, available);
+                offset = Vector3.Lerp(straight, offset, fraction);
+            }
+            return offset;
         }
 
         private void CushionReception(FootballPlayerController player, bool keeperSave)
@@ -485,6 +502,7 @@ namespace FC2026.Gameplay
             if (!player.IsGoalkeeper)
                 player.ReceiveTouch(Position, body.linearVelocity);
             CushionReception(player, keeperSave);
+            ShieldPressure = null;
             owner = player;
             if (keeperSave)
             {
@@ -613,6 +631,7 @@ namespace FC2026.Gameplay
             IsDirectCornerDelivery = false;
             IsDirectKickoffDelivery = false;
             restartSecondTouchPlayer = null;
+            ShieldPressure = null;
             owner = player;
             LastKicker = player.transform;
             lastTouchTime = Time.time;
@@ -687,6 +706,7 @@ namespace FC2026.Gameplay
             IsDirectKickoffDelivery = false;
             LastKicker = player.transform;
             lastTouchTime = Time.time;
+            ShieldPressure = null;
             owner = player;
             cooldownUntil = Time.time + 0.1f;
             IgnoreCollisionsWith(player, 0.4f);

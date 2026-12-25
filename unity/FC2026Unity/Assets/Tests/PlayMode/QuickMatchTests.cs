@@ -600,6 +600,10 @@ public sealed class QuickMatchTests
         Assert.That(ball.Velocity.z, Is.Negative, "A sharp cut should shorten the touch");
 
         carrier.Body.linearVelocity = Vector3.zero;
+        var motion = carrier.GetComponent<FootballMotionAnimator>();
+        var rig = carrier.GetComponent<ProceduralHumanoidRig>();
+        motion.SendMessage("UpdatePose", 3f, SendMessageOptions.RequireReceiver);
+        var restHeight = rig.VisualRoot.localPosition.y;
         carrier.SetMobileShieldHeld(true);
         foreach (var side in new[] { -1, 1 })
         {
@@ -607,12 +611,34 @@ public sealed class QuickMatchTests
             ball.Body.linearVelocity = Vector3.zero;
             ball.SendMessage("UpdateDribble", SendMessageOptions.RequireReceiver);
             Assert.That(ball.Velocity.x * side, Is.Negative, "Protect the ball on the far foot");
+            motion.SendMessage("UpdatePose", 0.3f, SendMessageOptions.RequireReceiver);
+            Assert.That(rig.VisualRoot.localPosition.y, Is.LessThan(restHeight - 0.05f));
+            Assert.That((rig.Chest.localRotation * Vector3.forward).x * side, Is.GreaterThan(0.2f));
+            Assert.That((rig.LeftFoot.position.z - rig.RightFoot.position.z) * side,
+                Is.GreaterThan(0.16f), "Plant the far boot ahead of the near boot");
         }
         opponents[1].Body.position = new Vector3(-1.5f, 0f, 0f);
         ball.Body.linearVelocity = Vector3.zero;
         ball.SendMessage("UpdateDribble", SendMessageOptions.RequireReceiver);
         Assert.That(ball.Velocity.x, Is.EqualTo(0f).Within(.001f), "Balanced pressure keeps the ball central");
+        motion.SendMessage("UpdatePose", 0.3f, SendMessageOptions.RequireReceiver);
+        Assert.That(rig.LeftFoot.position.z, Is.EqualTo(rig.RightFoot.position.z).Within(0.02f));
+
+        var centre = carrier.Body.position;
+        foreach (var side in new[] { -1, 1 })
+        {
+            // Running parallel to the line, with the defender on the inside.
+            carrier.Body.position = new Vector3(33.9f * side, centre.y, 0f);
+            opponents[0].Body.position = new Vector3(32.4f * side, centre.y, 0f);
+            ball.Body.position = new Vector3(33.9f * side, .12f, .72f);
+            ball.Body.linearVelocity = Vector3.zero;
+            ball.SendMessage("UpdateDribble", SendMessageOptions.RequireReceiver);
+            Assert.That(ball.Velocity.x, Is.EqualTo(0f).Within(0.001f), "Avoid an automatic touch out of play");
+        }
+        carrier.Body.position = centre;
         carrier.SetMobileShieldHeld(false);
+        motion.SendMessage("UpdatePose", 0.3f, SendMessageOptions.RequireReceiver);
+        Assert.That(rig.VisualRoot.localPosition.y, Is.EqualTo(restHeight).Within(0.02f));
 
         ball.Body.position = new Vector3(3f, .12f, 0f);
         ball.Body.linearVelocity = Vector3.right * 8f;
