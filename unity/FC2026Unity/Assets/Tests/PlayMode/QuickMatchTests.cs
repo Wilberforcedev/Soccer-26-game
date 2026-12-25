@@ -149,6 +149,17 @@ public sealed class QuickMatchTests
         motion.TriggerTackle();
         Pose(0.36f);
         Assert.That(Local(rig.RightFoot).z, Is.GreaterThan(0.6f));
+        foreach (var side in new[] { -1, 1 })
+        {
+            motion.TriggerTackle(side < 0, side * 0.75f);
+            Pose(0.36f);
+            var lunge = Local(side < 0 ? rig.LeftFoot : rig.RightFoot);
+            var plant = Local(side < 0 ? rig.RightFoot : rig.LeftFoot);
+            Assert.That(lunge.x * side, Is.GreaterThan(0.48f));
+            Assert.That(lunge.z, Is.GreaterThan(0.32f));
+            Assert.That(plant.z, Is.Negative);
+            Assert.That(plant.y, Is.EqualTo(0.07f).Within(0.005f));
+        }
         Assert.That(body.linearVelocity, Is.EqualTo(Vector3.zero));
     }
 
@@ -568,6 +579,36 @@ public sealed class QuickMatchTests
         Assert.That(ball.Owner, Is.EqualTo(carrier));
         Assert.That(match.GetTacklesWon(challenger.TeamId), Is.EqualTo(wins));
         carrier.SetMobileShieldHeld(false);
+
+        ball.ForcePossession(challenger);
+        challenger.transform.position = Vector3.forward * 2f;
+        ball.Body.position = new Vector3(0.55f, 0.12f, 2f);
+        carrier.Body.linearVelocity = Vector3.zero;
+        var motion = carrier.GetComponent<FootballMotionAnimator>();
+        var rig = carrier.GetComponent<ProceduralHumanoidRig>();
+        motion.SendMessage("UpdatePose", 3f, SendMessageOptions.RequireReceiver);
+        var rest = rig.VisualRoot.localPosition.y;
+        carrier.SetMobileJockeyHeld(true);
+        Assert.That(carrier.IsJockeying, Is.True);
+        motion.SendMessage("UpdatePose", 0.2f, SendMessageOptions.RequireReceiver);
+        Assert.That(rig.VisualRoot.localPosition.y, Is.LessThan(rest - 0.05f));
+        Assert.That(Vector3.Distance(rig.LeftFoot.position, rig.RightFoot.position), Is.GreaterThan(0.35f));
+        foreach (var side in new[] { -1, 1 })
+        {
+            carrier.Body.linearVelocity = carrier.transform.right * (4f * side);
+            for (var step = 0; step < 24; step++)
+            {
+                motion.SendMessage("UpdatePose", 0.025f, SendMessageOptions.RequireReceiver);
+                var gap = Vector3.Dot(rig.RightFoot.position - rig.LeftFoot.position, carrier.transform.right);
+                Assert.That(gap, Is.GreaterThan(0.1f), "Keep the boots apart during a defensive shuffle");
+            }
+        }
+        carrier.Body.linearVelocity = Vector3.zero;
+        ball.ForcePossession(carrier);
+        Assert.That(carrier.IsJockeying, Is.False);
+        motion.SendMessage("UpdatePose", 0.2f, SendMessageOptions.RequireReceiver);
+        Assert.That(rig.VisualRoot.localPosition.y, Is.EqualTo(rest).Within(0.02f));
+        carrier.SetMobileJockeyHeld(false);
     }
 
     private static void CheckDribbling(FootballPlayerController[] players, BallController ball)

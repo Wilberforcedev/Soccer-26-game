@@ -475,33 +475,28 @@ namespace FC2026.Gameplay
                 var changed = Vector3.MoveTowards(horizontal, targetVelocity, contactAcceleration * Time.fixedDeltaTime);
                 body.linearVelocity = new Vector3(changed.x, body.linearVelocity.y, changed.z);
 
-                var facingDirection = lastMoveDirection;
-                var jockeyBall = BallController.Instance;
-                if (jockeying && jockeyBall != null && jockeyBall.Owner != null)
+                if (!jockeying)
                 {
-                    var toCarrier = Flat(jockeyBall.Position - transform.position);
-                    if (toCarrier.sqrMagnitude > 0.01f)
-                        facingDirection = toCarrier.normalized;
+                    var look = Quaternion.LookRotation(lastMoveDirection, Vector3.up);
+                    var turnRate = rotationSpeed * Mathf.Lerp(0.84f, 1.16f, agilityStat);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, look, turnRate * Time.fixedDeltaTime);
                 }
-                var look = Quaternion.LookRotation(facingDirection, Vector3.up);
-                var turnRate = rotationSpeed * Mathf.Lerp(0.84f, 1.16f, agilityStat) *
-                               (jockeying ? 1.35f : 1f);
-                transform.rotation = Quaternion.Slerp(transform.rotation, look, turnRate * Time.fixedDeltaTime);
             }
             else
+                Decelerate(acceleration * (jockeying ? 1.15f : 0.85f));
+
+            if (jockeying)
             {
-                Decelerate(acceleration * 0.85f);
+                // Track the attacker's hips through small touches, but turn
+                // toward the exposed ball as it moves out of their control.
                 var ball = BallController.Instance;
-                if (jockeying && ball != null && ball.Owner != null)
-                {
-                    var toCarrier = Flat(ball.Position - transform.position);
-                    if (toCarrier.sqrMagnitude > 0.01f)
-                    {
-                        var look = Quaternion.LookRotation(toCarrier.normalized, Vector3.up);
-                        transform.rotation = Quaternion.Slerp(
-                            transform.rotation, look, rotationSpeed * 1.35f * Time.fixedDeltaTime);
-                    }
-                }
+                var hips = ball.Owner.transform.position;
+                var reach = Flat(ball.Position - hips);
+                var focus = hips + reach * Mathf.Lerp(0.25f, 1f, Mathf.InverseLerp(0.75f, 1.8f, reach.magnitude));
+                var facing = Flat(focus - transform.position);
+                if (facing.sqrMagnitude > 0.01f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(facing),
+                        rotationSpeed * 1.35f * Time.fixedDeltaTime);
             }
 
             UpdateStamina(sprinting, horizontal.magnitude);
@@ -998,7 +993,8 @@ namespace FC2026.Gameplay
                 return false;
 
             tackleCooldown = 0.58f;
-            motion?.TriggerTackle();
+            var lateral = Vector3.Dot(transform.right, delta) / Mathf.Max(0.75f, distance);
+            motion?.TriggerTackle(SelectLeftFoot(ball.Position), lateral);
             var lunge = Mathf.InverseLerp(0.6f, reach, distance);
             body.AddForce(direction * (2.1f * lunge), ForceMode.VelocityChange);
 
@@ -1051,12 +1047,12 @@ namespace FC2026.Gameplay
             return true;
         }
 
-        // Use the preferred foot for centered contact; use the nearby foot when the ball is clearly to one side.
         internal void ReceiveTouch(Vector3 contact, Vector3 incoming)
         {
             motion?.TriggerReception(contact, incoming - body.linearVelocity);
         }
 
+        // Use the preferred foot for central contact and the near foot for wider balls.
         private bool SelectLeftFoot(Vector3 ballPosition)
         {
             var localX = transform.InverseTransformPoint(ballPosition).x;

@@ -19,6 +19,9 @@ namespace FC2026.Gameplay
         private ProceduralHumanoidRig rig;
         private FootballPlayerController playerController;
         private float locomotionPhase;
+        private float jockeyWeight;
+        private float tackleLateral;
+        private bool tackleLeft;
         private float shieldWeight;
         private float shieldSide;
         private float kickTimer;
@@ -96,6 +99,9 @@ namespace FC2026.Gameplay
             var localVelocity = transform.InverseTransformDirection(horizontalVelocity);
             var turnLean = Mathf.Clamp(localVelocity.x / Mathf.Max(3.5f, speed), -1f, 1f);
             var frequency = Mathf.Lerp(0.85f, 2.24f, Mathf.Sqrt(speed01)) * cadence;
+            var jockey = playerController != null && playerController.IsJockeying && !goalkeeper;
+            jockeyWeight = Mathf.MoveTowards(jockeyWeight, jockey ? 1f : 0f, dt * 8f);
+            frequency *= 1f + 0.22f * jockeyWeight;
             if (speed01 >= 0.035f)
                 locomotionPhase = Mathf.Repeat(locomotionPhase + dt * frequency, 1f);
 
@@ -375,6 +381,23 @@ namespace FC2026.Gameplay
             rig.RightLowerArm.localRotation = Quaternion.Slerp(rig.RightLowerArm.localRotation, bend, weight);
         }
 
+        private void ApplyJockey(float weight, float lateral)
+        {
+            // Stay square while sidestepping, with bent elbows and a slight
+            // lean in the direction of travel rather than a running arm swing.
+            rig.Chest.localRotation = Quaternion.Slerp(rig.Chest.localRotation,
+                Quaternion.Euler(13f, 0f, -6f * lateral), weight);
+            rig.Head.localRotation = Quaternion.Slerp(rig.Head.localRotation,
+                Quaternion.Euler(-6f, 0f, 4f * lateral), weight);
+            rig.LeftUpperArm.localRotation = Quaternion.Slerp(rig.LeftUpperArm.localRotation,
+                Quaternion.Euler(12f, 0f, 34f - 8f * lateral), weight);
+            rig.RightUpperArm.localRotation = Quaternion.Slerp(rig.RightUpperArm.localRotation,
+                Quaternion.Euler(12f, 0f, -34f - 8f * lateral), weight);
+            var bend = Quaternion.Euler(-54f, 0f, 0f);
+            rig.LeftLowerArm.localRotation = Quaternion.Slerp(rig.LeftLowerArm.localRotation, bend, weight);
+            rig.RightLowerArm.localRotation = Quaternion.Slerp(rig.RightLowerArm.localRotation, bend, weight);
+        }
+
         private void AnimateFeet(Vector3 velocity, float speed, float frequency)
         {
             var brace = kickTimer > 0f ? 0f : shieldWeight * (1f - receptionTimer / ReceptionDuration);
@@ -384,18 +407,23 @@ namespace FC2026.Gameplay
             var moving = Mathf.InverseLerp(0.33f, 1.8f, speed);
             var direction = speed > 0.33f ? velocity / speed : Vector3.zero;
             var shuffle = Mathf.Abs(direction.x);
+            var guard = kickTimer > 0f || receptionTimer > 0f ? 0f : jockeyWeight * (1f - brace);
+            if (guard > 0f)
+                ApplyJockey(guard, direction.x * moving);
             var travel = Mathf.Lerp(0.46f, 0.28f, shuffle) * height * strideScale;
+            travel *= 1f - 0.24f * guard;
             // During stance the boot moves back at pitch speed. Faster runs
             // shorten ground contact instead of stretching the bones.
             var stance = Mathf.Min(0.56f, travel * frequency / Mathf.Max(speed, 0.33f));
             var step = direction * (speed * stance / frequency) * moving;
             var lift = Mathf.Lerp(0.08f, 0.31f, Mathf.Clamp01(speed / 9.5f)) * moving * height;
+            lift *= 1f - 0.52f * guard;
             var bounce = Mathf.Cos((locomotionPhase - stance * 0.5f) * 4f * Mathf.PI);
             var crouch = (0.068f + 0.018f * bounce + shuffle * 0.025f) * moving;
-            rig.VisualRoot.localPosition -= Vector3.up * height * (0.015f + crouch + brace * 0.078f);
+            rig.VisualRoot.localPosition -= Vector3.up * height * (0.015f + crouch + brace * 0.078f + guard * 0.085f);
             var width = Mathf.Max(0.13f * rig.WidthScale + shuffle * moving * 0.07f,
                 0.5f * (Mathf.Abs(step.x) + 0.145f * height));
-            width += 0.095f * height * brace;
+            width += height * (0.095f * brace + 0.09f * guard);
             var left = StepTarget(locomotionPhase, stance, step, lift, -width, out var leftPitch);
             var right = StepTarget(Mathf.Repeat(locomotionPhase + 0.5f, 1f), stance, step, lift, width, out var rightPitch);
 
@@ -484,13 +512,15 @@ namespace FC2026.Gameplay
             var t = 1f - tackleTimer / TackleDuration;
             var extension = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
             rig.VisualRoot.localPosition = new Vector3(0f, -0.24f * extension, 0.15f * extension);
-            rig.Chest.localRotation = Quaternion.Euler(28f * extension, 0f, 0f);
-            PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot,
-                new Vector3(0.13f, 0.07f + 0.055f * extension, 0.71f * extension) * rig.HeightScale);
-            PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot,
-                new Vector3(-0.13f, 0.07f, -0.12f * extension) * rig.HeightScale);
-            rig.LeftUpperArm.localRotation = Quaternion.Euler(-18f, 0f, 42f * extension);
-            rig.RightUpperArm.localRotation = Quaternion.Euler(22f, 0f, -42f * extension);
+            var side = tackleLeft ? -1f : 1f;
+            rig.Chest.localRotation = Quaternion.Euler(28f * extension, 32f * tackleLateral * extension, 0f);
+            var reach = new Vector3(tackleLateral, 0f, Mathf.Sqrt(1f - tackleLateral * tackleLateral));
+            var boot = new Vector3(side * 0.13f, 0.07f + 0.055f * extension, 0f) + reach * (0.71f * extension);
+            var plant = new Vector3(-side * 0.13f, 0.07f, -0.12f * extension);
+            PlaceFoot(rig.RightUpperLeg, rig.RightLowerLeg, rig.RightFoot, (tackleLeft ? plant : boot) * rig.HeightScale);
+            PlaceFoot(rig.LeftUpperLeg, rig.LeftLowerLeg, rig.LeftFoot, (tackleLeft ? boot : plant) * rig.HeightScale);
+            rig.LeftUpperArm.localRotation = Quaternion.Euler((tackleLeft ? 22f : -18f) * extension, 0f, 42f * extension);
+            rig.RightUpperArm.localRotation = Quaternion.Euler((tackleLeft ? -18f : 22f) * extension, 0f, -42f * extension);
         }
 
         private void ApplyCelebration()
@@ -611,10 +641,13 @@ namespace FC2026.Gameplay
             kickTimer = KickDuration;
         }
 
-        public void TriggerTackle()
+        public void TriggerTackle(bool leftFoot = false, float lateral = 0f)
         {
-            if (!goalkeeper)
-                tackleTimer = TackleDuration;
+            if (goalkeeper)
+                return;
+            tackleLeft = leftFoot;
+            tackleLateral = Mathf.Clamp(lateral, -0.9f, 0.9f);
+            tackleTimer = TackleDuration;
         }
 
         public void TriggerCelebration(int style = -1)

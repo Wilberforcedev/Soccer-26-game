@@ -85,7 +85,7 @@ See [UNITY_3D.md](UNITY_3D.md) for Android builds and the project details.
 - **G** — trigger a curved teammate run; hold **E** and tap **G** to arm Pass & Follow
 - **Q** — through ball
 - **X** — tackle
-- **Hold Left Alt** — jockey and face the active defender toward the ball carrier
+- **Hold Left Alt** — jockey with a low stance and quick side steps. The defender tracks the carrier through small touches and turns toward an exposed ball.
 - **C** — call a teammate to pressure the ball carrier while held
 - **V** — shield the ball while held
 - **B** — low-driven shot
@@ -101,7 +101,7 @@ Run with a through ball to cushion it and reduce the chance of a heavy touch. Bo
 
 Aim with the movement keys or joystick when passing. Aiming back lets you pick a deeper defender or goalkeeper. On a clean reception by your intended outfield teammate, control and the camera move to that player. Use Pass & Follow to keep controlling the passer during the run. Switching while the ball travels overrides the automatic handoff.
 
-**Standing tackles** — Face the ball and approach from the exposed side. A carrier holding Shield can block a tackle from directly behind. CPU defenders step around the carrier to find another angle. On mobile, the Tackle button shows recovery time. Collecting a loose ball does not add to tackles won.
+**Standing tackles** — Defenders reach with the near boot for wide challenges and favour their preferred foot for central ones. Face the ball and approach from the exposed side. A carrier holding Shield can block a tackle from directly behind. CPU defenders step around the carrier to find another angle. On mobile, the Tackle button shows recovery time. Collecting a loose ball does not add to tackles won.
 
 **Dribbling** — Sprint straight ahead for a longer touch. Ease off or cut across your running direction to bring the ball closer. Hold V or Shield to lower your stance, brace against pressure and keep the ball on the far foot. Along the touchline the automatic sideways touch shortens, but you can still run the ball out.
 
