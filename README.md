@@ -94,6 +94,7 @@ See [UNITY_3D.md](UNITY_3D.md) for Android builds and the project details.
 - **C** — call a teammate to pressure the ball carrier while held
 - **V** — shield the ball while held
 - **B** — low-driven shot
+- **M** — collapse or reopen the tactical radar
 - **Tab** — switch to an outfielder near the projected ball position
 - **1 / 2 / 3** — balanced, high-press, or counter-attack team tactics
 - **4 / 5 / 6** — easy, standard, or hard opponent CPU difficulty
@@ -119,6 +120,8 @@ Aim with the movement keys or joystick when passing. Aiming back lets you pick a
 **First-time shots** — Release Shoot within 0.35 seconds before your intended teammate controls a pass. Aim as you release. The receiver uses your direction and charge on a clean reception. You can also tap Chip, Finesse or Low on mobile, or press B for a low shot on desktop. Your latest pass or shot replaces the previous command. Keep holding Shoot through reception to finish charging after the switch. The stamina strip briefly shows shot power or the queued first-time action.
 
 ### Android
+
+Tap the radar to collapse it and tap **MAP** to reopen it. Cyan circles mark your team and coral squares mark opponents. The cyan ring follows your controlled player, yellow marks the intended teammate and white marks the ball. The map keeps the same orientation after halftime and hides when space is too tight.
 
 Use the virtual joystick to move. The on-screen buttons provide sprint, shoot, pass, through ball, tackle, pressure, jockey, player switching, chip shot or cross, finesse shot, shielding, and low-driven shot. When defending, hold **Jockey** to face and track the ball carrier while moving. When carrying the ball, hold **Dink** to charge a manual low-arc pass; aim with the joystick and release to pass. While holding **Dink**, tap **Through** to choose a manual dinked through pass. Tap **Shoot** when a high loose cross is within reach to attempt a header. When carrying the ball in a wide attacking position, hold **Cross** to charge power, aim with the joystick, and release to deliver. Outside the crossing area, the **Chip** button remains available. The **Run** button sends an off-ball teammate on a limited curved run when your team has possession. When carrying the ball, tap **Follow** to make the passer continue with a curved run after the next pass. At your team’s corners, move the selected attacker into space, hold **Avoid** to move through opponents or **Shield** to hold position, then tap **Deliver** to take control of the taker. Hold **Shoot** to charge power and hold **Pass/Lob** to play a lofted pass. At a throw-in, tap **Pass/Lob** to send an overhead throw to a teammate. Team tactics, opponent difficulty, and teammate AI difficulty can be changed independently from the pause menu.
 

@@ -89,6 +89,8 @@ namespace FC2026.Core
         private GUIStyle scoreboardStyle;
         private GUIStyle playerLabelStyle;
         private PlayerPortraitCache portraitCache;
+        private readonly TacticalRadar radar = new();
+        private static float JoystickRadius => Mathf.Clamp(Screen.height * 0.115f, 64f, 94f);
         private FootballPlayerController meterPlayer;
         private string meterName;
         private string meterNumber;
@@ -254,6 +256,7 @@ namespace FC2026.Core
 
         private void OnDestroy()
         {
+            radar.Release();
             foreach (var asset in stadiumAssets)
                 if (asset != null) Destroy(asset);
 
@@ -300,6 +303,9 @@ namespace FC2026.Core
         {
             if (matchFinished)
                 return;
+
+            if (!paused && (live || cornerPrepActive) && Input.GetKeyDown(KeyCode.M))
+                radar.Toggle();
 
             if (cornerPrepActive && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
                 ConfirmCornerPreparation();
@@ -2356,6 +2362,7 @@ namespace FC2026.Core
                 clockStyle);
 
             float meterBottom = DrawPlayerMeter(boardRect);
+            var map = Rect.zero;
 
             if ((live || cornerPrepActive) && !halfTimePending && !matchFinished)
             {
@@ -2365,6 +2372,12 @@ namespace FC2026.Core
                     var pauseRect = new Rect(safeArea.xMax - pauseSize - 12f, safeTop + 12f, pauseSize, pauseSize);
                     if (GUI.Button(pauseRect, "II", pauseIconStyle))
                         PauseMatch();
+                }
+                if (!paused && (broadcastCamera == null || !broadcastCamera.ShowingCelebration))
+                {
+                    var safeGui = new Rect(safeArea.xMin, safeTop, safeArea.width, safeArea.height);
+                    map = TacticalRadar.Bounds(safeGui, boardRect, Application.isMobilePlatform ? JoystickRadius : 0f);
+                    radar.Draw(map, ball, FootballPlayerController.ActiveUserPlayer ?? userPlayer, buttonStyle);
                 }
                 if (Application.isMobilePlatform)
                     DrawMobileControls();
@@ -2397,8 +2410,11 @@ namespace FC2026.Core
                 commentaryStyle ??= HubTheme.Label(
                     HubTheme.ResponsiveFontSize(48f, 14, 24), HubTheme.TextColor, TextAnchor.MiddleCenter, true, true);
                 var commentaryY = Mathf.Max(meterBottom + 5f, safeTop + 120f);
-                var commentaryRect = new Rect(safeArea.xMin + safeArea.width * 0.12f, commentaryY,
-                    safeArea.width * 0.76f, 42f);
+                var inset = safeArea.width * .12f;
+                if (map.yMax > commentaryY)
+                    inset = Mathf.Max(inset, map.xMax - safeArea.xMin + 6f);
+                var commentaryRect = new Rect(safeArea.xMin + inset, commentaryY,
+                    safeArea.width - 2f * inset, 42f);
                 GUI.Box(commentaryRect, string.Empty, panelStyle);
                 GUI.Label(commentaryRect, commentary, commentaryStyle);
             }
@@ -2919,7 +2935,7 @@ namespace FC2026.Core
             var safeRight = safeArea.xMax;
             var safeTop = Screen.height - safeArea.yMax;
             var safeBottom = Screen.height - safeArea.yMin;
-            var radius = Mathf.Clamp(Screen.height * 0.115f, 64f, 94f);
+            var radius = JoystickRadius;
             var joyCenter = new Vector2(safeLeft + radius + 28f, safeBottom - radius - 30f);
             var stickOffset = Vector2.zero;
             for (var i = 0; i < Input.touchCount; i++)

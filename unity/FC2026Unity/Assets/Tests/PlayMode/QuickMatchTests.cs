@@ -18,6 +18,36 @@ public sealed class QuickMatchTests
         yield return null;
     }
 
+    [TestCase(568, 320, 64)]
+    [TestCase(844, 390, 64)]
+    [TestCase(1280, 720, 83)]
+    [TestCase(1366, 768, 0)]
+    public void RadarFitsAboveControlsAndMatchesBroadcastAxes(int width, int height, int radius)
+    {
+        var safe = new Rect(35f, 12f, width, height);
+        float boardWidth = Mathf.Clamp(width * .62f, 320f, 720f);
+        var board = new Rect(safe.center.x - boardWidth / 2f, safe.y + 8f, boardWidth, 78f);
+        var map = TacticalRadar.Bounds(safe, board, radius);
+        Assert.That(map.width, Is.GreaterThanOrEqualTo(58f));
+        Assert.That(map.xMin, Is.GreaterThan(safe.xMin));
+        Assert.That(map.xMax, Is.LessThan(board.xMin));
+        Assert.That(map.yMax, Is.LessThan(safe.yMax - 30f - radius * (1f + Mathf.Sqrt(2.6f))));
+        Assert.That(TacticalRadar.Project(map, Vector3.up * 12f), Is.EqualTo(map.center));
+        var north = TacticalRadar.Project(map, new Vector3(34f, 0f, 52.5f));
+        var south = TacticalRadar.Project(map, new Vector3(-34f, 0f, -52.5f));
+        Assert.That(map.Contains(north) && map.Contains(south), Is.True);
+        Assert.That(north.y, Is.LessThan(south.y));
+        Assert.That(north.x, Is.GreaterThan(south.x));
+        Assert.That(TacticalRadar.Project(map, new Vector3(40f, 8f, 60f)), Is.EqualTo(north));
+    }
+
+    [Test]
+    public void RadarHidesWhenTheScoreboardNeedsTheAvailableWidth()
+    {
+        Assert.That(TacticalRadar.Bounds(new Rect(0, 0, 360, 320),
+            new Rect(20, 8, 320, 78), 64f), Is.EqualTo(Rect.zero));
+    }
+
     [Test]
     public void BroadcastFramesBothWingsAndGoalsAfterRelocations()
     {
