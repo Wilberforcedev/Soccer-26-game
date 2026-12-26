@@ -9,7 +9,21 @@ namespace FC2026.Gameplay
 
         private static Texture2D skinGrainTexture;
         private static Texture2D kitWeaveTexture;
+        private const int PortraitGrid = 5;
+        private const int PortraitCount = PortraitGrid * PortraitGrid;
         private int faceVariantIndex;
+
+        // Average cheek colours in the source atlas, in top-to-bottom row order.
+        // These keep the lighting detail while matching each player's neck and ears.
+        private static readonly Color32[] PortraitMidtones =
+        {
+            new(202,156,153,255), new(197,152,141,255), new(196,144,138,255), new(201,155,147,255), new(200,151,145,255),
+            new(204,150,133,255), new(198,144,129,255), new(202,155,142,255), new(196,145,132,255), new(202,151,133,255),
+            new(190,138,119,255), new(196,144,128,255), new(188,134,111,255), new(191,136,119,255), new(205,151,134,255),
+            new(186,134,112,255), new(187,135,118,255), new(162,113,99,255), new(175,124,107,255), new(190,138,120,255),
+            new(127,96,94,255), new(143,106,100,255), new(126,98,98,255), new(152,113,104,255), new(136,106,106,255)
+        };
+
         private bool useOwnerFace;
 
         public Transform VisualRoot { get; private set; }
@@ -56,8 +70,8 @@ namespace FC2026.Gameplay
             WidthScale = Mathf.Clamp(widthScale, 0.82f, 1.18f);
             IsGoalkeeper = goalkeeper;
             faceVariantIndex = faceVariant >= 0
-                ? faceVariant % 3
-                : (GetInstanceID() & int.MaxValue) % 3;
+                ? faceVariant % PortraitCount
+                : Mathf.FloorToInt(Mathf.Repeat(styleSeed, 1f) * PortraitCount);
             useOwnerFace = ownerLikeness;
 
             // These source materials are created per player; team kit materials remain shared.
@@ -74,7 +88,7 @@ namespace FC2026.Gameplay
                 detailedHair.color = HairColorFor(hairColor);
             detailedSkin.color = useOwnerFace
                 ? new Color(0.64f, 0.42f, 0.30f)
-                : SkinColorFor(skinTone >= 0 ? skinTone : faceVariantIndex);
+                : SkinColorFor(skinTone >= 0 ? skinTone : faceVariantIndex / PortraitGrid);
 
             VisualRoot = CreateBone("Visual Rig", transform, Vector3.zero);
             Hips = CreateBone("Hips", VisualRoot, new Vector3(0f, 0.91f * HeightScale, 0f));
@@ -256,11 +270,22 @@ namespace FC2026.Gameplay
 
         private void CreateTexturedFace(Color skin, float variation)
         {
-            var resourcePath = useOwnerFace ? "PlayerFaces/owner_face" : "PlayerFaces/face_0" + (faceVariantIndex + 1);
-            var faceTexture = Resources.Load<Texture2D>(resourcePath);
+            var faceTexture = useOwnerFace ? Resources.Load<Texture2D>("PlayerFaces/owner_face") : null;
+            bool atlas = false;
+            if (faceTexture == null)
+            {
+                faceTexture = Resources.Load<Texture2D>("PlayerFaces/SquadFaces");
+                atlas = faceTexture != null;
+            }
             if (faceTexture == null)
                 faceTexture = Resources.Load<Texture2D>("PlayerFaces/face_02");
             if (faceTexture == null) return;
+
+            // Atlas rows start at the top. Unity UVs start at the bottom.
+            float cell = atlas ? 1f / PortraitGrid : 1f;
+            var centre = atlas ? new Vector2((faceVariantIndex % PortraitGrid + .5f) * cell,
+                1f - (faceVariantIndex / PortraitGrid + .5f) * cell) : new Vector2(.5f, .5f);
+            var crop = atlas ? new Vector2(.94f, .94f) * cell : new Vector2(.76f, .88f);
 
             // Primitive spheres use diameters, so match half the Head Mesh scale.
             const int rings = 12;
@@ -272,7 +297,7 @@ namespace FC2026.Gameplay
             {
                 float baseZ = .145f * Mathf.Sqrt(Mathf.Max(0f,
                     1f - x * x / (.15f * .15f) - y * y / (.17f * .17f)));
-                float bridge = x / .023f;
+                float bridge = x / Mathf.Lerp(.019f, .029f, variation);
                 float tip = (y + .031f) / .036f;
                 float nose = Mathf.Lerp(.016f, .025f, variation) * Mathf.Exp(-bridge * bridge - tip * tip);
                 return new Vector3(x, y, baseZ + .002f + nose);
@@ -333,12 +358,14 @@ namespace FC2026.Gameplay
             if (blend)
             {
                 faceMaterial.SetColor("_Skin", skin);
-                faceMaterial.SetColor("_Reference", new Color(.54f, .35f, .26f));
+                Color reference = atlas ? (Color)PortraitMidtones[faceVariantIndex] : new Color(.54f, .35f, .26f);
+                faceMaterial.SetColor("_Reference", reference);
+                faceMaterial.SetVector("_FaceRect", new Vector4(centre.x, centre.y, crop.x, crop.y));
             }
             else
             {
-                faceMaterial.mainTextureScale = new Vector2(.76f, .88f);
-                faceMaterial.mainTextureOffset = new Vector2(.12f, .06f);
+                faceMaterial.mainTextureScale = crop;
+                faceMaterial.mainTextureOffset = centre - crop * .5f;
             }
             var face = new GameObject("Photographic Face Texture");
             face.transform.SetParent(Head, false);

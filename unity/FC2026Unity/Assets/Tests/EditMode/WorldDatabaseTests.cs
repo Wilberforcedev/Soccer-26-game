@@ -42,6 +42,8 @@ namespace FC2026.Tests
                 {
                     var squad = WorldDatabase.GetSquad(club.Id);
                     Assert.AreEqual(25, squad.Length, club.Id);
+                    CollectionAssert.AreEquivalent(Enumerable.Range(0, 25),
+                        squad.Select(player => player.FaceVariant), club.Id);
                     Assert.AreEqual(25, squad.Select(player => player.Id).Distinct().Count(), club.Id);
                     Assert.AreEqual(25, squad.Select(player => player.ShirtNumber).Distinct().Count(), club.Id);
                     Assert.AreEqual(15, fixtures.Count(f => f.HomeClubId == club.Id), club.Id);

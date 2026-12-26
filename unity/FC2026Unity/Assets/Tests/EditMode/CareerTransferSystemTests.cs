@@ -21,6 +21,7 @@ namespace FC2026.Tests
             var player = CareerTransferSystem.GetScoutSquad(save, foreignClub.Id)
                 .OrderBy(target => target.Wage)
                 .First().Player;
+            var portrait = player.FaceVariant;
             var expectedPrice = CareerTransferSystem.PriceFor(save, player.Id);
             var startingBudget = save.transferBudget;
 
@@ -29,8 +30,8 @@ namespace FC2026.Tests
 
             Assert.AreEqual(startingBudget - expectedPrice, save.transferBudget);
             Assert.AreEqual(save.managedClubId, CareerTransferSystem.ClubOf(save, player.Id));
-            Assert.IsTrue(CareerTransferSystem.GetSquad(save, save.managedClubId)
-                .Any(item => item.Id == player.Id));
+            Assert.AreEqual(portrait, CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .Single(item => item.Id == player.Id).FaceVariant);
             Assert.IsFalse(CareerTransferSystem.GetSquad(save, foreignClub.Id)
                 .Any(item => item.Id == player.Id));
             Assert.AreEqual(save.season + CareerTransferSystem.ContractYears,

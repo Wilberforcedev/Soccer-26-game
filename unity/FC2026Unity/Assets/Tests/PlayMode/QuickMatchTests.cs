@@ -96,8 +96,9 @@ public sealed class QuickMatchTests
     }
 
     [TestCase(0, 0, false)]
-    [TestCase(1, 1, false)]
-    [TestCase(2, 2, false)]
+    [TestCase(1, 4, false)]
+    [TestCase(2, 12, false)]
+    [TestCase(3, 24, false)]
     [TestCase(3, 0, true)]
     public void FittedHairAndPortraitStayOnTheHead(int style, int variant, bool owner)
     {
@@ -120,6 +121,17 @@ public sealed class QuickMatchTests
         var shader = Resources.Load<Shader>("FaceDetail");
         Assert.That(shader, Is.Not.Null);
         if (shader.isSupported) Assert.That(material.shader, Is.EqualTo(shader));
+        if (!owner)
+        {
+            var atlas = Resources.Load<Texture2D>("PlayerFaces/SquadFaces");
+            Assert.That(atlas, Is.Not.Null);
+            Assert.That(material.mainTexture, Is.SameAs(atlas));
+            var rect = shader.isSupported ? material.GetVector("_FaceRect") : Vector4.zero;
+            var centre = shader.isSupported ? new Vector2(rect.x, rect.y)
+                : material.mainTextureOffset + material.mainTextureScale * .5f;
+            Assert.That(centre.x, Is.EqualTo((variant % 5 + .5f) / 5f).Within(.0001f));
+            Assert.That(centre.y, Is.EqualTo(1f - (variant / 5 + .5f) / 5f).Within(.0001f));
+        }
         var bounds = face.GetComponent<MeshFilter>().sharedMesh.bounds;
         Assert.That(bounds.extents.x, Is.LessThan(.15f));
         Assert.That(bounds.extents.y, Is.LessThan(.17f));

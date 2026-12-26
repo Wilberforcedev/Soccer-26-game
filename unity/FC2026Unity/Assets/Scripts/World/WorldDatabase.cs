@@ -292,6 +292,15 @@ namespace FC2026.World
             var random = new DeterministicRandom(WorldHash.Combine(clubId, DefaultWorldSeed + 17));
             var players = new WorldPlayer[PlayersPerClub];
             var usedNames = new HashSet<string>();
+            // Shuffle independently so assigning faces cannot change names, ratings or fixtures.
+            var portraits = new int[PlayersPerClub];
+            var appearance = new DeterministicRandom(WorldHash.Combine(clubId + "|portraits"));
+            for (int slot = 0; slot < portraits.Length; slot++)
+            {
+                int pick = appearance.Range(0, slot + 1);
+                portraits[slot] = portraits[pick];
+                portraits[pick] = slot;
+            }
 
             for (var i = 0; i < PlayersPerClub; i++)
             {
@@ -307,7 +316,6 @@ namespace FC2026.World
                 var agility = Clamp((pace * 2 + passing) / 3 + WorldHash.Index(playerKey + "|agility", 9) - 4, 40, 96);
                 var dribbling = Clamp((pace + passing + shooting) / 3 + WorldHash.Index(playerKey + "|dribbling", 9) - 4, 40, 96);
                 var skinTone = PickSkinTone(style, random);
-                var faceVariant = skinTone >= 3 ? 1 : skinTone >= 2 ? 0 : 2;
 
                 players[i] = new WorldPlayer
                 {
@@ -331,7 +339,7 @@ namespace FC2026.World
                     SkinTone = skinTone,
                     HairColor = HairColorFor(style, random),
                     HairStyle = random.Range(0, 6),
-                    FaceVariant = faceVariant
+                    FaceVariant = portraits[i]
                 };
             }
 

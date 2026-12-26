@@ -1843,7 +1843,7 @@ namespace FC2026.Core
                 dribbling: DribblingFor(player),
                 skinTone: player != null ? player.SkinTone : WorldHash.Index(playerName, 3),
                 hairColor: player != null ? player.HairColor : WorldHash.Index(playerName, 4),
-                faceVariant: player != null ? player.FaceVariant : -1,
+                faceVariant: player != null ? player.FaceVariant : index,
                 leftFooted: player != null && player.LeftFooted,
                 shirtNumber: shirtNumber);
         }

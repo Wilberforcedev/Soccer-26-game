@@ -58,7 +58,9 @@ The first Unity migration includes:
 
 Players use procedural humanoid meshes with articulated limbs, fitted boots and four hairstyles selected from the player seed. The face follows the skull with a raised nose and a portrait blended into the skin. The kit uses the club colours and the goalkeeper kit uses the goalkeeper colour.
 
-The only intact portrait in `Assets/Resources/PlayerFaces` is `face_02.jpg`. Missing variants and custom players use this portrait as a fallback. The original data for four truncated files is preserved in `unity/damaged-portraits` outside the Unity project. To restore distinct portraits, supply intact JPEGs named `face_01.jpg`, `face_03.jpg` and `owner_face.jpg` in the resource folder. The jersey portrait is unused by the match rig.
+Each original squad uses all 25 fictional portraits in `Assets/Resources/PlayerFaces/SquadFaces.png` once. A separate shuffle seeded by club ID assigns the portraits without changing the roster. Transfers retain the original portrait, so the same base face can appear twice after transfers or across opponents. The 5×5 sheet is ordered from top left to bottom right. Keep the same layout and update the cheek colours in `ProceduralHumanoidRig` when replacing it.
+
+An optional `owner_face.jpg` overrides the sheet for custom players. The single portrait `face_02.jpg` is the fallback if the sheet is unavailable. Truncated original files are preserved in `unity/damaged-portraits` outside Unity's import path.
 
 ## Worldwide fictional career
 
