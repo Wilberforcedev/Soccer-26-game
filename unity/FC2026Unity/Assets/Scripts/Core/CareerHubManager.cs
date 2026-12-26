@@ -110,6 +110,66 @@ namespace FC2026.Core
         private int styleScreenWidth = -1;
         private int styleScreenHeight = -1;
 
+        // At most 25 portraits x 5 skin tones. Keep the source atlas on the GPU.
+        private readonly Dictionary<(int face, int tone), RenderTexture> portraits = new();
+        private Texture2D portraitAtlas;
+        private Material portraitMaterial;
+        private bool portraitsLoaded;
+
+        private void DrawPortrait(Rect bounds, WorldPlayer player)
+        {
+            if (Event.current.type != EventType.Repaint || bounds.width < 12f || bounds.height < 12f)
+                return;
+            if (!portraitsLoaded)
+            {
+                portraitsLoaded = true;
+                portraitAtlas = Resources.Load<Texture2D>("PlayerFaces/SquadFaces");
+                var shader = Resources.Load<Shader>("CareerPortrait");
+                if (shader != null && shader.isSupported)
+                    portraitMaterial = new Material(shader);
+            }
+            if (portraitAtlas == null) return;
+
+            int face = Mathf.Clamp(player.FaceVariant, 0, 24);
+            int tone = Mathf.Clamp(player.SkinTone, 0, 4);
+            var uv = ProceduralHumanoidRig.PortraitUV(face);
+            if (portraitMaterial == null)
+            {
+                GUI.DrawTextureWithTexCoords(bounds, portraitAtlas, uv);
+                return;
+            }
+
+            var key = (face, tone);
+            if (!portraits.TryGetValue(key, out var thumbnail) || !thumbnail.IsCreated())
+            {
+                if (thumbnail == null)
+                {
+                    thumbnail = new RenderTexture(64, 64, 0, RenderTextureFormat.ARGB32)
+                    {
+                        name = $"Career portrait {face}-{tone}",
+                        wrapMode = TextureWrapMode.Clamp
+                    };
+                    portraits[key] = thumbnail;
+                }
+                ProceduralHumanoidRig.SetPortraitColors(portraitMaterial, face, tone);
+                portraitMaterial.SetVector("_Region", new Vector4(uv.x, uv.y, uv.width, uv.height));
+                var previous = RenderTexture.active;
+                try { Graphics.Blit(portraitAtlas, thumbnail, portraitMaterial); }
+                finally { RenderTexture.active = previous; }
+            }
+            GUI.DrawTexture(bounds, thumbnail);
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var thumbnail in portraits.Values)
+            {
+                thumbnail.Release();
+                Destroy(thumbnail);
+            }
+            if (portraitMaterial != null) Destroy(portraitMaterial);
+        }
+
         private void Awake()
         {
             save = CareerSaveSystem.Load();
@@ -1083,6 +1143,10 @@ namespace FC2026.Core
                     HubTheme.ResponsiveFontSize(66f, 8, 13));
             }
 
+            float portraitSize = Mathf.Min(62f, card.width - 2f * pad - 132f);
+            DrawPortrait(new Rect(card.center.x - portraitSize * .5f, card.y + pad,
+                portraitSize, portraitSize), selectedPlayer);
+
             var nameY = card.y + pad + 70f;
             GUI.Label(new Rect(card.x + pad, nameY, card.width - pad * 2f, 30f),
                 selectedPlayer.Name, cardValueStyle);
@@ -1726,9 +1790,17 @@ namespace FC2026.Core
                     player.Passing.ToString()
                 };
                 for (var column = 0; column < values.Length; column++)
-                    GUI.Label(new Rect(innerWidth * columns[column], i * rowHeight,
-                        innerWidth * (columns[column + 1] - columns[column]), rowHeight), values[column],
-                        column == 1 ? tableNameStyle : cell);
+                {
+                    var label = new Rect(innerWidth * columns[column], i * rowHeight,
+                        innerWidth * (columns[column + 1] - columns[column]), rowHeight);
+                    if (column == 1 && label.width >= 140f)
+                    {
+                        float size = rowHeight - 4f;
+                        DrawPortrait(new Rect(label.x, label.y + 2f, size, size), player);
+                        label.xMin += size + 5f;
+                    }
+                    GUI.Label(label, values[column], column == 1 ? tableNameStyle : cell);
+                }
             }
             GUI.EndScrollView();
         }
@@ -1804,15 +1876,16 @@ namespace FC2026.Core
             GUI.Label(new Rect(rect.xMax - pad - rect.width * 0.42f, rect.y + pad * 0.5f,
                 rect.width * 0.42f, badgeHeight), PositionLabel(player.Position), pitchPosStyle);
 
-            var jerseySize = Mathf.Clamp(rect.width * 0.5f, 16f, 34f);
-            var jersey = new Rect(rect.x + (rect.width - jerseySize) * 0.5f,
-                rect.y + (rect.height - jerseySize) * 0.52f, jerseySize, jerseySize);
+            var nameHeight = Mathf.Clamp(rect.height * 0.3f, 13f, 18f);
+            var top = rect.y + pad * .5f + badgeHeight;
+            var size = rect.yMax - nameHeight - 1f - top;
+            var frame = new Rect(rect.center.x - size * .5f, top, size, size);
             var previous = GUI.color;
             GUI.color = primary;
-            GUI.DrawTexture(jersey, HubTheme.RoundedShape(8));
+            GUI.DrawTexture(frame, HubTheme.RoundedShape(8));
             GUI.color = previous;
+            DrawPortrait(new Rect(frame.x + 1f, top + 1f, size - 2f, size - 2f), player);
 
-            var nameHeight = Mathf.Clamp(rect.height * 0.3f, 13f, 18f);
             GUI.Label(new Rect(rect.x + pad * 0.5f, rect.yMax - nameHeight - 1f, rect.width - pad, nameHeight),
                 ShortPlayerName(player.Name), pitchNameStyle);
 
@@ -1831,8 +1904,15 @@ namespace FC2026.Core
             var ovrWidth = Mathf.Clamp(rect.width * 0.2f, 26f, 40f);
             GUI.Label(new Rect(rect.x + pad, rect.y, ovrWidth, rect.height), player.Overall.ToString(),
                 statValueStyle);
-            GUI.Label(new Rect(rect.x + pad + ovrWidth + 6f, rect.y, rect.width - ovrWidth - pad * 2f - 40f,
-                rect.height), ShortPlayerName(player.Name), subNameStyle);
+            var nameBox = new Rect(rect.x + pad + ovrWidth + 6f, rect.y,
+                rect.width - ovrWidth - pad * 2f - 40f, rect.height);
+            if (nameBox.width >= 104f)
+            {
+                float size = Mathf.Min(26f, rect.height - 6f);
+                DrawPortrait(new Rect(nameBox.x, rect.center.y - size * .5f, size, size), player);
+                nameBox.xMin += size + 4f;
+            }
+            GUI.Label(nameBox, ShortPlayerName(player.Name), subNameStyle);
             GUI.Label(new Rect(rect.xMax - pad - 34f, rect.y, 34f, rect.height),
                 PositionLabel(player.Position), pitchPosStyle);
             if (GUI.Button(rect, GUIContent.none, hitboxStyle))
@@ -2044,11 +2124,11 @@ namespace FC2026.Core
         private void DrawTransferGrid(Rect area, TransferTarget[] targets, WorldPlayer[] squad, bool squadView)
         {
             var count = squadView ? squad?.Length ?? 0 : targets?.Length ?? 0;
-            var columns = area.width >= 620f ? 4 : 3;
+            var columns = area.width >= 620f ? 4 : area.width >= 440f ? 3 : area.width >= 292f ? 2 : 1;
             var gap = 8f;
             var usable = Mathf.Max(60f, area.width - 20f);
             var cardWidth = (usable - gap * (columns - 1)) / columns;
-            var cardHeight = Mathf.Clamp(cardWidth * 0.82f, 92f, 150f);
+            var cardHeight = Mathf.Clamp(cardWidth * 0.82f, 110f, 150f);
             var rows = Mathf.Max(1, Mathf.CeilToInt(count / (float)columns));
 
             var squadFull = CareerTransferSystem.GetSquad(save, save.managedClubId).Length >=
@@ -2135,6 +2215,10 @@ namespace FC2026.Core
             GUI.DrawTexture(new Rect(rect.xMax - pad - jersey, rect.y + pad, jersey, jersey),
                 HubTheme.RoundedShape(10));
             GUI.color = new Color(1f, 1f, 1f, alpha);
+
+            if (rect.yMax >= transferScroll.y && rect.y <= transferScroll.y + Screen.height)
+                DrawPortrait(new Rect(rect.xMax - pad - jersey + 2f, rect.y + pad + 2f,
+                    jersey - 4f, jersey - 4f), player);
 
             var nameHeight = Mathf.Clamp(rect.height * 0.15f, 16f, 22f);
             var lineHeight = Mathf.Clamp(rect.height * 0.12f, 13f, 18f);

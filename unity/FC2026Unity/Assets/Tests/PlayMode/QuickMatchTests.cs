@@ -95,6 +95,26 @@ public sealed class QuickMatchTests
         Assert.That(view.y, Is.InRange(0.05f, 0.95f), point.ToString());
     }
 
+    [Test]
+    public void CareerPortraitsStayInsideTheirMatchTiles()
+    {
+        var shader = Resources.Load<Shader>("CareerPortrait");
+        Assert.That(shader, Is.Not.Null);
+        if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            Assert.That(shader.isSupported, Is.True);
+        for (int id = 0; id < 25; id++)
+        {
+            var rect = ProceduralHumanoidRig.PortraitUV(id);
+            float left = (id % 5) / 5f;
+            float top = 1f - (id / 5) / 5f;
+            Assert.That(rect.xMin, Is.GreaterThan(left));
+            Assert.That(rect.xMax, Is.LessThan(left + .2f));
+            Assert.That(rect.yMin, Is.GreaterThan(top - .2f));
+            Assert.That(rect.yMax, Is.LessThan(top));
+            Assert.That(rect.width, Is.EqualTo(rect.height));
+        }
+    }
+
     [TestCase(0, 0, false)]
     [TestCase(1, 4, false)]
     [TestCase(2, 12, false)]

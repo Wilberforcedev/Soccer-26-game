@@ -294,6 +294,22 @@ namespace FC2026.Gameplay
             AttachMesh("Hair", Head, material, mesh);
         }
 
+        // Shared by the match shader and career thumbnails. Rows run from
+        // top to bottom, with a small inset to avoid sampling adjacent faces.
+        public static Rect PortraitUV(int variant)
+        {
+            variant = Mathf.Clamp(variant, 0, PortraitCount - 1);
+            const float cell = 1f / PortraitGrid;
+            return new Rect((variant % PortraitGrid + .03f) * cell,
+                1f - (variant / PortraitGrid + .97f) * cell, .94f * cell, .94f * cell);
+        }
+
+        internal static void SetPortraitColors(Material material, int variant, int skinTone)
+        {
+            material.SetColor("_Skin", SkinColorFor(skinTone));
+            material.SetColor("_Reference", PortraitMidtones[Mathf.Clamp(variant, 0, PortraitCount - 1)]);
+        }
+
         private void CreateTexturedFace(Color skin, float variation)
         {
             var faceTexture = useOwnerFace ? Resources.Load<Texture2D>("PlayerFaces/owner_face") : null;
@@ -307,11 +323,9 @@ namespace FC2026.Gameplay
                 faceTexture = Resources.Load<Texture2D>("PlayerFaces/face_02");
             if (faceTexture == null) return;
 
-            // Atlas rows start at the top. Unity UVs start at the bottom.
-            float cell = atlas ? 1f / PortraitGrid : 1f;
-            var centre = atlas ? new Vector2((faceVariantIndex % PortraitGrid + .5f) * cell,
-                1f - (faceVariantIndex / PortraitGrid + .5f) * cell) : new Vector2(.5f, .5f);
-            var crop = atlas ? new Vector2(.94f, .94f) * cell : new Vector2(.76f, .88f);
+            var region = atlas ? PortraitUV(faceVariantIndex) : new Rect(.12f, .06f, .76f, .88f);
+            var centre = region.center;
+            var crop = region.size;
 
             // Primitive spheres use diameters, so match half the Head Mesh scale.
             const int rings = 12;
