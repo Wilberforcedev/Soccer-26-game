@@ -94,6 +94,8 @@ namespace FC2026.Gameplay
         private int faceVariant = -1;
 
         public int ShirtNumber { get; private set; }
+        public int FaceVariant => faceVariant;
+        public int SkinTone => skinTone;
         public bool IsUserControlled { get; set; } = true;
         public int TeamDirection { get; set; } = 1;
         public int TeamId { get; private set; } = 1;

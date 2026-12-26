@@ -490,7 +490,10 @@ public sealed class QuickMatchTests
         var hub = Object.FindFirstObjectByType<CareerHubManager>();
         Assert.That(hub, Is.Not.Null, "Bootstrap did not start the career hub");
         root = hub.gameObject;
+        var portraits = root.GetComponent<PlayerPortraitCache>();
+        Assert.That(portraits, Is.Not.Null);
         hub.SendMessage("StartQuickMatch", SendMessageOptions.RequireReceiver);
+        Assert.That(root.GetComponents<PlayerPortraitCache>().Single(), Is.SameAs(portraits));
         var match = root.GetComponent<MatchManager3D>();
         Assert.That(match, Is.Not.Null);
         yield return WaitForLive(match);
@@ -728,7 +731,17 @@ public sealed class QuickMatchTests
         foreach (var player in players)
         {
             Assert.That(player.ShirtNumber, Is.InRange(1, 99));
-            var torso = player.GetComponent<ProceduralHumanoidRig>().Spine.Find("Athletic Torso");
+            Assert.That(player.FaceVariant, Is.InRange(0, 24));
+            Assert.That(player.SkinTone, Is.InRange(0, 4));
+            var rig = player.GetComponent<ProceduralHumanoidRig>();
+            var face = rig.Head.Find("Photographic Face Texture").GetComponent<MeshRenderer>().sharedMaterial;
+            var tile = ProceduralHumanoidRig.PortraitUV(player.FaceVariant);
+            var region = face.HasProperty("_FaceRect") ? face.GetVector("_FaceRect") : Vector4.zero;
+            var centre = face.HasProperty("_FaceRect") ? new Vector2(region.x, region.y)
+                : face.mainTextureOffset + face.mainTextureScale * .5f;
+            Assert.That(Vector2.Distance(centre, tile.center), Is.LessThan(.0001f),
+                "The player meter must use the face worn on the pitch");
+            var torso = rig.Spine.Find("Athletic Torso");
             var material = torso.GetComponent<MeshRenderer>().sharedMaterial;
             Assert.That(material.mainTexture.name, Is.EqualTo("Match shirt " + player.ShirtNumber));
             Assert.That(material.mainTextureScale, Is.EqualTo(Vector2.one));

@@ -87,6 +87,11 @@ namespace FC2026.Core
         private GUIStyle clockStyle;
         private GUIStyle brandStyle;
         private GUIStyle scoreboardStyle;
+        private GUIStyle playerLabelStyle;
+        private PlayerPortraitCache portraitCache;
+        private FootballPlayerController meterPlayer;
+        private string meterName;
+        private string meterNumber;
         private GUIStyle statStyle;
         private GUIStyle pauseIconStyle;
         private GUIStyle pauseCloseStyle;
@@ -222,6 +227,7 @@ namespace FC2026.Core
         private void Awake()
         {
             Instance = this;
+            portraitCache = PlayerPortraitCache.For(gameObject);
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -2275,7 +2281,7 @@ namespace FC2026.Core
                 styleScreenHeight = Screen.height;
                 scoreStyle = helpStyle = goalStyle = null;
                 buttonStyle = primaryButtonStyle = flowButtonStyle = panelStyle = null;
-                labelSmallStyle = commentaryStyle = fullTimeStyle = null;
+                playerLabelStyle = labelSmallStyle = commentaryStyle = fullTimeStyle = null;
                 teamNameStyle = clockStyle = brandStyle = scoreboardStyle = statStyle = null;
                 pauseIconStyle = pauseCloseStyle = actionPrimaryStyle = actionSecondaryStyle = null;
                 actionChargePrimaryStyle = actionChargeSecondaryStyle = null;
@@ -2349,7 +2355,7 @@ namespace FC2026.Core
                 $"{matchLabel}   •   {(half == 0 ? "1ST HALF" : "2ND HALF")}  {minute:00}'   •   POSSESSION {homePossessionPercent}% - {100 - homePossessionPercent}%",
                 clockStyle);
 
-            DrawPlayerMeter(boardRect);
+            float meterBottom = DrawPlayerMeter(boardRect);
 
             if ((live || cornerPrepActive) && !halfTimePending && !matchFinished)
             {
@@ -2390,7 +2396,7 @@ namespace FC2026.Core
             {
                 commentaryStyle ??= HubTheme.Label(
                     HubTheme.ResponsiveFontSize(48f, 14, 24), HubTheme.TextColor, TextAnchor.MiddleCenter, true, true);
-                var commentaryY = Mathf.Max(boardRect.yMax + 32f, safeTop + 120f);
+                var commentaryY = Mathf.Max(meterBottom + 5f, safeTop + 120f);
                 var commentaryRect = new Rect(safeArea.xMin + safeArea.width * 0.12f, commentaryY,
                     safeArea.width * 0.76f, 42f);
                 GUI.Box(commentaryRect, string.Empty, panelStyle);
@@ -2715,44 +2721,62 @@ namespace FC2026.Core
                 0xFF);
         }
 
-        // Reuse the stamina strip so short-lived input feedback never covers more of the pitch.
-        private void DrawPlayerMeter(Rect boardRect)
+        // Keep the player's identity visible while the meter switches between
+        // stamina, shot power and a queued first-time action.
+        private float DrawPlayerMeter(Rect board)
         {
-            if (userPlayer == null)
-                return;
+            var player = FootballPlayerController.ActiveUserPlayer;
+            if (player == null) player = userPlayer;
+            if (player == null) return board.yMax;
 
-            var stamina = Mathf.Clamp01(userPlayer.Stamina01);
-            var width = Mathf.Clamp(boardRect.width * 0.52f, 160f, 340f);
-            var rect = new Rect(boardRect.x + (boardRect.width - width) * 0.5f, boardRect.yMax + 7f, width, 16f);
+            if (meterPlayer != player)
+            {
+                meterPlayer = player;
+                meterNumber = "#" + player.ShirtNumber;
+                string fullName = player.gameObject.name.Trim();
+                int space = fullName.LastIndexOf(' ');
+                meterName = space < 0 ? fullName : fullName.Substring(space + 1);
+            }
+
+            float width = Mathf.Min(board.width, 420f);
+            int font = Mathf.Clamp(Mathf.FloorToInt(width / 25f), 10, 15);
+            float height = font * 2f + 10f;
+            var strip = new Rect(board.center.x - width * .5f, board.yMax + 4f, width, height);
+            GUI.Box(strip, GUIContent.none, scoreboardStyle);
+            playerLabelStyle ??= HubTheme.Label(font, HubTheme.TextColor, TextAnchor.MiddleLeft, true);
+            playerLabelStyle.fontSize = font;
+            playerLabelStyle.clipping = TextClipping.Ellipsis;
+
+            var portrait = new Rect(strip.x + 5f, strip.y + 3f, height - 6f, height - 6f);
+            portraitCache.Draw(portrait, player.FaceVariant, player.SkinTone);
+            float numberWidth = font * 2.8f;
+            var number = new Rect(portrait.xMax + 4f, strip.y, numberWidth, height);
+            GUI.Label(number, meterNumber, playerLabelStyle);
+
+            float split = strip.x + width * .54f;
+            GUI.Label(new Rect(number.xMax, strip.y, Mathf.Max(0f, split - number.xMax - 4f), height),
+                meterName, playerLabelStyle);
+            float available = strip.xMax - split - 6f;
             if (live && ball != null && ball.PendingAction is OneTouchAction pending)
             {
-                GUI.Label(rect, "FIRST TIME  •  " + pending.ToString().ToUpperInvariant(), clockStyle);
-                return;
+                var action = pending.ToString().ToUpperInvariant();
+                var caption = new GUIContent("1-TOUCH  " + action);
+                if (playerLabelStyle.CalcSize(caption).x > available)
+                    caption.text = "1T  " + action;
+                GUI.Label(new Rect(split, strip.y, available, height), caption, playerLabelStyle);
+                return strip.yMax;
             }
 
-            var labelWidth = Mathf.Clamp(width * 0.3f, 52f, 84f);
-            if (live && userPlayer.ShotCharge01 > 0f)
-            {
-                var charge = userPlayer.ShotCharge01;
-                GUI.Label(new Rect(rect.x, rect.y - 1f, labelWidth, rect.height),
-                    $"PWR  {Mathf.RoundToInt(charge * 100f)}%", labelSmallStyle);
-                HubTheme.Bar(new Rect(rect.x + labelWidth + 4f, rect.y + 4f, rect.width - labelWidth - 8f, 8f),
-                    charge, new Color32(0xFA, 0xB8, 0x33, 0xFF));
-                return;
-            }
-            GUI.Label(new Rect(rect.x, rect.y - 1f, labelWidth, rect.height),
-                $"STA  {Mathf.RoundToInt(stamina * 100f)}%", labelSmallStyle);
-            var numberWidth = Mathf.Max(32f, labelSmallStyle.fontSize * 2.5f);
-            GUI.Label(new Rect(rect.xMax - numberWidth, rect.y - 1f, numberWidth, rect.height),
-                $"#{userPlayer.ShirtNumber}", labelSmallStyle);
-            var bar = new Rect(rect.x + labelWidth + 4f, rect.y + 4f,
-                rect.width - labelWidth - numberWidth - 8f, 8f);
-            var fill = stamina < 0.25f
-                ? new Color32(0xEC, 0x40, 0x38, 0xFF)
-                : stamina < 0.55f
-                    ? new Color32(0xFA, 0xB8, 0x33, 0xFF)
-                    : new Color32(0x40, 0xDB, 0x94, 0xFF);
-            HubTheme.Bar(bar, stamina, fill);
+            bool charging = live && player.ShotCharge01 > 0f;
+            float value = Mathf.Clamp01(charging ? player.ShotCharge01 : player.Stamina01);
+            var color = charging || (value >= .25f && value < .55f)
+                ? new Color32(0xFA, 0xB8, 0x33, 0xFF)
+                : value < .25f ? new Color32(0xEC, 0x40, 0x38, 0xFF)
+                : new Color32(0x40, 0xDB, 0x94, 0xFF);
+            GUI.Label(new Rect(split, strip.y + 1f, available, height - 10f),
+                (charging ? "PWR  " : "STA  ") + Mathf.RoundToInt(value * 100f) + "%", playerLabelStyle);
+            HubTheme.Bar(new Rect(split, strip.yMax - 9f, available, 5f), value, color);
+            return strip.yMax;
         }
 
         private static GUIStyle CreatePanelStyle()

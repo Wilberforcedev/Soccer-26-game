@@ -110,68 +110,16 @@ namespace FC2026.Core
         private int styleScreenWidth = -1;
         private int styleScreenHeight = -1;
 
-        // At most 25 portraits x 5 skin tones. Keep the source atlas on the GPU.
-        private readonly Dictionary<(int face, int tone), RenderTexture> portraits = new();
-        private Texture2D portraitAtlas;
-        private Material portraitMaterial;
-        private bool portraitsLoaded;
+        private PlayerPortraitCache portraitCache;
 
         private void DrawPortrait(Rect bounds, WorldPlayer player)
         {
-            if (Event.current.type != EventType.Repaint || bounds.width < 12f || bounds.height < 12f)
-                return;
-            if (!portraitsLoaded)
-            {
-                portraitsLoaded = true;
-                portraitAtlas = Resources.Load<Texture2D>("PlayerFaces/SquadFaces");
-                var shader = Resources.Load<Shader>("CareerPortrait");
-                if (shader != null && shader.isSupported)
-                    portraitMaterial = new Material(shader);
-            }
-            if (portraitAtlas == null) return;
-
-            int face = Mathf.Clamp(player.FaceVariant, 0, 24);
-            int tone = Mathf.Clamp(player.SkinTone, 0, 4);
-            var uv = ProceduralHumanoidRig.PortraitUV(face);
-            if (portraitMaterial == null)
-            {
-                GUI.DrawTextureWithTexCoords(bounds, portraitAtlas, uv);
-                return;
-            }
-
-            var key = (face, tone);
-            if (!portraits.TryGetValue(key, out var thumbnail) || !thumbnail.IsCreated())
-            {
-                if (thumbnail == null)
-                {
-                    thumbnail = new RenderTexture(64, 64, 0, RenderTextureFormat.ARGB32)
-                    {
-                        name = $"Career portrait {face}-{tone}",
-                        wrapMode = TextureWrapMode.Clamp
-                    };
-                    portraits[key] = thumbnail;
-                }
-                ProceduralHumanoidRig.SetPortraitColors(portraitMaterial, face, tone);
-                portraitMaterial.SetVector("_Region", new Vector4(uv.x, uv.y, uv.width, uv.height));
-                var previous = RenderTexture.active;
-                try { Graphics.Blit(portraitAtlas, thumbnail, portraitMaterial); }
-                finally { RenderTexture.active = previous; }
-            }
-            GUI.DrawTexture(bounds, thumbnail);
-        }
-
-        private void OnDestroy()
-        {
-            foreach (var thumbnail in portraits.Values)
-            {
-                thumbnail.Release();
-                Destroy(thumbnail);
-            }
-            if (portraitMaterial != null) Destroy(portraitMaterial);
+            portraitCache.Draw(bounds, player.FaceVariant, player.SkinTone);
         }
 
         private void Awake()
         {
+            portraitCache = PlayerPortraitCache.For(gameObject);
             save = CareerSaveSystem.Load();
             if (save != null)
                 notice = "Career loaded. Resume or browse for a new club.";
