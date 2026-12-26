@@ -1845,7 +1845,8 @@ namespace FC2026.Core
                 hairColor: player != null ? player.HairColor : WorldHash.Index(playerName, 4),
                 faceVariant: player != null ? player.FaceVariant : index,
                 leftFooted: player != null && player.LeftFooted,
-                shirtNumber: shirtNumber);
+                shirtNumber: shirtNumber,
+                hairStyle: player != null ? player.HairStyle : -1);
         }
 
         private WorldPlayer[] BuildLineup(WorldPlayer[] squad)

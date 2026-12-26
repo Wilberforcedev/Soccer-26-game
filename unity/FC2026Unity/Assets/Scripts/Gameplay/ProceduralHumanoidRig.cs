@@ -64,7 +64,8 @@ namespace FC2026.Gameplay
             int hairColor = -1,
             int faceVariant = -1,
             int shirtNumber = 0,
-            float styleSeed = 0f)
+            float styleSeed = 0f,
+            int hairStyle = -1)
         {
             HeightScale = Mathf.Clamp(heightScale, 0.88f, 1.18f);
             WidthScale = Mathf.Clamp(widthScale, 0.82f, 1.18f);
@@ -132,7 +133,9 @@ namespace FC2026.Gameplay
             CreatePart("Right Ear", PrimitiveType.Sphere, Head, new Vector3(0.145f, 0.005f, 0f), new Vector3(0.075f, 0.105f, 0.075f), detailedSkin);
             CreatePart("Left Ear Fold", PrimitiveType.Sphere, Head, new Vector3(-0.15f, 0.01f, 0.058f), new Vector3(0.035f, 0.063f, 0.018f), detailedSkin);
             CreatePart("Right Ear Fold", PrimitiveType.Sphere, Head, new Vector3(0.15f, 0.01f, 0.058f), new Vector3(0.035f, 0.063f, 0.018f), detailedSkin);
-            int style = Mathf.FloorToInt(Mathf.Repeat(styleSeed, 1f) * 4f);
+            // Match the roster even when two players have the same display name.
+            int style = hairStyle >= 0 && hairStyle < 6
+                ? hairStyle : Mathf.FloorToInt(Mathf.Repeat(styleSeed, 1f) * 6f);
             CreateHair(detailedHair, style);
             CreateTexturedFace(detailedSkin.color, Mathf.Repeat(styleSeed * 17f, 1f));
 
@@ -216,7 +219,7 @@ namespace FC2026.Gameplay
         }
 
         // A fitted cap follows the scalp from the nape to the forehead.
-        // The squad seed chooses a close crop, raised top, side sweep or curls.
+        // Extra volume tapers into the hairline to avoid a floating rim.
         private void CreateHair(Material material, int style)
         {
             const int sides = 32;
@@ -224,7 +227,15 @@ namespace FC2026.Gameplay
             var vertices = new Vector3[rows * sides + 1];
             var uv = new Vector2[vertices.Length];
             var indices = new int[(2 * rows - 1) * sides * 3];
-            var height = style switch { 1 => .042f, 2 => .027f, 3 => .035f, _ => .006f };
+            float height = style switch
+            {
+                1 => .042f, // raised top
+                2 => .027f, // side sweep
+                3 => .035f, // curls
+                4 => .061f, // centre strip
+                5 => .031f, // swept-back quiff
+                _ => .006f  // close crop
+            };
             int top = vertices.Length - 1;
             vertices[top] = Vector3.up * (.175f + height);
             uv[top] = Vector2.one * .5f;
@@ -242,13 +253,28 @@ namespace FC2026.Gameplay
                     float latitude = Mathf.Lerp(start, Mathf.PI * .5f, t);
                     float radius = Mathf.Cos(latitude);
                     float lift = Mathf.Sin(t * Mathf.PI * .5f);
-                    float volume = style == 3 ? .013f + .005f * Mathf.Cos(10f * angle + row * 2f) : 0f;
+                    float volume = style == 3
+                        ? (.013f + .005f * Mathf.Cos(10f * angle + row * 2f)) * Mathf.Clamp01(4f * t)
+                        : 0f;
+                    float rise = height * lift;
+                    if (style == 4)
+                    {
+                        // Measure distance from the sagittal plane so both sides
+                        // converge on one crest as the rings approach the crown.
+                        float across = x * radius;
+                        rise *= Mathf.Exp(-13f * across * across);
+                    }
+                    else if (style == 5)
+                    {
+                        float front = Mathf.Max(0f, z);
+                        rise += .042f * front * front * Mathf.Sin(t * Mathf.PI);
+                    }
                     float sweep = style == 2 ? .012f * Mathf.Sin(t * Mathf.PI) * (1f + x) : 0f;
                     int i = row * sides + side;
                     int next = row * sides + (side + 1) % sides;
                     vertices[i] = new Vector3(
                         x * radius * (.154f + volume) + sweep,
-                        .175f * Mathf.Sin(latitude) + height * lift + .65f * sweep,
+                        .175f * Mathf.Sin(latitude) + rise + .65f * sweep,
                         z * radius * (.149f + volume));
                     uv[i] = new Vector2(.5f + x * radius * .5f, .5f + z * radius * .5f);
                     indices[index++] = i;

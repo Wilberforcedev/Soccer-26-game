@@ -70,6 +70,7 @@ namespace FC2026.Gameplay
         public float Dribbling { get; }
         public int SkinTone { get; }
         public int HairColor { get; }
+        public int HairStyle { get; }
         public int FaceVariant { get; }
         public int ShirtNumber { get; }
         public bool LeftFooted { get; }
@@ -89,7 +90,8 @@ namespace FC2026.Gameplay
             int hairColor,
             int faceVariant,
             bool leftFooted,
-            int shirtNumber = 0)
+            int shirtNumber = 0,
+            int hairStyle = -1)
         {
             HeightScale = heightScale;
             WidthScale = widthScale;
@@ -103,6 +105,7 @@ namespace FC2026.Gameplay
             Dribbling = dribbling;
             SkinTone = skinTone;
             HairColor = hairColor;
+            HairStyle = hairStyle;
             FaceVariant = faceVariant;
             LeftFooted = leftFooted;
             ShirtNumber = shirtNumber;

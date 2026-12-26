@@ -19,6 +19,7 @@ namespace FC2026.Gameplay
         private ProceduralHumanoidRig rig;
         private FootballPlayerController playerController;
         private float locomotionPhase;
+        private Quaternion ballGaze = Quaternion.identity;
         private float jockeyWeight;
         private float tackleLateral;
         private bool tackleLeft;
@@ -124,6 +125,9 @@ namespace FC2026.Gameplay
             shieldSide = Mathf.MoveTowards(shieldSide, shielding ? held.ShieldPressure.Value : 0f, dt * 8f);
 
             ApplyBasePose(speed01);
+            // Let action poses take over the head, then reacquire play smoothly.
+            var previousGaze = ballGaze;
+            ballGaze = Quaternion.identity;
 
             if (playerController != null && held != null && held.Owner == playerController &&
                 MatchManager3D.Instance != null && MatchManager3D.Instance.IsThrowInTaker(playerController))
@@ -152,6 +156,9 @@ namespace FC2026.Gameplay
                 AnimateFeet(localVelocity, speed, frequency);
                 if (kickTimer > 0f)
                     ApplyKick();
+                else if (held != null && (playerController == null || held.Owner != playerController)
+                    && receptionTimer <= 0f && shieldWeight <= 0f)
+                    TrackPlay(held, previousGaze, speed01, dt);
             }
 
             if (held != null && held.IsHeldByKeeper && held.Owner == playerController)
@@ -230,21 +237,13 @@ namespace FC2026.Gameplay
         {
             if (speed01 < 0.035f)
             {
-                // Keep players alive while waiting: subtle weight shifts and a quick
-                // glance toward the ball make the formation feel less like mannequins.
+                // Subtle weight shifts while waiting for play.
                 var idleSway = Mathf.Sin(Time.time * 1.35f + locomotionPhase) * 1.6f;
                 rig.Hips.localRotation = Quaternion.Euler(0f, idleSway * 0.35f, idleSway);
                 rig.Chest.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 1.6f) * 1.4f, 0f, -idleSway * 0.3f);
                 rig.LeftUpperArm.localRotation = Quaternion.Euler(4f, 0f, -8f);
                 rig.RightUpperArm.localRotation = Quaternion.Euler(4f, 0f, 8f);
                 rig.LeftLowerArm.localRotation = rig.RightLowerArm.localRotation = Quaternion.Euler(-16f, 0f, 0f);
-                var ball = BallController.Instance;
-                if (ball != null)
-                {
-                    var localBall = transform.InverseTransformPoint(ball.Position);
-                    var gazeYaw = Mathf.Clamp(Mathf.Atan2(localBall.x, Mathf.Max(0.1f, localBall.z)) * Mathf.Rad2Deg, -28f, 28f);
-                    rig.Head.localRotation = Quaternion.Euler(0f, gazeYaw * 0.35f, 0f);
-                }
                 return;
             }
 
@@ -270,6 +269,30 @@ namespace FC2026.Gameplay
             rig.Chest.localRotation = Quaternion.Euler(Mathf.Lerp(2f, 11f, speed01) * forwardLean, -cycle * 4f,
                 -turnAngle * (carryingBall ? 0.9f : 0.72f));
             rig.Head.localRotation = Quaternion.Euler(Mathf.Lerp(1f, 5f, speed01), cycle * 1.5f, -turnAngle * 0.28f);
+        }
+
+        private void TrackPlay(BallController ball, Quaternion previous, float speed, float dt)
+        {
+            // Predict only a short distance to avoid looking past a close pass.
+            var offset = ball.Position - rig.Head.position;
+            float distance = offset.magnitude;
+            if (ball.Owner == null)
+                offset += Vector3.ClampMagnitude(ball.Velocity * .07f, distance * .22f);
+            var local = rig.Head.parent.InverseTransformDirection(offset);
+            float flat = new Vector2(local.x, local.z).magnitude;
+            // Ease to neutral directly behind the runner instead of snapping
+            // between left and right when the ball crosses the rear axis.
+            float visibility = Mathf.SmoothStep(0f, 1f,
+                Mathf.InverseLerp(-.85f, -.18f, local.z / Mathf.Max(.1f, flat)));
+            bool receiving = playerController != null && ball.IntendedReceiver == playerController;
+            float attention = receiving ? 1f : Mathf.Lerp(1f, .45f, speed);
+            float yaw = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+            float pitch = -Mathf.Atan2(local.y, Mathf.Max(.1f, flat)) * Mathf.Rad2Deg;
+            var target = Quaternion.Euler(Mathf.Clamp(pitch, -36f, 23f) * attention,
+                Mathf.Clamp(yaw, -54f, 54f) * attention, 0f);
+            target = Quaternion.Slerp(Quaternion.identity, target, visibility);
+            ballGaze = Quaternion.RotateTowards(previous, target, (receiving ? 300f : 210f) * dt);
+            rig.Head.localRotation = Quaternion.Slerp(rig.Head.localRotation, ballGaze, .92f);
         }
 
         private bool TryAnticipateHeader(out float timeToContact)

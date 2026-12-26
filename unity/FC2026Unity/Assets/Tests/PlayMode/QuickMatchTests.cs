@@ -99,12 +99,14 @@ public sealed class QuickMatchTests
     [TestCase(1, 4, false)]
     [TestCase(2, 12, false)]
     [TestCase(3, 24, false)]
+    [TestCase(4, 7, false)]
+    [TestCase(5, 19, false)]
     [TestCase(3, 0, true)]
     public void FittedHairAndPortraitStayOnTheHead(int style, int variant, bool owner)
     {
         root = new GameObject("Head test");
         root.AddComponent<Rigidbody>().useGravity = false;
-        FootballVisualFactory.EnsureAnimatedRig(root, false, style * .25f, owner, faceVariant: variant);
+        FootballVisualFactory.EnsureAnimatedRig(root, false, 0.5f, owner, faceVariant: variant, hairStyle: style);
         var head = root.GetComponent<ProceduralHumanoidRig>().Head;
         var hair = head.Find("Hair").GetComponent<MeshFilter>().sharedMesh;
         Assert.That(hair.name, Is.EqualTo("Hairstyle " + style));
@@ -136,6 +138,40 @@ public sealed class QuickMatchTests
         Assert.That(bounds.extents.x, Is.LessThan(.15f));
         Assert.That(bounds.extents.y, Is.LessThan(.17f));
         Assert.That(bounds.max.z, Is.InRange(.15f, .175f));
+    }
+
+    [Test]
+    public void RunningPlayerTracksHighBallWithoutSnappingAcrossTheRearAxis()
+    {
+        root = new GameObject("Tracking test");
+        var body = root.AddComponent<Rigidbody>();
+        body.useGravity = false;
+        var motion = FootballVisualFactory.EnsureAnimatedRig(root, false, .5f);
+        var head = root.GetComponent<ProceduralHumanoidRig>().Head;
+        var ball = new GameObject("Cross");
+        try
+        {
+            ball.AddComponent<BallController>();
+            body.linearVelocity = Vector3.forward * 4f;
+            void Pose() => motion.SendMessage("UpdatePose", .02f);
+            ball.transform.position = new Vector3(4f, 6f, 4f);
+            for (int i = 0; i < 15; i++) Pose();
+            Assert.That(head.forward.x, Is.GreaterThan(.2f));
+            Assert.That(head.forward.y, Is.GreaterThan(.1f));
+            var before = head.localRotation;
+            ball.transform.position = new Vector3(-4f, 1f, 4f);
+            Pose();
+            Assert.That(Quaternion.Angle(before, head.localRotation), Is.LessThan(6f));
+            for (int i = 0; i < 20; i++) Pose();
+            Assert.That(head.forward.x, Is.LessThan(-.2f));
+            ball.transform.position = new Vector3(.02f, 1f, -6f);
+            for (int i = 0; i < 15; i++) Pose();
+            Assert.That(Quaternion.Angle(Quaternion.identity, head.localRotation), Is.LessThan(2f));
+        }
+        finally
+        {
+            Object.Destroy(ball);
+        }
     }
 
     [Test]

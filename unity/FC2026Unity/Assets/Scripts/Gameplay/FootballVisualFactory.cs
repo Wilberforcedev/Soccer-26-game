@@ -5,7 +5,8 @@ namespace FC2026.Gameplay
     public static class FootballVisualFactory
     {
         public static FootballMotionAnimator EnsureAnimatedRig(GameObject player, bool goalkeeper, float styleSeed,
-            bool useOwnerFace = false, int skinTone = -1, int hairColor = -1, int faceVariant = -1, int shirtNumber = 0)
+            bool useOwnerFace = false, int skinTone = -1, int hairColor = -1, int faceVariant = -1, int shirtNumber = 0,
+            int hairStyle = -1)
         {
             var existingMotion = player.GetComponent<FootballMotionAnimator>();
             var existingRig = player.GetComponent<ProceduralHumanoidRig>();
@@ -30,7 +31,7 @@ namespace FC2026.Gameplay
             var rig = existingRig ?? player.AddComponent<ProceduralHumanoidRig>();
             if (!rig.IsReady)
                 rig.Build(shirt, shorts, skin, hair, socks, boots, heightScale, widthScale, goalkeeper,
-                    useOwnerFace, skinTone, hairColor, faceVariant, shirtNumber, styleSeed);
+                    useOwnerFace, skinTone, hairColor, faceVariant, shirtNumber, styleSeed, hairStyle);
 
             foreach (var renderer in originalRenderers)
                 renderer.enabled = false;

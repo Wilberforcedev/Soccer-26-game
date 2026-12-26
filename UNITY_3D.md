@@ -56,7 +56,7 @@ The first Unity migration includes:
 - deterministic worldwide club and player database
 - country/league/club career browser with a 16-club league table
 
-Players use procedural humanoid meshes with articulated limbs, fitted boots and four hairstyles selected from the player seed. The face follows the skull with a raised nose and a portrait blended into the skin. The kit uses the club colours and the goalkeeper kit uses the goalkeeper colour.
+Players use procedural humanoid meshes with articulated limbs, fitted boots and six hairstyles taken from the player roster. The face follows the skull with a raised nose and a portrait blended into the skin. The kit uses the club colours and the goalkeeper kit uses the goalkeeper colour.
 
 Each original squad uses all 25 fictional portraits in `Assets/Resources/PlayerFaces/SquadFaces.png` once. A separate shuffle seeded by club ID assigns the portraits without changing the roster. Transfers retain the original portrait, so the same base face can appear twice after transfers or across opponents. The 5×5 sheet is ordered from top left to bottom right. Keep the same layout and update the cheek colours in `ProceduralHumanoidRig` when replacing it.
 
@@ -78,7 +78,7 @@ The generator lives in `Assets/Scripts/World` and is plain C# (`WorldDatabase`, 
 
 Career saves use schema v7 (`CareerModels.cs`, `CareerSaveSystem.cs`). Only the managed league table, the selected league/club, the calendar, the cup run, trophies, transfers, contracts, the last transfer-window recap and the manager's career totals are stored; everything else is regenerated. Saves from the earlier four-club Uganda prototype and from schema v4/v5/v6 migrate automatically: the managed club maps into the generated Uganda top division when needed, career totals/season/budget/tactics/cup state are kept, contracts are generated for the existing squad on migration, and the new league table starts at matchweek 1.
 
-The hub (`CareerHubManager`) browses confederation → country → league → club, shows the next fixture and league position, and exposes formation, mentality, the squad and the transfer market. Launching a match uses the resolved lineups, ratings (shooting, passing, pace), height/build, appearance data (skin tone, hair colour, face variant) and club/keeper kit colours.
+The hub (`CareerHubManager`) browses confederation → country → league → club, shows the next fixture and league position, and exposes formation, mentality, the squad and the transfer market. Launching a match uses the resolved lineups, ratings (shooting, passing, pace), height/build, appearance data (skin tone, hair colour, hairstyle, face variant) and club/keeper kit colours.
 
 `CareerLeagueSystem.GetNextFixture` drives the calendar. The league fixture is played first each week; on cup weeks (8, 16, 24, 30) the round of 16, quarter-final, semi-final and final follow it, so the final closes the season. `CareerLeagueSystem.CompleteNextFixture` applies the played result to the right competition, simulates the other league fixtures, and rolls over to a new season after the final. Season rollover writes league and cup honours, a season summary and the budget reward into the save.
 

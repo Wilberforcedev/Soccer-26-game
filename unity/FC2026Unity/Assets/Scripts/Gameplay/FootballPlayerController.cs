@@ -90,6 +90,7 @@ namespace FC2026.Gameplay
         internal bool PrefersLeftFoot => prefersLeftFoot;
         private int skinTone = -1;
         private int hairColor = -1;
+        private int hairStyle = -1;
         private int faceVariant = -1;
 
         public int ShirtNumber { get; private set; }
@@ -179,6 +180,7 @@ namespace FC2026.Gameplay
             prefersLeftFoot = profile.LeftFooted;
             skinTone = profile.SkinTone;
             hairColor = profile.HairColor;
+            hairStyle = profile.HairStyle;
             faceVariant = profile.FaceVariant;
             lastMoveDirection = new Vector3(0f, 0f, TeamDirection);
         }
@@ -242,7 +244,7 @@ namespace FC2026.Gameplay
         {
             var styleSeed = (WorldHash.Combine(gameObject.name) & 0xFFFFFFu) / 16777216f;
             motion = FootballVisualFactory.EnsureAnimatedRig(gameObject, IsGoalkeeper, styleSeed,
-                false, skinTone, hairColor, faceVariant, ShirtNumber);
+                false, skinTone, hairColor, faceVariant, ShirtNumber, hairStyle);
         }
 
         private void Update()
