@@ -77,6 +77,16 @@
 - [x] Keep offside active after goalkeeper saves but reset it after an outfield player's failed control attempt.
 - [x] Add contextual movement animation for turns and ball-carrying, with sprinting, passing, and shooting actions.
 
+## Career management and player development
+
+- [x] Add per-player training focus and one-session-per-matchweek limits.
+- [x] Persist training progress, attribute bonuses and potential in career saves.
+- [x] Apply career development to squad clones without mutating generated world data.
+- [x] Migrate existing career saves to the player development schema.
+- [ ] Add youth academy intake, prospect development and first-team promotion.
+- [ ] Add training fatigue, age curves and facility-linked development modifiers.
+- [ ] Run the career development Edit Mode suite in a licensed Unity runner.
+
 ## Dependency and build health
 
 - [ ] Open both Unity projects in their pinned Editor versions, resolve packages, verify Android/project compilation, and commit the generated `Packages/packages-lock.json` files.
