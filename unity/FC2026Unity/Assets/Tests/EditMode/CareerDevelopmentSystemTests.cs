@@ -10,7 +10,14 @@ namespace FC2026.Tests
         [SetUp]
         public void SetUp()
         {
+            CareerSaveSystem.Delete();
             CareerTransferSystem.Invalidate();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            CareerSaveSystem.Delete();
         }
 
         [Test]
