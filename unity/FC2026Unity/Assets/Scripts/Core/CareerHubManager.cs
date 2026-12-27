@@ -95,6 +95,7 @@ namespace FC2026.Core
         private WorldPlayer selectedPlayer;
         private int selectedKitSlot;
         private CareerTrainingFocus selectedTrainingFocus = CareerTrainingFocus.Passing;
+        private string trainingFocusPlayerId = string.Empty;
         private string browserConfederation = "UEFA";
         private string browserCountryId = string.Empty;
         private string pendingClubId = string.Empty;
@@ -962,8 +963,11 @@ namespace FC2026.Core
                 return;
             }
             var development = save.playerDevelopment.FirstOrDefault(item => item.playerId == selectedPlayer.Id);
-            if (development != null)
+            if (development != null && trainingFocusPlayerId != selectedPlayer.Id)
+            {
                 selectedTrainingFocus = (CareerTrainingFocus)development.focus;
+                trainingFocusPlayerId = selectedPlayer.Id;
+            }
 
             var contentTop = DrawHeader(panel, "PLAYER PROFILE", null, true, () =>
             {
