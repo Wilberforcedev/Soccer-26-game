@@ -237,8 +237,7 @@ namespace FC2026.Core
                 Math.Min(WorldDatabase.MatchweeksPerSeason, record.lastTrainedMatchweek));
         }
 
-        private static bool CanImprove(WorldPlayer player, CareerPlayerDevelopment record,
-            CareerTrainingFocus focus)
+        private static bool CanImprove(WorldPlayer player, CareerTrainingFocus focus)
         {
             switch (focus)
             {
