@@ -83,7 +83,8 @@
 - [x] Persist training progress, attribute bonuses and potential in career saves.
 - [x] Apply career development to squad clones without mutating generated world data.
 - [x] Migrate existing career saves to the player development schema.
-- [ ] Add youth academy intake, prospect development and first-team promotion.
+- [x] Add youth academy intake, prospect development and first-team promotion.
+- [x] Let the manager guarantee one start in the next fixture and use the same lineup for the pitch preview and match.
 - [ ] Add training fatigue, age curves and facility-linked development modifiers.
 - [ ] Run the career development Edit Mode suite in a licensed Unity runner.
 

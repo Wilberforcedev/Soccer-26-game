@@ -1797,10 +1797,10 @@ namespace FC2026.Core
             var awayShorts = CreateMaterial(awaySecondary, 0.35f);
 
             stadiumAssets.AddRange(new[] { homeShirt, awayShirt, homeKeeper, awayKeeper, homeShorts, awayShorts });
-            var homeLineup = BuildLineup(
-                CareerTransferSystem.GetSquad(careerSave, homeClub != null ? homeClub.Id : string.Empty));
-            var awayLineup = BuildLineup(
-                CareerTransferSystem.GetSquad(careerSave, awayClub != null ? awayClub.Id : string.Empty));
+            var homeLineup = CareerLineup.Select(
+                CareerTransferSystem.GetSquad(careerSave, homeClub?.Id), formationId, careerSave?.nextStarterId);
+            var awayLineup = CareerLineup.Select(
+                CareerTransferSystem.GetSquad(careerSave, awayClub?.Id), formationId);
 
             var homeNumbers = MatchNumbers(homeLineup);
             var awayNumbers = MatchNumbers(awayLineup);
@@ -1869,48 +1869,6 @@ namespace FC2026.Core
                 hairStyle: player != null ? player.HairStyle : -1);
         }
 
-        private WorldPlayer[] BuildLineup(WorldPlayer[] squad)
-        {
-            var lineup = new WorldPlayer[homeFormation.Length];
-            if (squad == null || squad.Length == 0)
-                return lineup;
-
-            var keepers = squad.Where(item => item != null && item.Position == PlayerPosition.Goalkeeper)
-                .OrderByDescending(item => item.Overall).ToArray();
-            var defenders = squad.Where(item => item != null && item.Position == PlayerPosition.Defender)
-                .OrderByDescending(item => item.Overall).ToArray();
-            var midfielders = squad.Where(item => item != null && item.Position == PlayerPosition.Midfielder)
-                .OrderByDescending(item => item.Overall).ToArray();
-            var forwards = squad.Where(item => item != null && item.Position == PlayerPosition.Forward)
-                .OrderByDescending(item => item.Overall).ToArray();
-
-            var keeperIndex = 0;
-            var defenderIndex = 0;
-            var midfielderIndex = 0;
-            var forwardIndex = 0;
-            for (var i = 0; i < lineup.Length; i++)
-            {
-                var role = RoleForIndex(i, formationId);
-                lineup[i] = role switch
-                {
-                    PlayerRole.Goalkeeper => NextPlayer(keepers, ref keeperIndex),
-                    PlayerRole.Defender => NextPlayer(defenders, ref defenderIndex),
-                    PlayerRole.Midfielder => NextPlayer(midfielders, ref midfielderIndex),
-                    _ => NextPlayer(forwards, ref forwardIndex)
-                };
-            }
-            // Fill a short position only after every specialist has a place.
-            var reserves = new Queue<WorldPlayer>(squad.Where(p => p != null &&
-                p.Position != PlayerPosition.Goalkeeper && !lineup.Contains(p)).OrderByDescending(p => p.Overall));
-            for (var i = 1; i < lineup.Length && reserves.Count > 0; i++)
-                if (lineup[i] == null)
-                    lineup[i] = reserves.Dequeue();
-            return lineup;
-        }
-
-        private static WorldPlayer NextPlayer(WorldPlayer[] players, ref int index) =>
-            index < players.Length ? players[index++] : null;
-
         private static int[] MatchNumbers(WorldPlayer[] lineup)
         {
             var numbers = new int[lineup.Length];
@@ -1935,15 +1893,12 @@ namespace FC2026.Core
 
         private static PlayerRole RoleForIndex(int index, string formation)
         {
-            if (index == 0)
-                return PlayerRole.Goalkeeper;
-
-            return formation switch
+            return CareerLineup.RoleForIndex(index, formation) switch
             {
-                "4-2-3-1" => index <= 4 ? PlayerRole.Defender : index <= 9 ? PlayerRole.Midfielder : PlayerRole.Forward,
-                "4-4-2" => index <= 4 ? PlayerRole.Defender : index <= 8 ? PlayerRole.Midfielder : PlayerRole.Forward,
-                "3-5-2" => index <= 3 ? PlayerRole.Defender : index <= 8 ? PlayerRole.Midfielder : PlayerRole.Forward,
-                _ => index <= 4 ? PlayerRole.Defender : index <= 7 ? PlayerRole.Midfielder : PlayerRole.Forward
+                PlayerPosition.Goalkeeper => PlayerRole.Goalkeeper,
+                PlayerPosition.Defender => PlayerRole.Defender,
+                PlayerPosition.Midfielder => PlayerRole.Midfielder,
+                _ => PlayerRole.Forward
             };
         }
 

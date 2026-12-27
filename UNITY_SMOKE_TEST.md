@@ -53,6 +53,11 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Start with a version 8 save. Check the existing standings and training survive and reports begin empty. Play into the next season and confirm the oldest report drops off only after the 35th saved fixture.
 - [ ] Simulate a failed save on a test career. Retry at full time and confirm the calendar advances once. Check that cancellation preserves the unsaved report and confirmed discard leaves the career unchanged.
 - [ ] On a small landscape screen, inspect a player, scroll through the six attributes and train. Confirm progress increases by 25 once per week, even on cup weeks. Check the focus change warning and a failed training save followed by a retry.
+- [ ] Load a version 9 save. Check that reports, standings, contracts and training carry over and no starter is selected.
+- [ ] Open Squad & Tactics → Academy on a narrow landscape phone and a tablet. Compare four players. Cancel a promotion, reload and check the names, positions, potential and wages stay the same.
+- [ ] Confirm a promotion. Check the new shirt number, three-year contract, unchanged transfer budget, increased wages and training profile. Check full-squad and insufficient-wage messages. Force a failed save and retry once.
+- [ ] Choose Start Next on a reserve. Check the pitch preview and live match agree after a formation change. Abandon the match and check the pick remains. Try Replace Pick and Undo Start, then save a league result before a cup tie. Confirm the pick clears between games.
+- [ ] Sell or release a nominated graduate. Verify the pick clears and the player stays out of the academy. Play into a new season and check that the four new prospects replace the previous intake.
 - [ ] Confirm managed club, season, matchweek, standings, budget and squad state persist.
 - [ ] Repeat after a second save to exercise backup creation.
 - [ ] If migration fixtures are available, load each supported legacy schema and verify the migrated career.

@@ -18,8 +18,8 @@ namespace FC2026.Core
         public const int MaxSquadSize = 26;
         public const int MinimumSquadSize = 12;
         public const int ContractYears = 3;
-        // One latest-move record per player is enough to represent the whole generated world.
-        public const int MaxStoredMoves = 51200;
+        // Allow room for graduates on top of the 51,200 generated players.
+        public const int MaxStoredMoves = 65536;
         public const int MaxAiMovesPerWindow = 24;
         public const int MaxTransferSummaryLength = 200;
         private const int DomesticPremiumPercent = 15;
@@ -74,7 +74,7 @@ namespace FC2026.Core
                     if (!present.Add(move.playerId))
                         continue;
 
-                    var player = WorldDatabase.GetPlayer(move.playerId);
+                    var player = ResolveMove(save, move);
                     if (player != null)
                         resolved.Add(player);
                 }
@@ -91,12 +91,24 @@ namespace FC2026.Core
             for (var i = 0; i < ordered.Length; i++)
             {
                 squad[i] = Clone(ordered[i]);
+                squad[i].ClubId = clubId;
                 squad[i].ShirtNumber = i + 1;
                 CareerDevelopmentSystem.Apply(save, squad[i]);
             }
 
             SquadCache[clubId] = squad;
             return squad;
+        }
+
+        private static WorldPlayer ResolveMove(CareerSaveData save, CareerPlayerMove move)
+        {
+            return WorldDatabase.GetPlayer(move.playerId) ?? AcademyProspect.FromRegistration(save, move)?.Player;
+        }
+
+        internal static WorldPlayer ResolvePlayer(CareerSaveData save, string playerId)
+        {
+            return WorldDatabase.GetPlayer(playerId) ??
+                AcademyProspect.FromRegistration(save, LatestMove(save, playerId))?.Player;
         }
 
         public static string ClubOf(CareerSaveData save, string playerId)
@@ -138,7 +150,7 @@ namespace FC2026.Core
 
         public static int PriceFor(CareerSaveData save, string playerId)
         {
-            var player = WorldDatabase.GetPlayer(playerId);
+            var player = ResolvePlayer(save, playerId);
             if (player == null)
                 return 0;
             if (IsFreeAgent(save, playerId))
@@ -190,7 +202,7 @@ namespace FC2026.Core
         public static bool SignPlayer(CareerSaveData save, string playerId, out string message)
         {
             message = string.Empty;
-            var player = WorldDatabase.GetPlayer(playerId);
+            var player = ResolvePlayer(save, playerId);
             var club = CareerLeagueSystem.GetManagedClub(save);
             if (save == null || player == null || club == null)
             {
@@ -225,14 +237,19 @@ namespace FC2026.Core
                 return false;
             }
 
-            save.transferBudget -= price;
-            RecordMove(save, playerId, save.managedClubId, price);
-            SetContract(save, playerId, save.season + ContractYears);
-            Invalidate();
+            RegisterSigning(save, playerId, price);
             message = price > 0
                 ? $"{player.Name} signed for {FormatMoney(price)}."
                 : $"{player.Name} joined on a free transfer.";
             return true;
+        }
+
+        internal static void RegisterSigning(CareerSaveData save, string playerId, int price)
+        {
+            save.transferBudget -= price;
+            RecordMove(save, playerId, save.managedClubId, price);
+            SetContract(save, playerId, save.season + ContractYears);
+            Invalidate();
         }
 
         public static bool SellPlayer(CareerSaveData save, string playerId, out string message)
@@ -328,7 +345,7 @@ namespace FC2026.Core
                 {
                     if (move == null || !string.IsNullOrEmpty(move.clubId) || string.IsNullOrEmpty(move.playerId))
                         continue;
-                    var player = WorldDatabase.GetPlayer(move.playerId);
+                    var player = ResolveMove(save, move);
                     if (player == null)
                         continue;
                     targets.Add(new TransferTarget
@@ -421,6 +438,8 @@ namespace FC2026.Core
             }
 
             save.contracts = contracts;
+            if (string.IsNullOrEmpty(save.nextStarterId) || !squad.Any(p => p.Id == save.nextStarterId))
+                save.nextStarterId = string.Empty;
         }
 
         /// <summary>
@@ -645,7 +664,7 @@ namespace FC2026.Core
                     return false;
                 if (move.season < 0 || move.fee < 0)
                     return false;
-                if (WorldDatabase.GetPlayer(move.playerId) == null)
+                if (ResolveMove(save, move) == null)
                     return false;
                 if (!string.IsNullOrEmpty(move.clubId) && WorldDatabase.GetClub(move.clubId) == null)
                     return false;
@@ -672,7 +691,7 @@ namespace FC2026.Core
             out string message)
         {
             message = string.Empty;
-            player = WorldDatabase.GetPlayer(playerId);
+            player = ResolvePlayer(save, playerId);
             if (save == null || player == null)
             {
                 message = "That player could not be found.";
@@ -752,7 +771,7 @@ namespace FC2026.Core
             return move != null && move.clubId != clubId;
         }
 
-        private static CareerPlayerMove LatestMove(CareerSaveData save, string playerId)
+        internal static CareerPlayerMove LatestMove(CareerSaveData save, string playerId)
         {
             if (save?.playerMoves == null || string.IsNullOrEmpty(playerId))
                 return null;
@@ -768,6 +787,8 @@ namespace FC2026.Core
 
         private static void RecordMove(CareerSaveData save, string playerId, string clubId, int fee)
         {
+            if (playerId == save.nextStarterId && clubId != save.managedClubId)
+                save.nextStarterId = string.Empty;
             var moves = save.playerMoves ?? Array.Empty<CareerPlayerMove>();
             for (var i = moves.Length - 1; i >= 0; i--)
             {

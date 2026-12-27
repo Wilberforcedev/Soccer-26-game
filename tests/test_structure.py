@@ -44,7 +44,9 @@ class ProjectLinks(unittest.TestCase):
         sources = [(path.parent / item.attrib['Include']).resolve()
                    for path in projects for item in ET.parse(path).iter('Compile')]
         for relative in ('Gameplay/PitchBoundary.cs', 'World/WorldRandom.cs',
-                         'Core/CareerMatchReport.cs', 'Core/CareerDevelopmentSystem.cs'):
+                         'Core/CareerMatchReport.cs', 'Core/CareerDevelopmentSystem.cs',
+                         'Core/AcademyProspect.cs', 'Core/CareerAcademySystem.cs',
+                         'Core/CareerLineup.cs'):
             self.assertIn(MATCH / 'Assets/Scripts' / relative, sources)
         for source in sources:
             self.assertTrue(source.is_file(), source)

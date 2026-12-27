@@ -179,6 +179,7 @@ namespace FC2026.Core
                     return false;
             }
 
+            save.nextStarterId = string.Empty;
             save.played++;
             if (userGoals > opponentGoals)
                 save.wins++;

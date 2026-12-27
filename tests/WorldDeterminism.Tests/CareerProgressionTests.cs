@@ -45,6 +45,138 @@ public sealed class CareerProgressionTests
         Assert.True(report.TryApply(save));
     }
 
+    private static readonly JsonSerializerOptions ProspectFields = new() { IncludeFields = true };
+    private static string IntakeSnapshot(IEnumerable<AcademyProspect> prospects) =>
+        JsonSerializer.Serialize(prospects, ProspectFields);
+
+    [Fact]
+    public void AcademyIntakeIsStableAcrossReloadsAndSpecificToTheClub()
+    {
+        var save = NewCareer();
+        var intake = CareerAcademySystem.Intake(save);
+        Assert.Equal(Enum.GetValues<PlayerPosition>(), intake.Select(p => p.Player.Position).OrderBy(p => p));
+        Assert.Equal(4, intake.Select(p => p.Player.Id).Distinct().Count());
+        Assert.All(intake, p =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(p.Player.Name));
+            Assert.InRange(p.Player.Age, 16, 18);
+            Assert.InRange(p.Player.Overall, 1, 98);
+            Assert.InRange(p.Potential, p.Player.Overall + 1, 99);
+            Assert.Null(WorldDatabase.GetPlayer(p.Player.Id));
+        });
+        var original = IntakeSnapshot(intake);
+        Assert.Equal(original,
+            IntakeSnapshot(CareerAcademySystem.Intake(Reload(save))));
+        var otherSeed = NewCareer();
+        otherSeed.worldSeed++;
+        Assert.NotEqual(original, IntakeSnapshot(CareerAcademySystem.Intake(otherSeed)));
+
+        var other = NewCareer();
+        other.managedClubId = WorldDatabase.GetFixtures(other.leagueId)[0].HomeClubId;
+        var otherIds = CareerAcademySystem.Intake(Reload(other)).Select(p => p.Player.Id).ToArray();
+        Assert.Empty(otherIds.Intersect(intake.Select(p => p.Player.Id)));
+
+        var before = Snapshot(save);
+        Assert.False(CareerAcademySystem.Promote(save, otherIds[0], out _));
+        Assert.False(CareerAcademySystem.Promote(save, intake[0].Player.Id + "?", out _));
+        Assert.False(CareerTransferSystem.SignPlayer(save, intake[0].Player.Id, out _));
+        Assert.Equal(before, Snapshot(save));
+    }
+
+    [Fact]
+    public void SixteenIntakesAvoidRepeatingNamesAndRejectInvalidRegistrations()
+    {
+        var save = NewCareer();
+        var names = WorldDatabase.GetSquad(save.managedClubId).Select(p => p.Name).ToHashSet();
+        for (int season = 1; season <= 16; season++)
+        {
+            save.season = season;
+            foreach (var prospect in CareerAcademySystem.Intake(save))
+                Assert.True(names.Add(prospect.Player.Name));
+        }
+
+        foreach (string suffix in new[] { "16-4", "17-0", "016-0", "-1-0", "1--1", "0-0", "1-0-0" })
+        {
+            var id = save.managedClubId + "-YA-" + suffix;
+            save.playerMoves = new[] { new CareerPlayerMove { playerId = id, season = 16 } };
+            Assert.False(CareerTransferSystem.DataIsValid(save));
+            Assert.False(CareerTransferSystem.SignPlayer(save, id, out _));
+        }
+    }
+
+    [Fact]
+    public void PromotionRegistersOnePlayerAndRespectsTheSquadLimit()
+    {
+        var save = NewCareer();
+        var intake = CareerAcademySystem.Intake(save);
+        var player = intake[0].Player;
+        var wageBill = CareerTransferSystem.WageBill(save);
+        save.transferBudget = 0;
+        Assert.True(CareerAcademySystem.Promote(save, player.Id, out var message), message);
+        Assert.Equal(0, save.transferBudget);
+        Assert.Equal(wageBill + CareerTransferSystem.Wage(player), CareerTransferSystem.WageBill(save));
+        Assert.Equal(save.season + CareerTransferSystem.ContractYears,
+            CareerTransferSystem.ContractExpiry(save, player.Id));
+        Assert.Equal(intake[0].Potential, CareerDevelopmentSystem.Potential(save, player.Id));
+        Assert.Equal(CareerTransferSystem.MaxSquadSize, CareerTransferSystem.GetSquad(save, save.managedClubId).Length);
+        Assert.True(CareerTransferSystem.DataIsValid(save));
+        Assert.True(CareerDevelopmentSystem.DataIsValid(save));
+
+        var full = Snapshot(save);
+        Assert.False(CareerAcademySystem.Promote(save, intake[1].Player.Id, out _));
+        Assert.Equal(full, Snapshot(save));
+        Assert.Equal(IntakeSnapshot(intake.Skip(1)),
+            IntakeSnapshot(CareerAcademySystem.Intake(save)));
+    }
+
+    [Fact]
+    public void PromotionCannotExceedTheWageBudgetEvenWithSpaceInTheSquad()
+    {
+        var save = NewCareer();
+        // Simulate a highly developed squad without editing the shared world players.
+        foreach (var record in save.playerDevelopment)
+        {
+            record.potential = 99;
+            record.overallBonus = 99 - WorldDatabase.GetPlayer(record.playerId).Overall;
+        }
+        CareerTransferSystem.Invalidate();
+        var club = CareerLeagueSystem.GetManagedClub(save);
+        Assert.True(CareerTransferSystem.WageBill(save) > CareerTransferSystem.WageBudget(club));
+        var before = Snapshot(save);
+        Assert.False(CareerAcademySystem.Promote(save, CareerAcademySystem.Intake(save)[0].Player.Id, out _));
+        Assert.Equal(before, Snapshot(save));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DepartingGraduateRemainsInTheMarketAndCannotBePromotedAgain(bool sell)
+    {
+        var save = NewCareer();
+        var prospect = CareerAcademySystem.Intake(save)[0];
+        string id = prospect.Player.Id;
+        Assert.True(CareerAcademySystem.Promote(save, id, out _));
+        Assert.True(sell ? CareerTransferSystem.SellPlayer(save, id, out _)
+                         : CareerTransferSystem.ReleasePlayer(save, id, out _));
+        save = Reload(save);
+        Assert.Equal(0, CareerTransferSystem.ContractExpiry(save, id));
+        Assert.DoesNotContain(CareerTransferSystem.GetSquad(save, save.managedClubId), p => p.Id == id);
+        Assert.DoesNotContain(CareerAcademySystem.Intake(save), p => p.Player.Id == id);
+        Assert.False(CareerAcademySystem.Promote(save, id, out _));
+        if (sell)
+        {
+            string buyer = CareerTransferSystem.ClubOf(save, id);
+            Assert.True(CareerTransferSystem.PriceFor(save, id) > 0);
+            Assert.Contains(CareerTransferSystem.GetSquad(save, buyer), p => p.Id == id);
+        }
+        else
+        {
+            Assert.Contains(CareerTransferSystem.GetMarket(save), t => t.Player.Id == id && t.Price == 0);
+            Assert.True(CareerTransferSystem.SignPlayer(save, id, out _));
+            Assert.Equal(prospect.Potential, CareerDevelopmentSystem.Potential(Reload(save), id));
+        }
+    }
+
     [Fact]
     public void ReloadAfterEveryMatchPreservesSeasonOutcomeAndNewestReports()
     {

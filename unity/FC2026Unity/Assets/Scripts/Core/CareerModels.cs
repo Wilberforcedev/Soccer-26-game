@@ -4,7 +4,7 @@ namespace FC2026.Core
 {
     public static class CareerSchema
     {
-        public const int Version = 9;
+        public const int Version = 10;
     }
 
     public enum CareerFixtureKind
@@ -49,7 +49,7 @@ namespace FC2026.Core
     }
 
     /// <summary>
-    /// One completed transfer. Only the most recent move per player is kept, so
+    /// One transfer or academy registration. Only the most recent move per player is kept, so
     /// squads can be rebuilt by applying these moves to the generated world.
     /// An empty club id means the player is a free agent.
     /// </summary>
@@ -83,6 +83,8 @@ namespace FC2026.Core
         public CareerClubStanding[] standings = Array.Empty<CareerClubStanding>();
         public int season = 1;
         public int matchweek = 1;
+        // One guaranteed starter for the next league or cup fixture.
+        public string nextStarterId = string.Empty;
         public string formationId = "4-3-3";
         public string tacticalStyle = "Balanced";
         public int transferBudget = 15000000;

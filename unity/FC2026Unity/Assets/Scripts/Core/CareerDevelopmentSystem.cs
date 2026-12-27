@@ -69,15 +69,17 @@ namespace FC2026.Core
                 var player = squad[i];
                 if (existing.TryGetValue(player.Id, out var record))
                 {
-                    NormalizeRecord(record, WorldDatabase.GetPlayer(player.Id));
+                    NormalizeRecord(record, CareerTransferSystem.ResolvePlayer(save, player.Id));
                     records[i] = record;
                     continue;
                 }
 
+                var graduate = AcademyProspect.FromRegistration(save, CareerTransferSystem.LatestMove(save, player.Id));
                 records[i] = new CareerPlayerDevelopment
                 {
                     playerId = player.Id,
-                    potential = Math.Min(99, player.Overall + 3 + WorldHash.Index(player.Id + "|potential", 9)),
+                    potential = graduate?.Potential ??
+                        Math.Min(99, player.Overall + 3 + WorldHash.Index(player.Id + "|potential", 9)),
                     focus = (int)CareerTrainingFocus.Passing
                 };
             }
@@ -230,7 +232,7 @@ namespace FC2026.Core
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var record in save.playerDevelopment)
             {
-                var player = record == null ? null : WorldDatabase.GetPlayer(record.playerId);
+                var player = record == null ? null : CareerTransferSystem.ResolvePlayer(save, record.playerId);
                 if (record == null || player == null || !seen.Add(record.playerId) ||
                     CareerTransferSystem.ClubOf(save, record.playerId) != save.managedClubId ||
                     record.potential < player.Overall || record.potential > 99 ||

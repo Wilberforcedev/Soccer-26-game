@@ -207,6 +207,7 @@ namespace FC2026.Core
             save.cupUserPenalties[index] = shootout.UserScore;
             save.cupOpponentPenalties[index] = shootout.OpponentScore;
 
+            save.nextStarterId = string.Empty;
             save.cupPending = false;
             if (!userWon)
             {

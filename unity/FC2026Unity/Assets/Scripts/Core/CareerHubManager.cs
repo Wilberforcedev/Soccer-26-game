@@ -141,6 +141,12 @@ namespace FC2026.Core
                 return;
             }
 
+            if (academy != null)
+            {
+                DrawAcademy();
+                return;
+            }
+
             var panel = HubTheme.CenteredPanel(820f, 680f, 16f);
             GUI.Box(panel, string.Empty, panelStyle);
 
@@ -973,11 +979,26 @@ namespace FC2026.Core
                 trainingNotice = string.Empty;
             }
 
-            var contentTop = DrawHeader(panel, "PLAYER PROFILE", null, true, () =>
+            var nominated = !string.IsNullOrEmpty(save.nextStarterId)
+                ? FindSquadPlayer(CareerTransferSystem.GetSquad(save, save.managedClubId), save.nextStarterId)
+                : null;
+            bool picked = nominated?.Id == selectedPlayerId;
+            float pickWidth = Mathf.Clamp(width * .31f, 148f, 210f);
+            var contentTop = DrawHeader(panel, "PLAYER PROFILE",
+                nominated == null ? null : $"Next start  •  #{nominated.ShirtNumber}  {nominated.Name}", true, () =>
             {
                 showPlayerDetails = false;
                 showSquadManagement = true;
-            });
+            }, pickWidth + 6f);
+            string pickLabel = picked ? "UNDO START" : nominated != null ? "REPLACE PICK" : "START NEXT";
+            var pick = new Rect(panel.xMax - 16f - pickWidth, panel.y + 12f, pickWidth,
+                Mathf.Clamp(panel.height * .075f, 34f, 46f));
+            if (GUI.Button(pick, pickLabel, picked ? accentButtonStyle : buttonStyle))
+            {
+                CareerLineup.SetNextStarter(save, picked ? string.Empty : selectedPlayerId,
+                    CareerSaveSystem.Save, out trainingNotice);
+                notice = trainingNotice;
+            }
             var playStyles = PlayerPlayStyles.FromRatings(
                 selectedPlayer.HeightCm / 180f,
                 Mathf.Clamp01(selectedPlayer.Shooting / 100f),
@@ -1770,14 +1791,16 @@ namespace FC2026.Core
             else
                 DrawSquadList(new Rect(x, y, width, contentHeight), squad);
 
-            var backWidth = (width - gap * 2f) / 3f;
-            if (GUI.Button(new Rect(x, footerY, backWidth, footerHeight), "BACK", buttonStyle))
+            int buttons = canPitch ? 4 : 3;
+            float buttonWidth = (width - gap * (buttons - 1)) / buttons;
+            Rect Footer(int index) => new Rect(x + (buttonWidth + gap) * index, footerY, buttonWidth, footerHeight);
+            if (GUI.Button(Footer(0), "BACK", buttonStyle))
                 showSquadManagement = false;
-            if (GUI.Button(new Rect(x + backWidth + gap, footerY, backWidth, footerHeight),
-                squadListView ? "PITCH VIEW" : "LIST VIEW", buttonStyle))
+            if (GUI.Button(Footer(1), "ACADEMY", accentButtonStyle))
+                OpenAcademy();
+            if (canPitch && GUI.Button(Footer(2), squadListView ? "PITCH VIEW" : "LIST VIEW", buttonStyle))
                 squadListView = !squadListView;
-            if (GUI.Button(new Rect(x + (backWidth + gap) * 2f, footerY, backWidth, footerHeight),
-                "VIEW LEAGUE TABLE", buttonStyle))
+            if (GUI.Button(Footer(buttons - 1), "TABLE", buttonStyle))
             {
                 showSquadManagement = false;
                 showLeagueTable = true;
@@ -1807,7 +1830,8 @@ namespace FC2026.Core
                 var player = squad[i];
                 GUI.DrawTexture(new Rect(0f, i * rowHeight, innerWidth, rowHeight),
                     i % 2 == 1 ? tableAltRowTexture : tableRowTexture);
-                if (GUI.Button(new Rect(0f, i * rowHeight, innerWidth, rowHeight), GUIContent.none, rowStyle))
+                if (GUI.Button(new Rect(0f, i * rowHeight, innerWidth, rowHeight), GUIContent.none,
+                    save.nextStarterId == player.Id ? selectedRowStyle : rowStyle))
                 {
                     selectedPlayer = player;
                     showSquadManagement = false;
@@ -1845,7 +1869,7 @@ namespace FC2026.Core
             GUI.Box(pitch, GUIContent.none, pitchStyle);
             HubTheme.PitchLines(pitch);
 
-            var lineup = BuildLineup(squad, formation);
+            var lineup = CareerLineup.Select(squad, formation, save.nextStarterId);
             var positions = CareerFormationSystem.GetPositions(formation, mentality);
             var primary = (Color32)CareerKitSystem.GetPrimary(save.managedClubId,
                 CareerKitSystem.GetActiveMatchSlot(save.managedClubId), Color.white);
@@ -1950,73 +1974,6 @@ namespace FC2026.Core
                 selectedPlayer = player;
                 showSquadManagement = false;
                 showPlayerDetails = true;
-            }
-        }
-
-        private static WorldPlayer[] BuildLineup(WorldPlayer[] squad, string formation)
-        {
-            var lineup = new WorldPlayer[11];
-            if (squad == null || squad.Length == 0)
-                return lineup;
-
-            var keepers = squad.Where(item => item != null && item.Position == PlayerPosition.Goalkeeper)
-                .OrderByDescending(item => item.Overall).ToArray();
-            var defenders = squad.Where(item => item != null && item.Position == PlayerPosition.Defender)
-                .OrderByDescending(item => item.Overall).ToArray();
-            var midfielders = squad.Where(item => item != null && item.Position == PlayerPosition.Midfielder)
-                .OrderByDescending(item => item.Overall).ToArray();
-            var forwards = squad.Where(item => item != null && item.Position == PlayerPosition.Forward)
-                .OrderByDescending(item => item.Overall).ToArray();
-
-            var keeperIndex = 0;
-            var defenderIndex = 0;
-            var midfielderIndex = 0;
-            var forwardIndex = 0;
-            for (var i = 0; i < lineup.Length; i++)
-            {
-                switch (RoleForFormationIndex(i, formation))
-                {
-                    case PlayerPosition.Goalkeeper:
-                        lineup[i] = NextLineupPlayer(keepers, ref keeperIndex);
-                        break;
-                    case PlayerPosition.Defender:
-                        lineup[i] = NextLineupPlayer(defenders, ref defenderIndex);
-                        break;
-                    case PlayerPosition.Midfielder:
-                        lineup[i] = NextLineupPlayer(midfielders, ref midfielderIndex);
-                        break;
-                    default:
-                        lineup[i] = NextLineupPlayer(forwards, ref forwardIndex);
-                        break;
-                }
-            }
-            return lineup;
-        }
-
-        private static WorldPlayer NextLineupPlayer(WorldPlayer[] pool, ref int index)
-        {
-            return index < pool.Length ? pool[index++] : null;
-        }
-
-        private static PlayerPosition RoleForFormationIndex(int index, string formation)
-        {
-            if (index == 0)
-                return PlayerPosition.Goalkeeper;
-
-            switch (formation)
-            {
-                case "4-2-3-1":
-                    return index <= 4 ? PlayerPosition.Defender
-                        : index <= 9 ? PlayerPosition.Midfielder : PlayerPosition.Forward;
-                case "4-4-2":
-                    return index <= 4 ? PlayerPosition.Defender
-                        : index <= 8 ? PlayerPosition.Midfielder : PlayerPosition.Forward;
-                case "3-5-2":
-                    return index <= 3 ? PlayerPosition.Defender
-                        : index <= 8 ? PlayerPosition.Midfielder : PlayerPosition.Forward;
-                default:
-                    return index <= 4 ? PlayerPosition.Defender
-                        : index <= 7 ? PlayerPosition.Midfielder : PlayerPosition.Forward;
             }
         }
 
@@ -2679,6 +2636,7 @@ namespace FC2026.Core
             trainingFocusPlayerId = string.Empty;
             showHomeScreen = true;
             showReports = false;
+            academy = null;
             showSettingsScreen = false;
             showClubBrowser = false;
             showLeagueTable = false;

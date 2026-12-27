@@ -145,7 +145,19 @@ At full time, choose **Save Result & Return**. Open **Career → Results** or **
 
 The score always shows your team first, even away from home. The win or loss marker includes the outcome of a shootout. Penalty kicks appear separately below the score. Reports keep the original scorers, shirt numbers and assists through transfers and season changes.
 
-Older saves retain their career progress and start with an empty report list. Quick matches without a career and abandoned matches stay out of the list. If saving fails, the full-time screen stays open for a retry. Leaving without saving requires confirmation.
+Saves from before version 9 retain their career progress and start with an empty report list. Quick matches without a career and abandoned matches stay out of the list. If saving fails, the full-time screen stays open for a retry. Leaving without saving requires confirmation.
+
+### Youth academy
+
+Open **Squad & Tactics → Academy**. Each season brings a goalkeeper, defender, midfielder and forward aged 16–18. Compare their current rating (OVR), potential (POT), attributes and weekly wages. You can leave the screen and come back to the same players until the season ends.
+
+Choose **Promote to First Team** and confirm. The player signs a three-year deal with no transfer fee. A new squad normally has 25 players and room for one more. You can promote more prospects if you free up space under the 26-player limit and have enough wage budget. Graduates can train, transfer and become free agents. Selling or releasing a graduate keeps them out of the intake. Any unpromoted prospects leave at season end.
+
+### Choosing a starter
+
+Promotion opens the player profile. Choose **Start Next** there or on any squad member’s profile to guarantee one player a place in the next starting eleven. If necessary, the player replaces the lowest-rated starter in the same position. **Replace Pick** changes the choice and **Undo Start** restores automatic selection.
+
+The pick survives a reload or an abandoned match. Saving the result clears it, even when a cup tie follows in the same week. Selling or releasing the chosen player also clears the pick. Player ages currently stay fixed across seasons.
 
 ### Player training
 
@@ -191,7 +203,7 @@ python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
-The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change and training progress during cup weeks. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training progress during cup weeks, academy registrations and starting lineups in all four formations. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
 
 Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
 
