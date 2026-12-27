@@ -172,6 +172,7 @@ namespace FC2026.Core
             CareerLeagueSystem.EnsureStandings(data);
             CareerCupSystem.Normalize(data);
             CareerTransferSystem.Normalize(data);
+            CareerDevelopmentSystem.Normalize(data);
         }
 
         private static bool StandingIsValid(CareerClubStanding standing, string leagueId)
@@ -210,7 +211,8 @@ namespace FC2026.Core
                 || !CareerLeagueSystem.IsClubInLeague(data.leagueId, data.managedClubId)
                 || data.standings.Any(item => !StandingIsValid(item, data.leagueId))
                 || !CupDataIsValid(data)
-                || !CareerTransferSystem.DataIsValid(data))
+                || !CareerTransferSystem.DataIsValid(data)
+                || !CareerDevelopmentSystem.DataIsValid(data))
             {
                 return false;
             }
