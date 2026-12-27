@@ -90,6 +90,13 @@ namespace FC2026.Tests
             save.cupChampionId = save.managedClubId;
             save.cupOpponentIds = new[] { "old-1", "old-2", "old-3", "old-4" };
 
+            CareerTransferSystem.EnsureContracts(save);
+            var expiringPlayer = CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .Where(player => player.Position != PlayerPosition.Goalkeeper)
+                .OrderBy(player => player.Overall)
+                .First();
+            save.contracts.Single(contract => contract.playerId == expiringPlayer.Id).expirySeason = save.season;
+
             CareerLeagueSystem.AdvanceCalendar(save);
 
             Assert.AreEqual(3, save.season);
@@ -103,6 +110,9 @@ namespace FC2026.Tests
             Assert.IsFalse(save.cupPending);
             Assert.IsTrue(save.cupOpponentIds.All(string.IsNullOrEmpty));
             Assert.IsEmpty(save.cupChampionId);
+            Assert.AreEqual(string.Empty, CareerTransferSystem.ClubOf(save, expiringPlayer.Id));
+            Assert.IsTrue(save.contracts.All(contract => contract.expirySeason >= save.season));
+            Assert.IsTrue(CareerTransferSystem.DataIsValid(save));
         }
     }
 }
