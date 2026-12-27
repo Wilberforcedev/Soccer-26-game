@@ -49,7 +49,7 @@ The current 3D build includes:
 - Rating-earned PlayStyles appear as badges on career player profiles and add small gameplay strengths: Rapid sprinting, Technical close control, Finesse Shot accuracy and curl, Intercept loose-ball reach, Aerial heading, and Pinged Pass range/accuracy. CPU players also use Finesse Shot and Pinged Pass strengths when choosing actions
 - keyboard and Android touch controls
 - The broadcast camera follows the intended receiver and adjusts for high crosses. It widens to include both posts near goal on landscape screens and prioritises the ball in portrait.
-- match score and goal detection
+- Goal celebrations show the scorer, shirt number, minute and assist. The match review tracks goals and statistics across both halves.
 - generated fictional clubs, players, and kits
 - a deterministic career world with 128 national top divisions, 2,048 fictional clubs, 51,200 players, league seasons, a national cup, transfers, cross-border scouting, AI transfer windows, contracts, and career saves
 
@@ -133,6 +133,14 @@ Start a drag on the joystick and steer in the direction you want to move on scre
 - At corners, position the attacker, hold **Avoid** to slip through opponents or **Shield** to stand your ground, then tap **Deliver** to control the taker.
 - Pausing clears charged actions. Use the pause menu to change tactics, opponent difficulty and teammate difficulty independently.
 
+### Reviewing a match
+
+Open **Pause** during play, or wait for half time or full time. Choose **Goals** to see the latest goal first, with the score after each finish. Use **Older** and **Newer** to page through a long list. **Match Stats** compares possession, shots, shots on target and tackles won. Your team stays on the left after the change of ends.
+
+A shot aimed on target stays with the shooter through a deflection. An off-target effort turned in by a defender counts as an own goal. Clean passes, crosses and first-time finishes can earn assists. A fresh shot after a rebound does not carry the previous assist. Shootout kicks appear separately from match goals.
+
+The list stays available until you restart or leave the match. Saving a result records the score in your career. The individual goal list is only available during the match.
+
 ## Android builds
 
 The Unity Editor provides **Soccer 27 > Build Android Debug APK**. Unity GitHub Actions can also build the debug APK and release AAB. Release signing values belong in GitHub Actions secrets; do not commit signing keys or passwords.
@@ -171,7 +179,7 @@ python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
-The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite directly compiles the active game's world random generator and pitch boundary logic. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite checks the active game's world random generator, pitch boundaries, goal and assist attribution, match minutes and running scores. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
 
 Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
 

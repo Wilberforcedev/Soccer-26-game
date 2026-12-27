@@ -1150,8 +1150,7 @@ namespace FC2026.Gameplay
 
             motion?.TriggerShot(useLeftFoot, flat, lift, curve, powerCharge01,
                 ball.Position.y - transform.position.y);
-            ball.Kick(flat, power, lift, transform, curve);
-            MatchManager3D.Instance?.RecordShot(TeamId, IsShotOnTarget(ball));
+            ball.Shoot(flat, power, lift, transform, curve);
             kickLock = 0.32f;
             return true;
         }
@@ -1218,18 +1217,9 @@ namespace FC2026.Gameplay
             var lift = power > 0.01f ? verticalSpeed / power : 0f;
 
             motion?.TriggerHeader(contact.y, contact, flat);
-            ball.Kick(flat, power, lift, transform);
-            MatchManager3D.Instance?.RecordShot(TeamId, IsShotOnTarget(ball));
+            ball.Shoot(flat, power, lift, transform, 0f, header: true);
             kickLock = 0.46f;
             return true;
-        }
-
-        private bool IsShotOnTarget(BallController ball)
-        {
-            var position = ball.Position;
-            var velocity = ball.Velocity;
-            return PitchBoundary.IsShotOnTarget(position.x, position.y, position.z,
-                velocity.x, velocity.y, velocity.z, TeamDirection, ball.WorldRadius, Physics.gravity.y);
         }
 
         private float ChooseShotTargetX(float? aimOverride = null)
@@ -1525,6 +1515,7 @@ namespace FC2026.Gameplay
             var distance = Mathf.Lerp(throughBall ? 10f : 7f, throughBall ? 32f : 26f, chargedPower);
             var targetPoint = ball.Position + direction * distance;
             KickDelivery(ball, useLeftFoot, direction, speed, throughBall ? 0.24f : 0.21f, 0.08f);
+            ball.RecordDelivery(this);
             if (IsUserControlled && passFollowArmed)
             {
                 passFollowArmed = false;

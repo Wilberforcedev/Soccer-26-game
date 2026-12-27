@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using FC2026.Core;
 using FC2026.Gameplay;
 using NUnit.Framework;
@@ -604,12 +605,21 @@ public sealed class QuickMatchTests
         Physics.SyncTransforms();
         yield return null;
         Assert.That(match.GetGoalDifferenceForTeam(1), Is.Zero);
+        Assert.That(match.Goals, Is.Empty);
         ball.Kick(Vector3.forward, 15f, 0f, taker.transform);
         var deadline = Time.realtimeSinceStartup + 5f;
         while (match.Live && Time.realtimeSinceStartup < deadline)
             yield return null;
         Assert.That(match.Live, Is.False, "Goal did not stop play");
         Assert.That(match.GetGoalDifferenceForTeam(1), Is.EqualTo(1));
+        var openingGoal = match.Goals.Single();
+        Assert.That(openingGoal.TeamId, Is.EqualTo(taker.TeamId));
+        Assert.That(openingGoal.Scorer.Number, Is.EqualTo(taker.ShirtNumber));
+        Assert.That(openingGoal.Scorer.Name, Is.EqualTo(taker.gameObject.name));
+        Assert.That(openingGoal.Scorer.FaceVariant, Is.EqualTo(taker.FaceVariant));
+        Assert.That(openingGoal.OwnGoal || openingGoal.Assist.Known, Is.False);
+        Assert.That(openingGoal.HomeScore, Is.EqualTo(1));
+        Assert.That(openingGoal.AwayScore, Is.Zero);
         var crowd = root.transform.Find("North Stand").GetComponent<MeshRenderer>().sharedMaterial;
         if (crowd.HasProperty("_Goal"))
         {
@@ -658,6 +668,7 @@ public sealed class QuickMatchTests
             yield return null;
         Assert.That(match.IsKickoffTaker(cpu), Is.False, "CPU did not restart play");
         Assert.That(match.GetGoalDifferenceForTeam(1), Is.EqualTo(1));
+        Assert.That(match.Goals.Single(), Is.SameAs(openingGoal), "Kickoff must preserve exactly one goal");
         CheckOffsideRebound(players, ball, match, cpu);
         foreach (var ai in root.GetComponentsInChildren<SimpleFootballAI>())
             ai.enabled = false;
@@ -691,6 +702,79 @@ public sealed class QuickMatchTests
         yield return CheckQueuedHeader(players, ball, match);
         CheckMatchBall(ball);
         CheckThrowInRelease(players.First(p => !p.IsGoalkeeper), ball);
+        yield return CheckWhistleGoalAndRestart(match, ball, cpu);
+    }
+
+    private static IEnumerator CheckWhistleGoalAndRestart(MatchManager3D match, BallController ball,
+        FootballPlayerController awayScorer)
+    {
+        // Sample either side of the line in the same physics step. This tests the
+        // order of the referee's decisions without depending on a particular FPS.
+        const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+        var type = typeof(MatchManager3D);
+        var tick = type.GetMethod("Update", instance);
+        var clock = type.GetField("halfElapsed", instance);
+        var breakPending = type.GetField("halfTimePending", instance);
+        var duration = (float)type.GetField("HalfDurationSeconds",
+            BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue();
+
+        Assert.That(match.Live, Is.True);
+        ball.ResetBall(new Vector3(0f, 1f, -52f));
+        ball.Kick(Vector3.back, 15f, 0f, awayScorer.transform);
+        Physics.SyncTransforms();
+        tick.Invoke(match, null);
+        Assert.That(match.Goals.Count, Is.EqualTo(2));
+
+        clock.SetValue(match, duration - Time.deltaTime);
+        ball.Body.position = new Vector3(0f, 1f, -53f);
+        tick.Invoke(match, null);
+        Assert.That(match.Live, Is.False);
+        Assert.That(match.Goals.Count, Is.EqualTo(3), "A goal on the whistle frame must count");
+        var awayGoal = match.Goals[2];
+        Assert.That(awayGoal.Minute, Is.EqualTo(45));
+        Assert.That(awayGoal.TeamId, Is.EqualTo(-1));
+        Assert.That(awayGoal.Scorer.Number, Is.EqualTo(awayScorer.ShirtNumber));
+        Assert.That(awayGoal.HomeScore, Is.EqualTo(2));
+        Assert.That(awayGoal.AwayScore, Is.EqualTo(1));
+
+        float deadline = Time.realtimeSinceStartup + 15f;
+        while (!(bool)breakPending.GetValue(match) && Time.realtimeSinceStartup < deadline)
+        {
+            Assert.That(match.Live, Is.False, "No extra first-half kickoff after the whistle");
+            yield return null;
+        }
+        Assert.That((bool)breakPending.GetValue(match), Is.True, "Half time did not follow the goal");
+        match.BeginSecondHalf();
+        yield return WaitForLive(match);
+        Assert.That(awayScorer.TeamDirection, Is.EqualTo(1));
+        Assert.That(match.Goals.Count, Is.EqualTo(3));
+        Assert.That(match.Goals[2], Is.SameAs(awayGoal));
+        Assert.That(awayGoal.Scorer.TeamId, Is.EqualTo(-1), "Changing ends must preserve the scorer's team");
+
+        // Pause with a throw-in pending and restart before the taker releases it.
+        ball.Kick(Vector3.right, 15f, 0f, awayScorer.transform);
+        ball.Body.position = new Vector3(35f, 1f, 0f);
+        tick.Invoke(match, null);
+        yield return WaitForLive(match);
+        var thrower = ball.Owner;
+        Assert.That(thrower, Is.Not.Null);
+        Assert.That(match.IsThrowInTaker(thrower), Is.True);
+        match.SendMessage("PauseMatch", SendMessageOptions.RequireReceiver);
+        match.SendMessage("RestartMatch", SendMessageOptions.RequireReceiver);
+        yield return WaitForLive(match);
+        Assert.That(match.IsThrowInTaker(thrower), Is.False, "Kickoff must clear the old set piece");
+        Assert.That(match.Goals, Is.Empty, "Restarting the match must clear the history");
+        Assert.That(match.GetGoalDifferenceForTeam(1), Is.Zero);
+        Assert.That(awayScorer.TeamDirection, Is.EqualTo(-1));
+
+        // A direct throw-in still cannot score, even if it crosses on the last frame.
+        ball.ForcePossession(awayScorer);
+        ball.ThrowIn(Vector3.back, 12f, .28f, awayScorer.transform);
+        ball.Body.position = new Vector3(0f, 1f, -53f);
+        clock.SetValue(match, duration - Time.deltaTime);
+        tick.Invoke(match, null);
+        Assert.That(match.Goals, Is.Empty);
+        Assert.That((bool)breakPending.GetValue(match), Is.True, "No goal kick after the whistle");
     }
 
     private static void CheckThrowInRelease(FootballPlayerController thrower, BallController ball)
@@ -945,6 +1029,19 @@ public sealed class QuickMatchTests
         Assert.That(ball.Velocity.z * direction, Is.Positive);
         Assert.That(runner.IsUserControlled, Is.True);
         Assert.That(players.Count(p => p.IsUserControlled), Is.EqualTo(1));
+
+        // Fix the finish just inside the net, independent of shot accuracy and keeper AI.
+        ball.Body.position = new Vector3(0f, 1f, 53f * direction);
+        typeof(MatchManager3D).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic)
+            .Invoke(match, null);
+        Assert.That(match.Goals.Count, Is.EqualTo(2));
+        var header = match.Goals[1];
+        Assert.That(header.Detail, Is.EqualTo("Header"));
+        Assert.That(header.Scorer.Number, Is.EqualTo(runner.ShirtNumber));
+        Assert.That(header.Assist.Number, Is.EqualTo(winger.ShirtNumber));
+        Assert.That(header.Assist.Name, Is.EqualTo(winger.gameObject.name));
+        Assert.That(header.HomeScore, Is.EqualTo(2));
+        yield return WaitForLive(match);
     }
 
     private static void CheckKeeperDistribution(FootballPlayerController[] players, BallController ball)

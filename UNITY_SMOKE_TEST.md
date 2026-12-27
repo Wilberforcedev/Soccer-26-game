@@ -32,7 +32,12 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Pass, through-pass, shoot, chip, finesse and tackle.
 - [ ] Switch controlled players repeatedly, including while the ball is moving.
 - [ ] Confirm possession changes correctly after a pass, interception and tackle.
-- [ ] Score a goal and confirm the score, celebration/state transition and kickoff reset.
+- [ ] Score from a cross. Confirm the celebration shows the scorer and the player who crossed. Check the same minute, players and score in Pause → Goals after kickoff.
+- [ ] Turn an off-target effort into your own net. Check the opponent gains the goal and the defender receives no celebration or assist.
+- [ ] Score on the whistle. Confirm the celebration goes straight to the break. Check a direct throw-in entering the goal cannot score on that frame.
+- [ ] On a short landscape phone, compare Goals and Match Stats at pause, half time and full time. Check Older and Newer show each goal once, the action buttons stay clear and both team totals survive the change of ends.
+- [ ] Cancel a restart and confirm the history stays intact. Confirm a restart clears both the goals and the score.
+- [ ] Finish a tied cup match. Verify shootout kicks appear separately and the winning team advances after saving.
 - [ ] Test a goal kick, corner and throw-in restart.
 - [ ] Pause and resume during live play; confirm no stuck movement/action input.
 - [ ] Change focus or background/resume on Android; confirm controls recover.

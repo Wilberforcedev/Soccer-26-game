@@ -9,7 +9,7 @@ namespace FC2026.Core
 {
     // Sample touches before the player's Update detects a press or release.
     [DefaultExecutionOrder(-10)]
-    public sealed class MatchManager3D : MonoBehaviour
+    public sealed partial class MatchManager3D : MonoBehaviour
     {
         private const float PitchWidth = PitchBoundary.PitchWidth;
         private const float PitchLength = PitchBoundary.PitchLength;
@@ -37,8 +37,11 @@ namespace FC2026.Core
         private bool hasPreviousBallPosition;
         private FootballPlayerController userPlayer;
         private BroadcastCameraController broadcastCamera;
-        private int homeScore;
-        private int awayScore;
+        private readonly MatchGoalLog goalLog = new();
+        public IReadOnlyList<MatchGoal> Goals => goalLog.Goals;
+        private int homeScore => goalLog.HomeScore;
+        private int awayScore => goalLog.AwayScore;
+        private float goalCardUntil;
         private bool resetting;
         private bool paused;
         private bool confirmRestart;
@@ -62,10 +65,7 @@ namespace FC2026.Core
         private float goalBannerUntil;
         private string goalBanner = string.Empty;
         private GUIStyle buttonStyle;
-        private GUIStyle primaryButtonStyle;
-        private GUIStyle flowButtonStyle;
         private GUIStyle panelStyle;
-        private GUIStyle labelSmallStyle;
         private Texture2D joystickDisc;
         private Texture2D modalBackdrop;
         private float matchElapsed;
@@ -84,10 +84,8 @@ namespace FC2026.Core
         private float cornerShapeHoldUntil;
         private bool resultSaved;
         private GUIStyle commentaryStyle;
-        private GUIStyle fullTimeStyle;
         private GUIStyle teamNameStyle;
         private GUIStyle clockStyle;
-        private GUIStyle brandStyle;
         private GUIStyle scoreboardStyle;
         private GUIStyle playerLabelStyle;
         private PlayerPortraitCache portraitCache;
@@ -98,7 +96,6 @@ namespace FC2026.Core
         private FootballPlayerController meterPlayer;
         private string meterName;
         private string meterNumber;
-        private GUIStyle statStyle;
         private GUIStyle pauseIconStyle;
         private GUIStyle pauseCloseStyle;
         private GUIStyle actionPrimaryStyle;
@@ -371,7 +368,10 @@ namespace FC2026.Core
 
             if (halfElapsed >= HalfDurationSeconds)
             {
-                EndHalf();
+                // Physics has already run for this frame. Count a legal goal before
+                // blowing the whistle, without scheduling a throw-in or a corner.
+                if (ball != null) CheckPitchExit(atWhistle: true);
+                if (!resetting) EndHalf();
                 return;
             }
 
@@ -398,15 +398,21 @@ namespace FC2026.Core
                 freeKickTaker = null;
             }
 
-            var position = ball.transform.position;
+            CheckPitchExit(atWhistle: false);
+        }
+
+        private void CheckPitchExit(bool atWhistle)
+        {
+            // The rendered transform can trail the last physics step due to interpolation.
+            var position = ball.Body.position;
             var previousPosition = hasPreviousBallPosition ? previousBallPosition : position;
+            previousBallPosition = position;
+            hasPreviousBallPosition = true;
             if (Mathf.Abs(position.x) > PitchWidth * 0.5f + ball.WorldRadius ||
                 Mathf.Abs(position.z) > PitchLength * 0.5f + ball.WorldRadius || position.y < -2f)
             {
-                HandleOutOfPlay(position, previousPosition);
+                HandleOutOfPlay(position, previousPosition, atWhistle);
             }
-            previousBallPosition = ball.transform.position;
-            hasPreviousBallPosition = true;
         }
 
         // Share a single selection between the meter and the radar, even when
@@ -426,6 +432,7 @@ namespace FC2026.Core
 
             ball?.CancelOneTouchAction();
             ResetMatchInput();
+            ResetReview();
             paused = true;
             live = false;
             Time.timeScale = 0f;
@@ -451,8 +458,9 @@ namespace FC2026.Core
             paused = false;
             Time.timeScale = 1f;
             live = false;
-            homeScore = 0;
-            awayScore = 0;
+            goalLog.Clear();
+            goalCardUntil = 0f;
+            ResetReview();
             homePossession = 0f;
             awayPossession = 0f;
             homeShots = awayShots = 0;
@@ -649,6 +657,7 @@ namespace FC2026.Core
 
         private void EndHalf()
         {
+            ResetReview();
             if (half == 0)
             {
                 halfTimePending = true;
@@ -814,30 +823,33 @@ namespace FC2026.Core
             userPlayer?.ClearQueuedActions();
         }
 
-        private IEnumerator BeginKickoff(int kickoffTeamDirection, float delay)
+        // A match can restart while a player is still waiting to take a set piece.
+        // Each new restart must revoke every previous taker's special rules.
+        private void ResetForRestart(Vector3 spot)
         {
-            advantagePending = false;
-            freeKickPending = false;
-            freeKickTaker = null;
-            offsideCandidates.Clear();
-            offsideTeamDirection = 0;
-            offsideExemptionDirection = 0;
-            kickoffTaker = null;
             live = false;
             resetting = true;
-
-            if (ball != null)
-            {
-                northNet?.Clear();
-                southNet?.Clear();
-                ball.ResetBall(new Vector3(0f, 0.14f, 0f));
-                broadcastCamera?.ResetView();
-                previousBallPosition = ball.transform.position;
-                hasPreviousBallPosition = true;
-            }
-
-            cornerTaker = null;
+            advantagePending = false;
+            offsideCandidates.Clear();
+            offsideTeamDirection = offsideExemptionDirection = 0;
+            penaltyPending = freeKickPending = cornerPrepActive = false;
+            penaltyTaker = freeKickTaker = kickoffTaker = throwInTaker = null;
+            indirectFreeKickTaker = directFreeKickTaker = goalKickTaker = null;
+            cornerTaker = cornerRestartTaker = null;
             cornerShapeHoldUntil = 0f;
+            if (ball == null) return;
+            ball.ResetBall(spot);
+            previousBallPosition = spot;
+            hasPreviousBallPosition = true;
+        }
+
+        private IEnumerator BeginKickoff(int kickoffTeamDirection, float delay)
+        {
+            northNet?.Clear();
+            southNet?.Clear();
+            ResetForRestart(new Vector3(0f, 0.14f, 0f));
+            broadcastCamera?.ResetView();
+
             // Select from the original formation so the previous play cannot affect the choice.
             var bestProgress = float.NegativeInfinity;
             foreach (var entry in playerStarts)
@@ -888,7 +900,7 @@ namespace FC2026.Core
             live = true;
         }
 
-        private void HandleOutOfPlay(Vector3 position, Vector3 previousPosition)
+        private void HandleOutOfPlay(Vector3 position, Vector3 previousPosition, bool atWhistle)
         {
             if (resetting)
                 return;
@@ -896,6 +908,7 @@ namespace FC2026.Core
             var lastDirection = LastTouchDirection();
             var exit = PitchBoundary.Classify(previousPosition.x, previousPosition.y, previousPosition.z,
                 position.x, position.y, position.z, ball.WorldRadius, out var crossing);
+            if (atWhistle && exit != PitchExit.Goal) return;
             if (exit == PitchExit.Touchline)
             {
                 var awarded = lastDirection == 0 ? 1 : -lastDirection;
@@ -910,7 +923,7 @@ namespace FC2026.Core
 
             if (exit == PitchExit.Goal)
             {
-                ResolveGoal(position.z < 0f);
+                ResolveGoal(position.z < 0f, atWhistle);
                 return;
             }
 
@@ -939,7 +952,7 @@ namespace FC2026.Core
                 StartCoroutine(RestartPlay(new Vector3(0f, 0.14f, 0f), 1, false, 0.8f, "RESTART"));
         }
 
-        private void ResolveGoal(bool homeGoal)
+        private void ResolveGoal(bool homeGoal, bool atWhistle)
         {
             var scorer = ball.LastKicker;
             var scorerController = scorer != null ? scorer.GetComponent<FootballPlayerController>() : null;
@@ -948,33 +961,31 @@ namespace FC2026.Core
             if ((isGoalKick || ball.IsDirectCornerDelivery) && scorerController != null &&
                 scorerController.TeamDirection != scoringDirection)
             {
-                HandleGoalKickOrCornerOwnGoal(homeGoal, scorerController, isGoalKick);
+                if (!atWhistle) HandleGoalKickOrCornerOwnGoal(homeGoal, scorerController, isGoalKick);
                 return;
             }
 
             if (ball.IsDirectKickoffDelivery && scorerController != null &&
                 scorerController.TeamDirection != scoringDirection)
             {
-                HandleKickoffOwnGoal(homeGoal, scorerController);
+                if (!atWhistle) HandleKickoffOwnGoal(homeGoal, scorerController);
                 return;
             }
 
             if (ball.IsDirectFreeKickDelivery && scorerController != null &&
                 scorerController.TeamDirection != scoringDirection)
             {
-                HandleDirectFreeKickOwnGoal(homeGoal, scorerController);
+                if (!atWhistle) HandleDirectFreeKickOwnGoal(homeGoal, scorerController);
                 return;
             }
 
             var isThrowIn = ball.IsDirectThrowInDelivery;
             if ((isThrowIn || ball.IsIndirectFreeKickDelivery) && scorerController != null)
             {
-                HandleDirectRestartGoal(homeGoal, scorerController, isThrowIn);
+                if (!atWhistle) HandleDirectRestartGoal(homeGoal, scorerController, isThrowIn);
                 return;
             }
-            // Do not give an own-goal scorer a celebration.
-            RegisterGoal(homeGoal, scorerController != null && scorerController.TeamDirection == scoringDirection
-                ? scorer.GetComponent<FootballMotionAnimator>() : null);
+            RegisterGoal(homeGoal);
         }
 
         public bool AwardFoul(int fouledTeamDirection, Vector3 foulPosition)
@@ -1232,33 +1243,10 @@ namespace FC2026.Core
 
         private IEnumerator RestartPlay(Vector3 spot, int awardedDirection, bool useGoalkeeper, float delay, string label)
         {
-            advantagePending = false;
-            freeKickPending = false;
-            freeKickTaker = null;
-            offsideCandidates.Clear();
-            offsideTeamDirection = 0;
-            offsideExemptionDirection = label == "THROW-IN" || label == "CORNER" || label == "GOAL KICK"
-                ? awardedDirection
-                : 0;
-            resetting = true;
-            live = false;
-            cornerPrepActive = false;
-            cornerTaker = null;
-            cornerShapeHoldUntil = 0f;
+            ResetForRestart(spot);
+            if (label == "THROW-IN" || label == "CORNER" || label == "GOAL KICK")
+                offsideExemptionDirection = awardedDirection;
             penaltyPending = label == "PENALTY";
-            penaltyTaker = null;
-            throwInTaker = null;
-            indirectFreeKickTaker = null;
-            directFreeKickTaker = null;
-            goalKickTaker = null;
-            cornerRestartTaker = null;
-
-            if (ball != null)
-            {
-                ball.ResetBall(spot);
-                previousBallPosition = ball.transform.position;
-                hasPreviousBallPosition = true;
-            }
 
             yield return null;
 
@@ -2245,9 +2233,11 @@ namespace FC2026.Core
             return true;
         }
 
-        public void RegisterGoal(bool homeGoal) => RegisterGoal(homeGoal, null);
+        private static GoalPlayer Snapshot(FootballPlayerController player) =>
+            player == null ? default : new GoalPlayer(player.TeamId, player.ShirtNumber,
+                player.gameObject.name, player.FaceVariant, player.SkinTone);
 
-        private void RegisterGoal(bool homeGoal, FootballMotionAnimator scorer)
+        public void RegisterGoal(bool homeGoal)
         {
             if (resetting || matchFinished || !live)
                 return;
@@ -2255,34 +2245,29 @@ namespace FC2026.Core
             offsideCandidates.Clear();
             offsideTeamDirection = 0;
             offsideExemptionDirection = 0;
-            var goalSide = homeGoal ? -1 : 1;
-            var scoringTeamId = 1;
-            foreach (var controller in FootballPlayerController.All)
-            {
-                if (controller != null && controller.TeamDirection == goalSide)
-                {
-                    scoringTeamId = controller.TeamId;
-                    break;
-                }
-            }
+            var scoringTeamId = MatchGoalLog.ScoringTeam(homeGoal, half);
+            var credit = ball != null ? ball.GoalCredit(scoringTeamId) : default;
+            var goal = goalLog.Record(scoringTeamId, half, CurrentMinute(),
+                Snapshot(credit.scorer), Snapshot(credit.assist), credit.detail);
 
             if (crowdMaterial != null && crowdMaterial.HasProperty("_Goal"))
                 crowdMaterial.SetVector("_Goal", new Vector4(scoringTeamId, Time.timeSinceLevelLoad, 0f, 0f));
-            if (scoringTeamId == 1) homeScore++;
-            else awayScore++;
-
             var scoringName = scoringTeamId == 1 ? homeTeamName : awayTeamName;
-            goalBanner = $"GOAL — {scoringName.ToUpperInvariant()}";
-            commentary = $"GOAL for {scoringName}! The crowd erupts!";
+            commentary = goal.OwnGoal ? $"Own goal by {goal.Scorer.Name}. {scoringName} score!"
+                : goal.Scorer.Known ? $"{goal.Scorer.Name} scores for {scoringName}!"
+                : $"Goal for {scoringName}!";
             nextCommentaryAt = matchElapsed + 14f;
-            var duration = 1.5f;
+            var duration = 1.8f;
+            var scorer = !goal.OwnGoal && credit.scorer != null
+                ? credit.scorer.GetComponent<FootballMotionAnimator>() : null;
             if (scorer != null)
             {
                 duration = FootballMotionAnimator.CelebrationDuration;
                 scorer.TriggerCelebration();
                 broadcastCamera?.FocusCelebration(scorer.transform, duration);
             }
-            goalBannerUntil = Time.time + duration;
+            goalBannerUntil = 0f;
+            goalCardUntil = Time.time + duration;
             StartCoroutine(ResetAfterGoal(homeGoal, duration));
         }
 
@@ -2294,6 +2279,12 @@ namespace FC2026.Core
                 (homeGoal ? southNet : northNet).Catch(ball);
 
             yield return new WaitForSeconds(duration);
+            if (halfElapsed >= HalfDurationSeconds)
+            {
+                resetting = false;
+                EndHalf();
+                yield break;
+            }
             yield return StartCoroutine(BeginKickoff(homeGoal ? 1 : -1, 0.9f));
             resetting = false;
         }
@@ -2305,9 +2296,9 @@ namespace FC2026.Core
                 styleScreenWidth = Screen.width;
                 styleScreenHeight = Screen.height;
                 scoreStyle = helpStyle = goalStyle = null;
-                buttonStyle = primaryButtonStyle = flowButtonStyle = panelStyle = null;
-                playerLabelStyle = labelSmallStyle = commentaryStyle = fullTimeStyle = null;
-                teamNameStyle = clockStyle = brandStyle = scoreboardStyle = statStyle = null;
+                buttonStyle = panelStyle = null;
+                playerLabelStyle = commentaryStyle = null;
+                teamNameStyle = clockStyle = scoreboardStyle = null;
                 pauseIconStyle = pauseCloseStyle = actionPrimaryStyle = actionSecondaryStyle = null;
             }
 
@@ -2321,28 +2312,26 @@ namespace FC2026.Core
             var hudButtonFontSize = Mathf.Clamp(
                 Mathf.RoundToInt(Mathf.Clamp(Screen.height * 0.105f, 62f, 88f) / 6f), 10, 16);
             buttonStyle ??= HubTheme.SecondaryButton(hudButtonFontSize);
-            primaryButtonStyle ??= HubTheme.PrimaryButton(hudButtonFontSize);
-            flowButtonStyle ??= HubTheme.PrimaryButton(HubTheme.ResponsiveFontSize(36f, 14, 22));
             panelStyle ??= HubTheme.Panel();
-            labelSmallStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(65f, 11, 18), HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter, true);
-            labelSmallStyle.clipping = TextClipping.Ellipsis;
             teamNameStyle ??= HubTheme.Label(
                 HubTheme.ResponsiveFontSize(56f, 11, 17), HubTheme.TextColor, TextAnchor.MiddleCenter, true);
             teamNameStyle.clipping = TextClipping.Clip;
             clockStyle ??= HubTheme.Label(
                 HubTheme.ResponsiveFontSize(62f, 10, 16), HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter, true);
             clockStyle.clipping = TextClipping.Ellipsis;
-            brandStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(64f, 10, 16), HubTheme.AccentTextColor, TextAnchor.MiddleCenter, true);
             scoreboardStyle ??= HubTheme.Card();
-            statStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(90f, 9, 13), HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter, true);
-            statStyle.clipping = TextClipping.Ellipsis;
             pauseIconStyle ??= HubTheme.CircleButton(HubTheme.ResponsiveFontSize(46f, 13, 20));
             pauseCloseStyle ??= HubTheme.CircleButton(HubTheme.ResponsiveFontSize(52f, 12, 18));
 
             var safeArea = SafeGuiArea();
+            if (paused || halfTimePending || matchFinished)
+            {
+                modalBackdrop ??= HubTheme.SolidTexture(new Color(0.02f, 0.035f, 0.05f, 0.72f));
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), modalBackdrop);
+                DrawReview(safeArea);
+                return;
+            }
+
             var safeTop = safeArea.yMin;
             var boardRect = MatchTouchControls.Scoreboard(safeArea);
             var boardWidth = boardRect.width;
@@ -2376,6 +2365,12 @@ namespace FC2026.Core
                     boardRect.width - boardPad * 2f, 18f),
                 $"{matchLabel}   •   {(half == 0 ? "1ST HALF" : "2ND HALF")}  {minute:00}'   •   POSSESSION {homePossessionPercent}% - {100 - homePossessionPercent}%",
                 clockStyle);
+
+            if (Time.time < goalCardUntil && goalLog.Latest != null)
+            {
+                DrawGoalCard(safeArea, goalLog.Latest);
+                return;
+            }
 
             float meterBottom = DrawPlayerMeter(boardRect);
             var map = Rect.zero;
@@ -2431,295 +2426,11 @@ namespace FC2026.Core
                 GUI.Box(commentaryRect, string.Empty, panelStyle);
                 GUI.Label(commentaryRect, commentary, commentaryStyle);
             }
-
-            if (paused || halfTimePending || matchFinished)
-            {
-                modalBackdrop ??= HubTheme.SolidTexture(new Color(0.02f, 0.035f, 0.05f, 0.72f));
-                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), modalBackdrop);
-            }
-
-            if (paused)
-            {
-                fullTimeStyle ??= CreatePanelStyle();
-                var confirm = confirmRestart || confirmAbandon;
-                var compactPauseLayout = Screen.height < 480f;
-                var pausePanelHeight = compactPauseLayout
-                    ? Mathf.Min(Screen.height * 0.92f, 520f)
-                    : Mathf.Min(Mathf.Max(Screen.height * 0.86f, 420f), 520f);
-                var panel = HubTheme.CenteredPanel(
-                    Mathf.Min(Screen.width * 0.86f, 520f),
-                    pausePanelHeight,
-                    12f);
-                GUI.Box(panel, string.Empty, panelStyle);
-                GUI.Label(new Rect(panel.x + 56f, panel.y + 12f, panel.width - 112f, 20f), "SOCCER 27",
-                    brandStyle);
-
-                var title = confirmRestart ? "RESTART MATCH?" : confirmAbandon ? "LEAVE MATCH?" : "MATCH PAUSED";
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 32f, panel.width - 24f, 40f), title, fullTimeStyle);
-
-                DrawModalScore(new Rect(panel.x + 16f, panel.y + 74f, panel.width - 32f, 70f), 44f);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 146f, panel.width - 24f, 20f),
-                    $"{homeTeamName}  {homeScore}  —  {awayScore}  {awayTeamName}", labelSmallStyle);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 166f, panel.width - 24f, 18f),
-                    $"{CurrentMinute():00}'  •  {(half == 0 ? "1ST HALF" : "2ND HALF")}", clockStyle);
-
-                if (!confirm)
-                {
-                    var closeSize = Mathf.Clamp(panel.width * 0.1f, 32f, 42f);
-                    if (GUI.Button(new Rect(panel.xMax - closeSize - 12f, panel.y + 12f, closeSize, closeSize),
-                        "X", pauseCloseStyle))
-                        ResumeMatch();
-                }
-
-                var buttonX = panel.x + panel.width * 0.14f;
-                var buttonWidth = panel.width * 0.72f;
-                const float buttonGap = 5f;
-                var buttonHeight = compactPauseLayout
-                    ? Mathf.Clamp((panel.height - 212f) / 4f, 22f, 42f)
-                    : Mathf.Clamp((panel.height - 230f) / 6f, 30f, 42f);
-                var buttonY = panel.y + (compactPauseLayout ? 190f : 198f);
-
-                if (confirm)
-                {
-                    var prompt = confirmRestart
-                        ? "The score and match clock will reset."
-                        : "Leave without recording this match in your career?";
-                    GUI.Label(new Rect(panel.x + 18f, buttonY, panel.width - 36f, 30f), prompt, labelSmallStyle);
-                    buttonY += 34f;
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        confirmRestart ? "RESTART MATCH" : "LEAVE MATCH", flowButtonStyle))
-                    {
-                        if (confirmRestart) RestartMatch();
-                        else AbandonMatch();
-                    }
-                    buttonY += buttonHeight + buttonGap;
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        confirmRestart ? "CANCEL" : "KEEP PLAYING", buttonStyle))
-                    {
-                        confirmRestart = false;
-                        confirmAbandon = false;
-                    }
-                }
-                else if (compactPauseLayout)
-                {
-                    var halfButtonWidth = (buttonWidth - buttonGap) * 0.5f;
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        "RESUME MATCH", flowButtonStyle))
-                        ResumeMatch();
-                    buttonY += buttonHeight + buttonGap;
-
-                    var nextTactic = (MatchTacticPreset)(((int)selectedTactic + 1) % 3);
-                    var tacticName = selectedTactic switch
-                    {
-                        MatchTacticPreset.Balanced => "BALANCED",
-                        MatchTacticPreset.HighPress => "HIGH PRESS",
-                        _ => "COUNTER ATTACK"
-                    };
-                    if (GUI.Button(new Rect(buttonX, buttonY, halfButtonWidth, buttonHeight),
-                        $"TACTIC: {tacticName}", buttonStyle))
-                        ApplyHomeTactic(nextTactic);
-
-                    var nextDifficulty = (MatchDifficultyPreset)(((int)selectedDifficulty + 1) % 3);
-                    var difficultyName = selectedDifficulty switch
-                    {
-                        MatchDifficultyPreset.Easy => "EASY",
-                        MatchDifficultyPreset.Standard => "STANDARD",
-                        _ => "HARD"
-                    };
-                    if (GUI.Button(new Rect(buttonX + halfButtonWidth + buttonGap, buttonY,
-                        halfButtonWidth, buttonHeight), $"CPU: {difficultyName}", buttonStyle))
-                        ApplyCpuDifficulty(nextDifficulty);
-                    buttonY += buttonHeight + buttonGap;
-
-                    var nextTeammateDifficulty = (MatchDifficultyPreset)(((int)selectedTeammateDifficulty + 1) % 3);
-                    var teammateDifficultyName = selectedTeammateDifficulty switch
-                    {
-                        MatchDifficultyPreset.Easy => "EASY",
-                        MatchDifficultyPreset.Standard => "STANDARD",
-                        _ => "HARD"
-                    };
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        $"TEAM AI: {teammateDifficultyName}", buttonStyle))
-                        ApplyTeammateCpuDifficulty(nextTeammateDifficulty);
-                    buttonY += buttonHeight + buttonGap;
-
-                    if (GUI.Button(new Rect(buttonX, buttonY, halfButtonWidth, buttonHeight),
-                        "RESTART", buttonStyle))
-                        confirmRestart = true;
-                    if (GUI.Button(new Rect(buttonX + halfButtonWidth + buttonGap, buttonY,
-                        halfButtonWidth, buttonHeight), "RETURN TO CAREER", buttonStyle))
-                        confirmAbandon = true;
-                }
-                else
-                {
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        "RESUME MATCH", flowButtonStyle))
-                        ResumeMatch();
-                    buttonY += buttonHeight + buttonGap;
-
-                    var nextTactic = (MatchTacticPreset)(((int)selectedTactic + 1) % 3);
-                    var tacticName = selectedTactic switch
-                    {
-                        MatchTacticPreset.Balanced => "BALANCED",
-                        MatchTacticPreset.HighPress => "HIGH PRESS",
-                        _ => "COUNTER ATTACK"
-                    };
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        $"TEAM TACTIC: {tacticName}", buttonStyle))
-                        ApplyHomeTactic(nextTactic);
-                    buttonY += buttonHeight + buttonGap;
-
-                    var nextDifficulty = (MatchDifficultyPreset)(((int)selectedDifficulty + 1) % 3);
-                    var difficultyName = selectedDifficulty switch
-                    {
-                        MatchDifficultyPreset.Easy => "EASY",
-                        MatchDifficultyPreset.Standard => "STANDARD",
-                        _ => "HARD"
-                    };
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        $"CPU LEVEL: {difficultyName}", buttonStyle))
-                        ApplyCpuDifficulty(nextDifficulty);
-                    buttonY += buttonHeight + buttonGap;
-
-                    var nextTeammateDifficulty = (MatchDifficultyPreset)(((int)selectedTeammateDifficulty + 1) % 3);
-                    var teammateDifficultyName = selectedTeammateDifficulty switch
-                    {
-                        MatchDifficultyPreset.Easy => "EASY",
-                        MatchDifficultyPreset.Standard => "STANDARD",
-                        _ => "HARD"
-                    };
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        $"TEAMMATE CPU: {teammateDifficultyName}", buttonStyle))
-                        ApplyTeammateCpuDifficulty(nextTeammateDifficulty);
-                    buttonY += buttonHeight + buttonGap;
-
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        "RESTART MATCH", buttonStyle))
-                        confirmRestart = true;
-                    buttonY += buttonHeight + buttonGap;
-                    if (GUI.Button(new Rect(buttonX, buttonY, buttonWidth, buttonHeight),
-                        "RETURN TO CAREER", buttonStyle))
-                        confirmAbandon = true;
-                }
-            }
-
-            if (halfTimePending)
-            {
-                fullTimeStyle ??= CreatePanelStyle();
-                var panel = HubTheme.CenteredPanel(
-                    Mathf.Min(Screen.width * 0.68f, 620f),
-                    Mathf.Min(Mathf.Max(Screen.height * 0.5f, 408f), 440f),
-                    12f);
-                GUI.Box(panel, string.Empty, panelStyle);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 10f, panel.width - 24f, 20f), "SOCCER 27",
-                    brandStyle);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 30f, panel.width - 24f, 42f), "HALF TIME",
-                    fullTimeStyle);
-                DrawModalScore(new Rect(panel.x + 16f, panel.y + 76f, panel.width - 32f, 64f), 40f);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 144f, panel.width - 24f, 20f),
-                    $"{homeTeamName}  {homeScore}  —  {awayScore}  {awayTeamName}", labelSmallStyle);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 164f, panel.width - 24f, 18f),
-                    $"{CurrentMinute():00}'", clockStyle);
-                DrawMatchStats(panel, panel.y + 184f);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 272f, panel.width - 24f, 16f),
-                    "SECOND-HALF TEAM TACTICS", brandStyle);
-                var tacticGap = 6f;
-                var tacticWidth = (panel.width - 36f - tacticGap * 2f) / 3f;
-                var tacticY = panel.y + 290f;
-                var tacticHeight = 32f;
-                if (GUI.Button(new Rect(panel.x + 18f, tacticY, tacticWidth, tacticHeight),
-                    selectedTactic == MatchTacticPreset.Balanced ? "BALANCED ✓" : "BALANCED", buttonStyle))
-                    ApplyHomeTactic(MatchTacticPreset.Balanced);
-                if (GUI.Button(new Rect(panel.x + 18f + tacticWidth + tacticGap, tacticY, tacticWidth, tacticHeight),
-                    selectedTactic == MatchTacticPreset.HighPress ? "HIGH PRESS ✓" : "HIGH PRESS", buttonStyle))
-                    ApplyHomeTactic(MatchTacticPreset.HighPress);
-                if (GUI.Button(new Rect(panel.x + 18f + (tacticWidth + tacticGap) * 2f, tacticY, tacticWidth, tacticHeight),
-                    selectedTactic == MatchTacticPreset.CounterAttack ? "COUNTER ✓" : "COUNTER", buttonStyle))
-                    ApplyHomeTactic(MatchTacticPreset.CounterAttack);
-                if (GUI.Button(new Rect(panel.x + panel.width * 0.16f, panel.yMax - 72f,
-                    panel.width * 0.68f, 52f), "START SECOND HALF", flowButtonStyle))
-                    BeginSecondHalf();
-            }
-
-            if (matchFinished)
-            {
-                fullTimeStyle ??= CreatePanelStyle();
-                var panel = HubTheme.CenteredPanel(
-                    Mathf.Min(Screen.width * 0.7f, 680f),
-                    Mathf.Min(Mathf.Max(Screen.height * 0.36f, cupShootoutPending ? 396f : 368f),
-                        cupShootoutPending ? 412f : 384f),
-                    12f);
-                GUI.Box(panel, string.Empty, panelStyle);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 12f, panel.width - 24f, 20f), "SOCCER 27",
-                    brandStyle);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 32f, panel.width - 24f, 42f),
-                    cupShootoutPending ? "PENALTIES" : "FULL TIME", fullTimeStyle);
-                DrawModalScore(new Rect(panel.x + 16f, panel.y + 78f, panel.width - 32f, 64f), 40f);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 146f, panel.width - 24f, 20f),
-                    $"{homeTeamName}  {homeScore}  —  {awayScore}  {awayTeamName}", labelSmallStyle);
-                GUI.Label(new Rect(panel.x + 12f, panel.y + 166f, panel.width - 24f, 18f),
-                    $"{CurrentMinute():00}'", clockStyle);
-                if (cupShootoutPending)
-                    GUI.Label(new Rect(panel.x + 12f, panel.y + 186f, panel.width - 24f, 30f),
-                        $"SHOOTOUT  {cupShootout.UserScore} — {cupShootout.OpponentScore}  •  {(cupShootout.UserWon ? homeTeamName + " ADVANCE" : awayTeamName + " ADVANCE")}",
-                        labelSmallStyle);
-                DrawMatchStats(panel, panel.y + (cupShootoutPending ? 218f : 194f));
-                if (GUI.Button(new Rect(panel.x + panel.width * 0.15f, panel.yMax - 72f,
-                    panel.width * 0.7f, 52f), "SAVE RESULT & RETURN TO CAREER", flowButtonStyle))
-                    CompleteCareerMatch();
-            }
         }
 
         private int CurrentMinute()
         {
             return Mathf.Clamp(half * 45 + Mathf.FloorToInt(halfElapsed / HalfDurationSeconds * 45f), 0, 90);
-        }
-
-        private void DrawMatchStats(Rect panel, float top)
-        {
-            GUI.Label(new Rect(panel.x + 12f, top, panel.width - 24f, 18f), "MATCH STATS", brandStyle);
-
-            var possessionTotal = homePossession + awayPossession;
-            var homePossessionPercent = possessionTotal > 0.01f
-                ? Mathf.RoundToInt(homePossession / possessionTotal * 100f)
-                : 50;
-            var awayPossessionPercent = 100 - homePossessionPercent;
-            var contentX = panel.x + 18f;
-            var contentWidth = panel.width - 36f;
-            var sideWidth = contentWidth * 0.25f;
-            var metricWidth = contentWidth - sideWidth * 2f;
-            var rowY = top + 18f;
-            DrawMatchStatRow(contentX, rowY, sideWidth, metricWidth,
-                $"{homePossessionPercent}%", "POSSESSION", $"{awayPossessionPercent}%");
-            DrawMatchStatRow(contentX, rowY + 16f, sideWidth, metricWidth,
-                homeShots.ToString(), "SHOTS", awayShots.ToString());
-            DrawMatchStatRow(contentX, rowY + 32f, sideWidth, metricWidth,
-                homeShotsOnTarget.ToString(), "ON TARGET", awayShotsOnTarget.ToString());
-            DrawMatchStatRow(contentX, rowY + 48f, sideWidth, metricWidth,
-                homeTacklesWon.ToString(), "TACKLES WON", awayTacklesWon.ToString());
-        }
-
-        private void DrawMatchStatRow(float x, float y, float sideWidth, float metricWidth,
-            string homeValue, string metric, string awayValue)
-        {
-            GUI.Label(new Rect(x, y, sideWidth, 14f), homeValue, statStyle);
-            GUI.Label(new Rect(x + sideWidth, y, metricWidth, 14f), metric, statStyle);
-            GUI.Label(new Rect(x + sideWidth + metricWidth, y, sideWidth, 14f), awayValue, statStyle);
-        }
-
-        private void DrawModalScore(Rect area, float crestSize)
-        {
-            var mid = area.x + area.width * 0.5f;
-            var crestY = area.y + (area.height - crestSize) * 0.5f;
-            var crestFont = HubTheme.ResponsiveFontSize(78f, 7, 12);
-            HubTheme.Crest(new Rect(mid - area.width * 0.27f - crestSize * 0.5f, crestY, crestSize, crestSize),
-                ClubPrimary32(homeClub), ClubSecondary32(homeClub), CrestInitials(homeClub, homeTeamName),
-                crestFont);
-            HubTheme.Crest(new Rect(mid + area.width * 0.27f - crestSize * 0.5f, crestY, crestSize, crestSize),
-                ClubPrimary32(awayClub), ClubSecondary32(awayClub), CrestInitials(awayClub, awayTeamName),
-                crestFont);
-            GUI.Label(new Rect(area.x, area.y, area.width, area.height), $"{homeScore}  —  {awayScore}",
-                scoreStyle);
         }
 
         private static string CrestInitials(WorldClub club, string teamName)
@@ -2816,12 +2527,6 @@ namespace FC2026.Core
                 (charging ? "PWR  " : "STA  ") + Mathf.RoundToInt(value * 100f) + "%", playerLabelStyle);
             HubTheme.Bar(new Rect(split, strip.yMax - 9f, available, 5f), value, color);
             return strip.yMax;
-        }
-
-        private static GUIStyle CreatePanelStyle()
-        {
-            return HubTheme.Label(
-                HubTheme.ResponsiveFontSize(16f, 28, 54), HubTheme.TextColor, TextAnchor.MiddleCenter, true, true);
         }
 
         private void UpdateCommentary()

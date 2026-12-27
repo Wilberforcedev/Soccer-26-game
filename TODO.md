@@ -89,6 +89,8 @@
 ## Mobile quality
 
 - [x] Add a match pause/resume overlay with mobile touch and desktop keyboard controls.
+- [x] Share a safe-area layout for goals, match statistics and actions at pause, half time and full time.
+- [x] Show scorers, assists, own goals and running scores across both halves. Check final-frame goals before the whistle.
 - [ ] Profile the active Unity scene on a mid-range Android device.
 - [ ] Tune rendering and input responsiveness after the first on-device review.
 

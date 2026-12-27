@@ -1,0 +1,68 @@
+using FC2026.Core;
+using NUnit.Framework;
+using UnityEngine;
+
+public sealed class MatchReviewLayoutTests
+{
+    // Adjacent rows can share an edge with subpixel rounding differences.
+    private const float Epsilon = .001f;
+
+    [TestCase(0, 0, 568, 320)]
+    [TestCase(47, 12, 750, 357)]
+    [TestCase(0, 0, 1024, 768)]
+    [TestCase(0, 0, 1920, 1080)]
+    public void ReviewFitsWithEmptyFullAndPagedGoalLists(int x, int y, int width, int height)
+    {
+        var safe = new Rect(x, y, width, height);
+        Inside(safe, MatchReviewLayout.GoalCard(safe));
+        int capacity = new MatchReviewLayout(safe, 0).Rows;
+        Assert.That(capacity, Is.Positive);
+        foreach (int goals in new[] { 0, capacity, capacity + 1, 23 })
+        {
+            var view = new MatchReviewLayout(safe, goals);
+            Inside(safe, view.Panel);
+            var areas = new[] { view.Header, view.Score, view.StatsTab, view.GoalsTab, view.Content, view.Actions };
+            for (int i = 0; i < areas.Length; i++)
+            {
+                Inside(view.Panel, areas[i]);
+                for (int j = 0; j < i; j++)
+                    Assert.That(areas[i].Overlaps(areas[j]), Is.False, $"{areas[i]} overlaps {areas[j]}");
+            }
+
+            for (int i = 0; i < 5; i++)
+            {
+                Inside(view.Actions, view.Action(i));
+                if (i > 0) Assert.That(view.Action(i).yMin, Is.GreaterThan(view.Action(i - 1).yMax));
+            }
+
+            Assert.That(view.Rows, Is.Positive);
+            Assert.That(view.Pages * view.Rows, Is.GreaterThanOrEqualTo(goals));
+            if (goals > 0) Assert.That((view.Pages - 1) * view.Rows, Is.LessThan(goals), "Empty last page");
+            if (goals <= capacity)
+            {
+                Assert.That(view.Pages, Is.EqualTo(1));
+                Assert.That(view.Pager, Is.EqualTo(Rect.zero));
+            }
+            else
+            {
+                Assert.That(view.Pages, Is.GreaterThan(1));
+                Inside(view.Content, view.Pager);
+            }
+            for (int i = 0; i < view.Rows && i < goals; i++)
+            {
+                var row = view.GoalRow(i);
+                Inside(view.Content, row);
+                if (i > 0) Assert.That(row.yMin + Epsilon, Is.GreaterThanOrEqualTo(view.GoalRow(i - 1).yMax));
+                if (view.Pages > 1) Assert.That(row.yMax, Is.LessThan(view.Pager.yMin));
+            }
+        }
+    }
+
+    private static void Inside(Rect parent, Rect child)
+    {
+        Assert.That(child.width > 0f && child.height > 0f, Is.True, $"Empty area {child}");
+        Assert.That(child.xMin >= parent.xMin - Epsilon && child.xMax <= parent.xMax + Epsilon &&
+                    child.yMin >= parent.yMin - Epsilon && child.yMax <= parent.yMax + Epsilon,
+                    Is.True, $"{child} outside {parent}");
+    }
+}

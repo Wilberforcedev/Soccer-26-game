@@ -26,6 +26,8 @@ namespace FC2026.Gameplay
         private Material trailMaterial;
         private MatchBallVisual visual;
         private FootballPlayerController owner;
+        private readonly GoalAttribution<FootballPlayerController> attribution =
+            new(player => player != null ? player.TeamId : 0);
         private FootballPlayerController restartSecondTouchPlayer;
         private FootballPlayerController collisionTarget;
         private Collider[] collisionTargetColliders;
@@ -35,6 +37,12 @@ namespace FC2026.Gameplay
         private float lastTouchTime = -99f;
 
         public static BallController Instance { get; private set; }
+
+        internal (FootballPlayerController scorer, FootballPlayerController assist, string detail) GoalCredit(int teamId)
+        {
+            var last = LastKicker != null ? LastKicker.GetComponent<FootballPlayerController>() : null;
+            return attribution.Credit(teamId, last);
+        }
 
         public Rigidbody Body => body;
         public Transform LastKicker { get; private set; }
@@ -175,7 +183,9 @@ namespace FC2026.Gameplay
             var match = MatchManager3D.Instance;
             // A block or frame rebound ends the planned pass. A turf bounce does not.
             // Only player contacts change last touch and restart eligibility.
-            if (player != null || (IntendedReceiver != null && match != null && match.IsGoalFrame(collision.collider)))
+            var frame = player == null && match != null && match.IsGoalFrame(collision.collider);
+            if (frame) attribution.FrameContact();
+            if (player != null || frame)
                 IntendedReceiver = null;
 
             if (player == null || CheckRestartDoubleTouch(player))
@@ -192,6 +202,7 @@ namespace FC2026.Gameplay
                 return;
 
             // Deflections count as a touch, so throw-ins and corners go to the right team.
+            attribution.Contact(player);
             LastKicker = player.transform;
             lastTouchTime = Time.time;
         }
@@ -488,6 +499,7 @@ namespace FC2026.Gameplay
             IsDirectKickoffDelivery = false;
             if (TryApplyHeavyFirstTouch(player, keeperSave, receptionSpeed))
             {
+                attribution.Contact(player);
                 // A goalkeeper parry is a save, so the previous offside phase remains active.
                 // An outfield miscontrol is a deliberate attempt to play the ball and resets it.
                 if (!keeperSave && match != null)
@@ -501,6 +513,7 @@ namespace FC2026.Gameplay
             if (!player.IsGoalkeeper)
                 player.ReceiveTouch(Position, body.linearVelocity);
             CushionReception(player, keeperSave);
+            attribution.Control(player);
             ShieldPressure = null;
             owner = player;
             if (keeperSave)
@@ -604,12 +617,18 @@ namespace FC2026.Gameplay
             return true;
         }
 
+        internal void RecordDelivery(FootballPlayerController sender) => attribution.Pass(sender);
+
         public void SetIntendedReceiver(FootballPlayerController receiver)
         {
             IntendedReceiver = receiver != null && receiver != owner ? receiver : null;
+            if (LastKicker == null || !LastKicker.TryGetComponent<FootballPlayerController>(out var sender))
+                return;
+
+            // A cross can be aimed at space, with no pre-selected receiver.
+            if (owner == null) RecordDelivery(sender);
             var active = FootballPlayerController.ActiveUserPlayer;
             if (IntendedReceiver != null && active != null && receiver.TeamId == active.TeamId &&
-                LastKicker != null && LastKicker.TryGetComponent<FootballPlayerController>(out var sender) &&
                 sender.IsGoalkeeper && sender.TeamId == active.TeamId)
                 keeperOutletUser = active;
         }
@@ -622,6 +641,7 @@ namespace FC2026.Gameplay
             if (owner != null)
                 ReleasePossession(false);
 
+            attribution.Reset();
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
@@ -696,6 +716,7 @@ namespace FC2026.Gameplay
                 return;
 
             match?.RegisterKickoffTouch(player);
+            attribution.Reset();
             IntendedReceiver = null;
             IsDirectThrowInDelivery = false;
             IsIndirectFreeKickDelivery = false;
@@ -735,7 +756,13 @@ namespace FC2026.Gameplay
             RestoreCollisions();
         }
 
-        public void Kick(Vector3 direction, float power, float lift = 0.08f, Transform kicker = null, float curve = 0f)
+        public void Kick(Vector3 direction, float power, float lift = 0.08f, Transform kicker = null, float curve = 0f) =>
+            Launch(direction, power, lift, kicker, curve, false, false);
+
+        internal void Shoot(Vector3 direction, float power, float lift, Transform kicker, float curve, bool header = false) =>
+            Launch(direction, power, lift, kicker, curve, true, header);
+
+        private void Launch(Vector3 direction, float power, float lift, Transform kicker, float curve, bool shot, bool header)
         {
             var flat = new Vector3(direction.x, 0f, direction.z);
             if (flat.sqrMagnitude < 0.001f)
@@ -820,12 +847,26 @@ namespace FC2026.Gameplay
             body.angularVelocity = Vector3.up * Mathf.Clamp(curve, -14f, 14f);
             visual?.Launch(flat, speed, lift01);
 
+            if (shot && kickerController != null)
+            {
+                var position = Position;
+                var velocity = Velocity;
+                var onTarget = PitchBoundary.IsShotOnTarget(position.x, position.y, position.z,
+                    velocity.x, velocity.y, velocity.z, kickerController.TeamDirection, WorldRadius, Physics.gravity.y);
+                var detail = isPenalty ? "Penalty" : isDirectFreeKick ? "Free kick" : header ? "Header" : "";
+                attribution.Shot(kickerController, onTarget, detail);
+                match?.RecordShot(kickerController.TeamId, onTarget);
+            }
+            else
+                attribution.Reset();
+
             if (kickerController != null)
                 IgnoreCollisionsWith(kickerController, 0.22f);
         }
 
         public void ResetBall(Vector3 position)
         {
+            attribution.Reset();
             EndKeeperHold();
             owner = null;
             IntendedReceiver = null;
@@ -840,6 +881,7 @@ namespace FC2026.Gameplay
             cooldownUntil = 0f;
             lastTouchTime = -99f;
             RestoreCollisions();
+            body.position = position;
             transform.position = position;
             transform.rotation = Quaternion.identity;
             visual?.ResetPose(position);
