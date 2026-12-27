@@ -94,6 +94,7 @@ namespace FC2026.Core
         private bool squadListView;
         private WorldPlayer selectedPlayer;
         private int selectedKitSlot;
+        private CareerTrainingFocus selectedTrainingFocus = CareerTrainingFocus.Passing;
         private string browserConfederation = "UEFA";
         private string browserCountryId = string.Empty;
         private string pendingClubId = string.Empty;
@@ -950,6 +951,20 @@ namespace FC2026.Core
                 showSquadManagement = true;
                 return;
             }
+            var selectedPlayerId = selectedPlayer.Id;
+            CareerDevelopmentSystem.EnsureDevelopment(save);
+            selectedPlayer = CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .FirstOrDefault(player => player.Id == selectedPlayerId);
+            if (selectedPlayer == null)
+            {
+                showPlayerDetails = false;
+                showSquadManagement = true;
+                return;
+            }
+            var development = save.playerDevelopment.FirstOrDefault(item => item.playerId == selectedPlayer.Id);
+            if (development != null)
+                selectedTrainingFocus = (CareerTrainingFocus)development.focus;
+
             var contentTop = DrawHeader(panel, "PLAYER PROFILE", null, true, () =>
             {
                 showPlayerDetails = false;
@@ -987,11 +1002,12 @@ namespace FC2026.Core
                 ("SHOOTING", selectedPlayer.Shooting),
                 ("PASSING", selectedPlayer.Passing),
                 ("DEFENDING", selectedPlayer.Defending),
-                ("PHYSICAL", selectedPlayer.Physical)
+                ("PHYSICAL", selectedPlayer.Physical),
+                ("DRIBBLING", selectedPlayer.Dribbling)
             };
             var statsTop = contentTop + 72f;
             var rowHeight = Mathf.Clamp(panel.height * 0.085f, 38f, 58f);
-            var viewportHeight = Mathf.Max(40f, footerY - statsTop - 6f);
+            var viewportHeight = Mathf.Max(40f, footerY - statsTop - 30f);
             playerStatsScroll = GUI.BeginScrollView(new Rect(rightX, statsTop, rightWidth, viewportHeight),
                 playerStatsScroll, new Rect(0f, 0f, rightWidth - 16f, stats.Length * rowHeight));
             for (var i = 0; i < stats.Length; i++)
@@ -1005,10 +1021,40 @@ namespace FC2026.Core
             }
             GUI.EndScrollView();
 
-            if (GUI.Button(new Rect(x, footerY, width, 46f), "BACK TO SQUAD", buttonStyle))
+            var trainingPotential = development == null ? selectedPlayer.Overall : development.potential;
+            var trainingPoints = development == null ? 0 : development.trainingPoints;
+            GUI.Label(new Rect(x, footerY - 22f, width, 18f),
+                $"POTENTIAL {trainingPotential}  •  TRAINING {trainingPoints}/{CareerDevelopmentSystem.PointsPerAttributeGain}",
+                cardCaptionStyle);
+
+            var buttonGap = 6f;
+            var backWidth = width * 0.29f;
+            var focusWidth = width * 0.34f;
+            var trainWidth = width - backWidth - focusWidth - buttonGap * 2f;
+            if (GUI.Button(new Rect(x, footerY, backWidth, 46f), "BACK", buttonStyle))
             {
                 showPlayerDetails = false;
                 showSquadManagement = true;
+            }
+
+            if (GUI.Button(new Rect(x + backWidth + buttonGap, footerY, focusWidth, 46f),
+                "FOCUS: " + selectedTrainingFocus.ToString().ToUpperInvariant(), buttonStyle))
+            {
+                var nextFocus = ((int)selectedTrainingFocus + 1) % Enum.GetValues(typeof(CareerTrainingFocus)).Length;
+                selectedTrainingFocus = (CareerTrainingFocus)nextFocus;
+            }
+
+            if (GUI.Button(new Rect(x + backWidth + focusWidth + buttonGap * 2f, footerY, trainWidth, 46f),
+                "TRAIN PLAYER", primaryButtonStyle))
+            {
+                if (CareerDevelopmentSystem.TrainPlayer(save, selectedPlayer.Id, selectedTrainingFocus,
+                    out var trainingMessage))
+                {
+                    CareerSaveSystem.Save(save);
+                    selectedPlayer = CareerTransferSystem.GetSquad(save, save.managedClubId)
+                        .FirstOrDefault(player => player.Id == selectedPlayerId);
+                }
+                notice = trainingMessage;
             }
         }
 
