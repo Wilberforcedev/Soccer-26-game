@@ -151,6 +151,48 @@ namespace FC2026.Tests
                 CareerTransferSystem.ClubOf(secondCareer, player.Id));
         }
 
+
+        [Test]
+        public void SeasonChangeExpiresContractsWithoutBreakingSquadRules()
+        {
+            var save = CreateCareer();
+            var originalSquad = CareerTransferSystem.GetSquad(save, save.managedClubId);
+            var departingPlayer = originalSquad
+                .Where(player => player.Position != PlayerPosition.Goalkeeper)
+                .OrderBy(player => player.Overall)
+                .First();
+
+            foreach (var contract in save.contracts)
+                contract.expirySeason = save.season;
+
+            CareerTransferSystem.ProcessSeasonChange(save);
+
+            var remaining = CareerTransferSystem.GetSquad(save, save.managedClubId);
+            Assert.GreaterOrEqual(remaining.Length, CareerTransferSystem.MinimumSquadSize);
+            Assert.GreaterOrEqual(remaining.Count(player => player.Position == PlayerPosition.Goalkeeper), 1);
+            Assert.AreEqual(string.Empty, CareerTransferSystem.ClubOf(save, departingPlayer.Id));
+            Assert.AreEqual(0, CareerTransferSystem.ContractExpiry(save, departingPlayer.Id));
+            Assert.IsTrue(save.contracts.All(contract =>
+                CareerTransferSystem.ClubOf(save, contract.playerId) == save.managedClubId));
+            Assert.IsTrue(save.contracts.All(contract => contract.expirySeason >= save.season));
+            Assert.IsTrue(CareerTransferSystem.DataIsValid(save));
+        }
+
+        [Test]
+        public void ContractRenewalExtendsFromTheLaterExistingExpiry()
+        {
+            var save = CreateCareer();
+            var player = CareerTransferSystem.GetSquad(save, save.managedClubId)[0];
+            var existingExpiry = save.season + 4;
+            var contract = save.contracts.Single(item => item.playerId == player.Id);
+            contract.expirySeason = existingExpiry;
+
+            Assert.IsTrue(CareerTransferSystem.RenewContract(save, player.Id, out var message), message);
+
+            Assert.AreEqual(existingExpiry + CareerTransferSystem.ContractYears,
+                CareerTransferSystem.ContractExpiry(save, player.Id));
+        }
+
         private static CareerSaveData CreateCareer()
         {
             var club = WorldDatabase.GetLeagueClubs(WorldDatabase.DefaultLeagueId)[0];
