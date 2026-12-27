@@ -105,7 +105,7 @@ namespace FC2026.Core
                 record.trainingPoints = 0;
 
             if (record.trainingPoints + TrainingPointsPerSession >= PointsPerAttributeGain &&
-                !CanImprove(player, record, focus))
+                !CanImprove(player, focus))
             {
                 message = player.Name + " cannot improve that attribute further.";
                 return false;
@@ -128,7 +128,7 @@ namespace FC2026.Core
 
                 var totalGains = record.paceBonus + record.shootingBonus + record.passingBonus
                                  + record.defendingBonus + record.physicalBonus + record.dribblingBonus;
-                if (totalGains % 3 == 0 && player.Overall + record.overallBonus < record.potential)
+                if (totalGains % 3 == 0 && player.Overall < record.potential)
                     record.overallBonus++;
                 message = player.Name + " improved their " + FocusName(focus) + ".";
             }
