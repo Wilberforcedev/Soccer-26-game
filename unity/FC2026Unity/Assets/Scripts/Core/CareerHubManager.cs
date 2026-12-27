@@ -953,15 +953,6 @@ namespace FC2026.Core
                 return;
             }
             var selectedPlayerId = selectedPlayer.Id;
-            CareerDevelopmentSystem.EnsureDevelopment(save);
-            selectedPlayer = CareerTransferSystem.GetSquad(save, save.managedClubId)
-                .FirstOrDefault(player => player.Id == selectedPlayerId);
-            if (selectedPlayer == null)
-            {
-                showPlayerDetails = false;
-                showSquadManagement = true;
-                return;
-            }
             var development = save.playerDevelopment.FirstOrDefault(item => item.playerId == selectedPlayer.Id);
             if (development != null && trainingFocusPlayerId != selectedPlayer.Id)
             {
