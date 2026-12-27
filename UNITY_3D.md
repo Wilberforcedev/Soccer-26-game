@@ -101,7 +101,7 @@ At the same rollover, every AI club in the managed division runs a deterministic
 - **WASD / Arrow keys** — move
 - **Shift** — sprint
 - **Space** — shoot
-- **E** — pass to a teammate
+- **E** — aim with the green radar ring and release to pass. Hold until LOB appears to lift the ball.
 - **Q** — through ball
 - **X** — tackle
 - **Tab** — switch to an outfielder near the projected ball position
@@ -111,10 +111,10 @@ Aim with the movement keys or joystick when passing. Aiming back lets you pick a
 ### Android
 
 - **Virtual joystick (bottom left)** — move with analog direction and speed
-- **Sprint / Shoot / Pass / Through / Tackle / Chip / Finesse (bottom right)** — perform the selected action
+- **Sprint / Shoot / Pass / THRU / Tackle / Chip / Finesse (bottom right)** — perform the selected action
 - **Switch** — select an outfielder near the projected ball position
 
-Passes select a teammate based on the direction of play; through balls lead the runner. Shots are aimed toward goal, with separate chip and finesse options. The match HUD shows the score and restart banner. Goalkeepers use goalkeeper AI and have distinct kit colours. Balls that leave the playable area are returned to the centre for a restart.
+The radar and player strip preview the likely receiver while you hold Pass. A second finger can toggle the radar while you steer. Through balls lead the runner. Shots are aimed toward goal, with separate chip and finesse options. The match HUD shows the score and restart banner. Goalkeepers use goalkeeper AI and have distinct kit colours. The exit point and last touch determine whether play restarts with a throw-in, corner or goal kick.
 
 ## Android project settings
 

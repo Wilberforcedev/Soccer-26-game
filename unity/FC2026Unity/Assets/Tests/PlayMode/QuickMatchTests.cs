@@ -561,9 +561,31 @@ public sealed class QuickMatchTests
         yield return new WaitForSeconds(0.2f);
         Assert.That(match.RemainingMatchFraction, Is.EqualTo(clock));
         CheckKickoff(players, ball, match);
+        if (!Application.isMobilePlatform)
+        {
+            // Supply a held button in the Editor without a physical touch device.
+            taker.SetMobilePassHeld(true);
+            yield return new WaitForSeconds(.32f);
+            Assert.That(taker.LobReady, Is.True);
+            match.SendMessage("PauseMatch");
+            try
+            {
+                Assert.That(match.Live, Is.False);
+                Assert.That(taker.PassHold01, Is.Zero);
+            }
+            finally
+            {
+                match.SendMessage("ResumeMatch");
+            }
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            Assert.That(ball.Owner, Is.SameAs(taker), "Pause must cancel the charge without passing");
+        }
         var origin = ball.Body.position;
+        var expectedReceiver = taker.PreviewPassTarget(false);
+        Assert.That(expectedReceiver, Is.Not.Null);
         Assert.That(taker.AttemptPass(false), Is.True);
-        Assert.That(ball.IntendedReceiver, Is.Not.Null);
+        Assert.That(ball.IntendedReceiver, Is.SameAs(expectedReceiver));
         Assert.That(match.IsKickoffTaker(taker), Is.False);
         Assert.That(ball.Owner, Is.Null);
         yield return new WaitForFixedUpdate();

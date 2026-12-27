@@ -14,7 +14,8 @@ namespace FC2026.Gameplay
         private const float SwitchCycleWindow = 1.1f;
         private const float MaxTackleBallHeight = 1.55f;
         private const float ShotChargeDuration = 0.9f;
-        private const float LoftPassHoldDuration = 0.28f;
+        // Preserve the original release threshold and fill the meter at that point.
+        private const float LobThreshold = 0.28f * 0.85f;
         private const float CrossChargeDuration = 0.75f;
         internal const float HeaderContactMinHeight = 1.25f;
         internal const float HeaderContactMaxHeight = 2.35f;
@@ -113,7 +114,8 @@ namespace FC2026.Gameplay
         public PlayerPlayStyle PlayStyles => playStyles;
         public string PlayStyleNames => playStyles.ToDisplayNames();
         public float ShotCharge01 => Mathf.Clamp01(shotChargeTime / ShotChargeDuration);
-        public float PassHold01 => Mathf.Clamp01(passHoldTime / LoftPassHoldDuration);
+        public float PassHold01 => Mathf.Clamp01(passHoldTime / LobThreshold);
+        public bool LobReady => passHoldTime >= LobThreshold;
         public float DinkHold01 => Mathf.Clamp01(dinkHoldTime / 0.65f);
         public float CrossHold01 => Mathf.Clamp01(crossHoldTime / CrossChargeDuration);
         public float ContactSpeedFactor => offBalanceTimer > 0f ? offBalanceSpeedFactor : 1f;
@@ -284,11 +286,11 @@ namespace FC2026.Gameplay
             var passHeld = mobilePassHeld || Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.JoystickButton2);
             if (passHeld)
             {
-                passHoldTime = Mathf.Min(LoftPassHoldDuration, passHoldTime + Time.deltaTime);
+                passHoldTime = Mathf.Min(LobThreshold, passHoldTime + Time.deltaTime);
             }
             else if (passInputHeld)
             {
-                if (passHoldTime >= LoftPassHoldDuration * 0.85f)
+                if (LobReady)
                     QueueLoftedPass();
                 else
                     QueuePass();
@@ -667,10 +669,8 @@ namespace FC2026.Gameplay
 
         private Vector2 ReadMove()
         {
-            var move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
-            if (Application.isMobilePlatform)
-                move = mobileMove;
-            return Vector2.ClampMagnitude(move, 1f);
+            if (Application.isMobilePlatform) return mobileMove;
+            return Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
         }
 
         private bool ReadSprint()
@@ -683,6 +683,32 @@ namespace FC2026.Gameplay
         {
             mobileMove = Vector2.ClampMagnitude(direction, 1f);
             mobileSprint = sprint;
+        }
+
+        // A dropped or interrupted touch must not run the usual release-to-kick path.
+        // Leave unrelated fingers and already queued actions alone.
+        internal void CancelInterruptedCharges(MatchTouchControls touches)
+        {
+            if (touches.Canceled(MatchControl.Shoot))
+            {
+                shotChargeInputHeld = false;
+                shotChargeTime = 0f;
+            }
+            if (touches.Canceled(MatchControl.Pass))
+            {
+                passInputHeld = false;
+                passHoldTime = 0f;
+            }
+            if (touches.Canceled(MatchControl.Cross))
+            {
+                crossInputHeld = false;
+                crossHoldTime = 0f;
+            }
+            if (touches.Canceled(MatchControl.Dink))
+            {
+                dinkInputHeld = dinkedThroughPassQueued = false;
+                dinkHoldTime = 0f;
+            }
         }
 
         public void SetMobileShotHeld(bool held) => mobileShotHeld = held;
@@ -1390,6 +1416,18 @@ namespace FC2026.Gameplay
             return true;
         }
 
+        // Read-only selection for the radar. Re-evaluate at release so a moving
+        // defender can close a lane or play a teammate offside during the hold.
+        public FootballPlayerController PreviewPassTarget(bool lofted, Vector2? aimOverride = null)
+        {
+            if (!IsUserControlled || !HasBall || kickLock > 0f)
+                return null;
+
+            var match = MatchManager3D.Instance;
+            var isThrowIn = match != null && match.IsThrowInTaker(this);
+            return FindPassTarget(false, lofted || isThrowIn, isThrowIn, aimOverride);
+        }
+
         public bool AttemptPass(bool throughBall, bool lofted = false, bool dinked = false,
             float dinkPower01 = 0f, Vector2? aimOverride = null)
         {
@@ -1411,8 +1449,7 @@ namespace FC2026.Gameplay
             if (dinked)
                 return AttemptManualDinkedPass(ball, dinkPower01, throughBall);
 
-            var allowOffsideTarget = match != null && match.HasOffsideRestartExemption(this);
-            var target = FindPassTarget(throughBall, lofted, allowOffsideTarget, isThrowIn, aimOverride);
+            var target = FindPassTarget(throughBall, lofted, isThrowIn, aimOverride);
             if (target == null)
                 return false;
 
@@ -1498,8 +1535,8 @@ namespace FC2026.Gameplay
             return true;
         }
 
-        private FootballPlayerController FindPassTarget(bool throughBall, bool lofted, bool allowOffsideTarget,
-            bool isThrowIn, Vector2? aimOverride)
+        private FootballPlayerController FindPassTarget(bool throughBall, bool lofted, bool isThrowIn,
+            Vector2? aimOverride)
         {
             var ball = BallController.Instance;
             var origin = ball != null ? ball.Position : transform.position;
@@ -1511,7 +1548,9 @@ namespace FC2026.Gameplay
             var bestScore = float.MinValue;
             FootballPlayerController nearestOutlet = null;
             var nearestDistance = float.MaxValue;
-            var kickoff = MatchManager3D.Instance != null && MatchManager3D.Instance.IsKickoffTaker(this);
+            var match = MatchManager3D.Instance;
+            var kickoff = match != null && match.IsKickoffTaker(this);
+            var allowOffsideTarget = match != null && match.HasOffsideRestartExemption(this);
             var aim = IsUserControlled ? (aimOverride ?? ReadMove()) : Vector2.zero;
             var directed = !isThrowIn && !kickoff && aim.sqrMagnitude > 0.04f;
             if (directed)

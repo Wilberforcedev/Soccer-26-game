@@ -105,6 +105,8 @@ Steer left or right as you shoot to choose a side of the goal. Keep the stick ce
 
 Run with a through ball to cushion it and reduce the chance of a heavy touch. Both teams can contest a targeted pass after 0.06 seconds. The kicker still has to wait at least 0.24 seconds.
 
+**Pass preview** — Hold **E** or **Pass** while in possession. The player strip shows the likely receiver’s shirt number and the radar draws a green ring around them. Steer to change the target. The meter fills until the pass becomes a lob. If you see **NO TARGET**, change your aim or wait for a teammate to get open. The game checks the lane again when you kick. Yellow marks the intended receiver once the ball is in flight.
+
 Aim with the movement keys or joystick when passing. Aiming back lets you pick a deeper defender or goalkeeper. On a clean reception by your intended outfield teammate, control and the camera move to that player. Use Pass & Follow to keep controlling the passer during the run. Switching while the ball travels overrides the automatic handoff.
 
 **Standing tackles** — Defenders reach with the near boot for wide challenges and favour their preferred foot for central ones. Face the ball and approach from the exposed side. A carrier holding Shield can block a tackle from directly behind. CPU defenders step around the carrier to find another angle. On mobile, the Tackle button shows recovery time. Collecting a loose ball does not add to tackles won.
@@ -113,7 +115,7 @@ Aim with the movement keys or joystick when passing. Aiming back lets you pick a
 
 **Off-ball movement** — Runners anticipate where they can meet a pass. After a short completed pass, the previous ball carrier briefly offers a diagonal return option. A manually triggered run takes priority.
 
-**One-touch passing** — While your pass is travelling, aim and release Pass or Lob, or tap Through, within 0.35 seconds of reception. The intended outfielder plays your latest command immediately after a clean touch. If no teammate is available, you keep possession. A block, manual switch or pause cancels the command. Holding Pass across the reception keeps charging the lob.
+**One-touch passing** — While your pass is travelling, aim and release Pass or Lob, or tap THRU, within 0.35 seconds of reception. The intended outfielder plays your latest command immediately after a clean touch. If no teammate is available, you keep possession. A block, manual switch or pause cancels the command. Holding Pass across the reception keeps charging the lob.
 
 **Headers** — Aim a cross near an onside teammate in the box. Use more power for a long delivery. Release Shoot in the last 0.35 seconds before the ball reaches them. The receiver uses your aim and power if the ball comes within 0.85 metres and is 1.25 to 2.35 metres high. A high delivery prompts a jump and a low one prompts a stoop. The receiver turns toward the incoming cross and nods along the shot direction. You take control after the header.
 
@@ -121,9 +123,15 @@ Aim with the movement keys or joystick when passing. Aiming back lets you pick a
 
 ### Android
 
-Tap the radar to collapse it and tap **MAP** to reopen it. Cyan circles mark your team and coral squares mark opponents. The cyan ring follows your controlled player, yellow marks the intended teammate and white marks the ball. The map keeps the same orientation after halftime and hides when space is too tight.
+Start a drag on the joystick and steer in the direction you want to move on screen. You can drag beyond its rim. Use another finger to hold **Sprint**, tap **Switch** or collapse the radar while you run. Tap **MAP** to reopen it. The map stays north-up in both halves. Cyan circles mark your team, coral squares mark opponents and white marks the ball.
 
-Use the virtual joystick to move. The on-screen buttons provide sprint, shoot, pass, through ball, tackle, pressure, jockey, player switching, chip shot or cross, finesse shot, shielding, and low-driven shot. When defending, hold **Jockey** to face and track the ball carrier while moving. When carrying the ball, hold **Dink** to charge a manual low-arc pass; aim with the joystick and release to pass. While holding **Dink**, tap **Through** to choose a manual dinked through pass. Tap **Shoot** when a high loose cross is within reach to attempt a header. When carrying the ball in a wide attacking position, hold **Cross** to charge power, aim with the joystick, and release to deliver. Outside the crossing area, the **Chip** button remains available. The **Run** button sends an off-ball teammate on a limited curved run when your team has possession. When carrying the ball, tap **Follow** to make the passer continue with a curved run after the next pass. At your team’s corners, move the selected attacker into space, hold **Avoid** to move through opponents or **Shield** to hold position, then tap **Deliver** to take control of the taker. Hold **Shoot** to charge power and hold **Pass/Lob** to play a lofted pass. At a throw-in, tap **Pass/Lob** to send an overhead throw to a teammate. Team tactics, opponent difficulty, and teammate AI difficulty can be changed independently from the pause menu.
+- **Pass** plays a ground pass. Hold until the label changes to **LOB** for a lofted pass. At a throw-in, tap **Throw**.
+- Tap **THRU** to play into space. Hold **Dink**, aim and release for a shallow pass. Tap **THRU** while holding **Dink** to lead the runner.
+- Hold **Shoot** for power or tap it to head a reachable cross. **Low**, **Finesse** and **Chip** provide other finishes. In wide attacking positions, hold **Cross** in place of **Chip**, aim and release.
+- Tap **Run** to send a teammate forward or **Follow** to run after your own pass. Hold **Shield** to protect possession.
+- Use **Tackle** to challenge for the ball, **Press** to call a teammate and **Jockey** to face the carrier as you move.
+- At corners, position the attacker, hold **Avoid** to slip through opponents or **Shield** to stand your ground, then tap **Deliver** to control the taker.
+- Pausing clears charged actions. Use the pause menu to change tactics, opponent difficulty and teammate difficulty independently.
 
 ## Android builds
 

@@ -27,6 +27,8 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Confirm both teams, the ball, goals, camera and HUD appear.
 - [ ] Move the controlled player in all four directions and diagonally.
 - [ ] Sprint, release sprint, and confirm movement returns to normal.
+- [ ] Hold Pass or E while aiming left and right. Check the green ring and the shirt number on the player strip agree. Check that the meter fills as the label changes to LOB, and yellow follows the actual receiver after release.
+- [ ] Pause while charging a pass or shot. Release while paused. Resume and confirm the player keeps the ball.
 - [ ] Pass, through-pass, shoot, chip, finesse and tackle.
 - [ ] Switch controlled players repeatedly, including while the ball is moving.
 - [ ] Confirm possession changes correctly after a pass, interception and tackle.
@@ -51,6 +53,11 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Install and cold-launch the APK.
 - [ ] Confirm landscape orientation and UI safe areas.
 - [ ] Verify every touch control responds and touch targets do not overlap.
+- [ ] Push up in each half and check movement is towards the top of the screen. Drag beyond the rim, then release. Check movement stops only on release.
+- [ ] Steer and sprint while switching players. Check the new player keeps moving and the camera follows immediately.
+- [ ] Keep steering while collapsing and reopening the radar in open play and corner setup. Check for a single toggle per tap.
+- [ ] Hold Dink, tap THRU with another finger and release Dink. Check for a single through pass.
+- [ ] Drag a tackle touch onto Shoot and release it. Confirm neither action fires.
 - [ ] Play continuously for at least 10 minutes.
 - [ ] Record average and worst observed frame rate/frame time, memory use and device temperature.
 - [ ] Background and resume the app; verify the match and controls remain usable.

@@ -7,6 +7,8 @@ using FC2026.World;
 
 namespace FC2026.Core
 {
+    // Sample touches before the player's Update detects a press or release.
+    [DefaultExecutionOrder(-10)]
     public sealed class MatchManager3D : MonoBehaviour
     {
         private const float PitchWidth = PitchBoundary.PitchWidth;
@@ -90,7 +92,9 @@ namespace FC2026.Core
         private GUIStyle playerLabelStyle;
         private PlayerPortraitCache portraitCache;
         private readonly TacticalRadar radar = new();
+        private readonly MatchTouchControls touches = new();
         private static float JoystickRadius => Mathf.Clamp(Screen.height * 0.115f, 64f, 94f);
+        private FootballPlayerController passPreview;
         private FootballPlayerController meterPlayer;
         private string meterName;
         private string meterNumber;
@@ -99,8 +103,6 @@ namespace FC2026.Core
         private GUIStyle pauseCloseStyle;
         private GUIStyle actionPrimaryStyle;
         private GUIStyle actionSecondaryStyle;
-        private GUIStyle actionChargePrimaryStyle;
-        private GUIStyle actionChargeSecondaryStyle;
         private int styleScreenWidth = -1;
         private int styleScreenHeight = -1;
 
@@ -274,8 +276,9 @@ namespace FC2026.Core
         private void OnApplicationPause(bool isPaused)
         {
             // Keep active matches paused after a phone call or app switch.
-            if (isPaused && live)
-                PauseMatch();
+            if (!isPaused) return;
+            if (live) PauseMatch();
+            else if (cornerPrepActive) ResetMatchInput();
         }
 
         private void ResolveTeamNames(CareerSaveData career)
@@ -347,6 +350,9 @@ namespace FC2026.Core
             if (userPlayer == null || !userPlayer.IsUserControlled)
                 FindUserPlayer();
 
+            if (Application.isMobilePlatform)
+                UpdateMobileControls();
+
             if (halfTimePending || !live)
                 return;
 
@@ -403,12 +409,23 @@ namespace FC2026.Core
             hasPreviousBallPosition = true;
         }
 
+        // Share a single selection between the meter and the radar, even when
+        // IMGUI invokes OnGUI several times during the same frame.
+        private void LateUpdate()
+        {
+            var player = FootballPlayerController.ActiveUserPlayer;
+            passPreview = live && player != null && player.PassHold01 > 0f
+                ? player.PreviewPassTarget(player.LobReady)
+                : null;
+        }
+
         private void PauseMatch()
         {
             if (!live || paused)
                 return;
 
             ball?.CancelOneTouchAction();
+            ResetMatchInput();
             paused = true;
             live = false;
             Time.timeScale = 0f;
@@ -1445,6 +1462,8 @@ namespace FC2026.Core
             var selectedAI = selected.GetComponent<SimpleFootballAI>();
             if (selectedAI != null) selectedAI.enabled = false;
             selected.SetUserControlled(true);
+            if (Application.isMobilePlatform)
+                selected.SetMobileMove(touches.Move, touches.Held(MatchControl.Sprint));
             userPlayer = selected;
             broadcastCamera?.SetControlledPlayer(selected.transform);
         }
@@ -2290,7 +2309,6 @@ namespace FC2026.Core
                 playerLabelStyle = labelSmallStyle = commentaryStyle = fullTimeStyle = null;
                 teamNameStyle = clockStyle = brandStyle = scoreboardStyle = statStyle = null;
                 pauseIconStyle = pauseCloseStyle = actionPrimaryStyle = actionSecondaryStyle = null;
-                actionChargePrimaryStyle = actionChargeSecondaryStyle = null;
             }
 
             scoreStyle ??= HubTheme.Label(
@@ -2324,13 +2342,11 @@ namespace FC2026.Core
             pauseIconStyle ??= HubTheme.CircleButton(HubTheme.ResponsiveFontSize(46f, 13, 20));
             pauseCloseStyle ??= HubTheme.CircleButton(HubTheme.ResponsiveFontSize(52f, 12, 18));
 
-            var safeArea = Screen.safeArea;
-            var safeTop = Screen.height - safeArea.yMax;
-            var boardWidth = Mathf.Min(Mathf.Clamp(safeArea.width * 0.62f, 320f, 720f),
-                Mathf.Max(0f, safeArea.width - 24f));
-            var boardHeight = Mathf.Clamp(safeArea.height * 0.115f, 78f, 102f);
-            var boardRect = new Rect(
-                safeArea.xMin + (safeArea.width - boardWidth) * 0.5f, safeTop + 8f, boardWidth, boardHeight);
+            var safeArea = SafeGuiArea();
+            var safeTop = safeArea.yMin;
+            var boardRect = MatchTouchControls.Scoreboard(safeArea);
+            var boardWidth = boardRect.width;
+            var boardHeight = boardRect.height;
             GUI.Box(boardRect, GUIContent.none, scoreboardStyle);
 
             var boardPad = Mathf.Clamp(boardWidth * 0.02f, 8f, 14f);
@@ -2368,23 +2384,18 @@ namespace FC2026.Core
             {
                 if (live)
                 {
-                    var pauseSize = Mathf.Clamp(safeArea.height * 0.08f, 42f, 56f);
-                    var pauseRect = new Rect(safeArea.xMax - pauseSize - 12f, safeTop + 12f, pauseSize, pauseSize);
-                    if (GUI.Button(pauseRect, "II", pauseIconStyle))
+                    var pauseRect = MatchTouchControls.PauseButton(safeArea);
+                    if (Application.isMobilePlatform)
+                        GUI.Box(pauseRect, "II", pauseIconStyle);
+                    else if (GUI.Button(pauseRect, "II", pauseIconStyle))
                         PauseMatch();
                 }
-                if (!paused && (broadcastCamera == null || !broadcastCamera.ShowingCelebration))
+                if (!paused)
                 {
-                    var safeGui = new Rect(safeArea.xMin, safeTop, safeArea.width, safeArea.height);
-                    map = TacticalRadar.Bounds(safeGui, boardRect, Application.isMobilePlatform ? JoystickRadius : 0f);
-                    radar.Draw(map, ball, FootballPlayerController.ActiveUserPlayer ?? userPlayer, buttonStyle);
+                    map = RadarBounds(safeArea, boardRect);
+                    radar.Draw(map, ball, FootballPlayerController.ActiveUserPlayer ?? userPlayer, buttonStyle, passPreview);
+                    if (Application.isMobilePlatform) DrawMobileControls();
                 }
-                if (Application.isMobilePlatform)
-                    DrawMobileControls();
-            }
-            else if (Application.isMobilePlatform)
-            {
-                userPlayer?.SetMobileMove(Vector2.zero, false);
             }
 
             if (!Application.isMobilePlatform)
@@ -2393,7 +2404,7 @@ namespace FC2026.Core
                 var safeBottom = Screen.height - desktopSafeArea.yMin;
                 GUI.Label(new Rect(desktopSafeArea.xMin + 18f, safeBottom - 48f,
                     Mathf.Max(0f, desktopSafeArea.width - 36f), 36f),
-                    "WASD / arrows: move   •   Shift: sprint   •   Space: shoot   •   E: pass/hold lob   •   R: lob   •   Q: through ball   •   F: cross   •   G: teammate run / E+G: pass & follow   •   Corner: Enter to deliver   •   Hold Z: avoid, hold V: shield   •   X: tackle   •   C: call pressure   •   V: shield   •   B: low shot   •   Tab: switch   •   P / Esc: pause",
+                    "WASD / arrows: move   •   Shift: sprint   •   Space: shoot   •   E: pass/hold lob   •   R: lob   •   Q: through ball   •   F: cross   •   G: teammate run / E+G: pass & follow   •   Corner: Enter to deliver   •   Hold Z: avoid, hold V: shield   •   X: tackle   •   C: call pressure   •   V: shield   •   B: low shot   •   Tab: switch   •   M: map   •   P / Esc: pause",
                     helpStyle);
             }
 
@@ -2413,6 +2424,8 @@ namespace FC2026.Core
                 var inset = safeArea.width * .12f;
                 if (map.yMax > commentaryY)
                     inset = Mathf.Max(inset, map.xMax - safeArea.xMin + 6f);
+                if (Application.isMobilePlatform && touches.ActionSize > 0f)
+                    inset = Mathf.Max(inset, 18f + 2.1f * touches.ActionSize);
                 var commentaryRect = new Rect(safeArea.xMin + inset, commentaryY,
                     safeArea.width - 2f * inset, 42f);
                 GUI.Box(commentaryRect, string.Empty, panelStyle);
@@ -2784,6 +2797,16 @@ namespace FC2026.Core
             }
 
             bool charging = live && player.ShotCharge01 > 0f;
+            if (!charging && live && player.HasBall && player.PassHold01 > 0f)
+            {
+                bool throwing = IsThrowInTaker(player);
+                string type = throwing ? "THROW" : player.LobReady ? "LOB" : "PASS";
+                string target = passPreview != null ? $"{type}   #{passPreview.ShirtNumber}" : "NO TARGET";
+                GUI.Label(new Rect(split, strip.y + 1f, available, height - 10f), target, playerLabelStyle);
+                HubTheme.Bar(new Rect(split, strip.yMax - 9f, available, 5f), throwing ? 1f : player.PassHold01,
+                    passPreview != null ? HubTheme.PositiveColor : HubTheme.WarningColor);
+                return strip.yMax;
+            }
             float value = Mathf.Clamp01(charging ? player.ShotCharge01 : player.Stamina01);
             var color = charging || (value >= .25f && value < .55f)
                 ? new Color32(0xFA, 0xB8, 0x33, 0xFF)
@@ -2924,164 +2947,163 @@ namespace FC2026.Core
             Destroy(this);
         }
 
-        private void DrawMobileControls()
+        private static Rect SafeGuiArea()
         {
-            if (userPlayer == null)
-                return;
+            var safe = Screen.safeArea;
+            return new Rect(safe.xMin, Screen.height - safe.yMax, safe.width, safe.height);
+        }
 
-            var move = Vector2.zero;
-            var safeArea = Screen.safeArea;
-            var safeLeft = safeArea.xMin;
-            var safeRight = safeArea.xMax;
-            var safeTop = Screen.height - safeArea.yMax;
-            var safeBottom = Screen.height - safeArea.yMin;
-            var radius = JoystickRadius;
-            var joyCenter = new Vector2(safeLeft + radius + 28f, safeBottom - radius - 30f);
-            var stickOffset = Vector2.zero;
-            for (var i = 0; i < Input.touchCount; i++)
+        private Rect RadarBounds(Rect safe, Rect board)
+        {
+            if (ball == null || (broadcastCamera != null && broadcastCamera.ShowingCelebration))
+                return Rect.zero;
+            return TacticalRadar.Bounds(safe, board, Application.isMobilePlatform ? JoystickRadius : 0f);
+        }
+
+        private void ResetMatchInput()
+        {
+            touches.Reset();
+            var player = FootballPlayerController.ActiveUserPlayer;
+            if (player == null) player = userPlayer;
+            if (player == null) return;
+            player.SetMobileMove(Vector2.zero);
+            player.SetMobileCornerAvoidanceHeld(false);
+            player.SetMobileCornerShieldHeld(false);
+            player.ClearQueuedActions();
+        }
+
+        private void UpdateMobileControls()
+        {
+            if ((!live && !cornerPrepActive) || halfTimePending || userPlayer == null)
+            {
+                if (touches.ActionSize > 0f) ResetMatchInput();
+                return;
+            }
+
+            var owner = ball != null ? ball.Owner : null;
+            var context = cornerPrepActive ? TouchContext.Corner :
+                owner == null ? TouchContext.LooseBall :
+                owner == userPlayer ? TouchContext.Carrying :
+                owner.TeamId == userPlayer.TeamId ? TouchContext.Supporting : TouchContext.Defending;
+            var position = userPlayer.transform.position;
+            var safe = SafeGuiArea();
+            var map = RadarBounds(safe, MatchTouchControls.Scoreboard(safe));
+            touches.BeginFrame(safe, JoystickRadius, radar.HitArea(map), context,
+                Mathf.Abs(position.x) >= 14f && position.z * userPlayer.TeamDirection >= 8f,
+                ball != null && ball.CanQueueOneTouch(userPlayer));
+            for (int i = 0; i < Input.touchCount; i++)
             {
                 var touch = Input.GetTouch(i);
                 var point = new Vector2(touch.position.x, Screen.height - touch.position.y);
-                var delta = point - joyCenter;
-                if (point.x < safeLeft + safeArea.width * 0.44f && delta.sqrMagnitude <= radius * radius * 2.6f)
-                {
-                    stickOffset = Vector2.ClampMagnitude(delta, radius);
-                    move = stickOffset / radius;
-                    break;
-                }
+                touches.Read(touch.fingerId, touch.phase, point);
             }
+            touches.EndFrame();
 
-            DrawJoystick(joyCenter, radius, stickOffset);
-
-            var right = safeRight - 24f;
-            var bottom = safeBottom - 24f;
-var preferredActionSize = Mathf.Clamp(Screen.height * 0.105f, 62f, 88f);
-            var availableControlHeight = Mathf.Max(0f, safeBottom - 24f - safeTop - 18f);
-            var actionSize = Mathf.Clamp(
-                Mathf.Min(preferredActionSize, availableControlHeight / 6.5f), 42f, 88f);
-            var gap = actionSize * 0.1f;
-            var actionFont = Mathf.Clamp(Mathf.RoundToInt(actionSize * 0.16f), 8, 15);
-            actionPrimaryStyle ??= HubTheme.CircleButton(actionFont, true);
-            actionSecondaryStyle ??= HubTheme.CircleButton(actionFont);
-            var chargeFont = Mathf.Max(8, actionFont - 2);
-            actionChargePrimaryStyle ??= HubTheme.CircleButton(chargeFont, true);
-            actionChargeSecondaryStyle ??= HubTheme.CircleButton(chargeFont);
-            Rect ActionRect(int column, int row) => new Rect(
-                right - actionSize - column * (actionSize + gap),
-                bottom - actionSize - row * (actionSize + gap), actionSize, actionSize);
+            if (touches.Tapped(MatchControl.Pause))
+            {
+                PauseMatch();
+                return;
+            }
+            if (touches.Tapped(MatchControl.Radar)) radar.Toggle();
 
             if (cornerPrepActive)
             {
-                userPlayer.SetMobileMove(move, false);
-                var avoiding = GUI.RepeatButton(ActionRect(1, 0), "AVOID", actionSecondaryStyle);
-                userPlayer.SetMobileCornerAvoidanceHeld(avoiding);
-                var shielding = GUI.RepeatButton(ActionRect(0, 1), "SHIELD", actionSecondaryStyle);
-                userPlayer.SetMobileCornerShieldHeld(shielding);
-                if (GUI.Button(ActionRect(0, 0), "DELIVER", actionPrimaryStyle))
-                    ConfirmCornerPreparation();
-                GUI.color = Color.white;
+                userPlayer.SetMobileMove(touches.Move);
+                userPlayer.SetMobileCornerAvoidanceHeld(touches.Held(MatchControl.Avoid));
+                userPlayer.SetMobileCornerShieldHeld(touches.Held(MatchControl.CornerShield));
+                if (touches.Tapped(MatchControl.Deliver)) ConfirmCornerPreparation();
                 return;
             }
 
-            var shotCharging = userPlayer.ShotCharge01 > 0.04f;
-            var shotHeld = GUI.RepeatButton(
-                ActionRect(0, 0),
-                shotCharging ? $"SHOOT {Mathf.RoundToInt(userPlayer.ShotCharge01 * 100f)}%" : "SHOOT",
-                shotCharging ? actionChargePrimaryStyle : actionPrimaryStyle);
-            userPlayer.SetMobileShotHeld(shotHeld);
-            var passCharging = userPlayer.PassHold01 > 0.03f;
-            var passHeld = GUI.RepeatButton(
-                ActionRect(1, 0),
-                passCharging ? $"LOB {Mathf.RoundToInt(userPlayer.PassHold01 * 100f)}%" : "PASS/LOB",
-                passCharging ? actionChargeSecondaryStyle : actionSecondaryStyle);
-            userPlayer.SetMobilePassHeld(passHeld);
-            var recovery = userPlayer.TackleCooldown;
-            var tackleLabel = recovery > 0f ? $"WAIT {Mathf.CeilToInt(recovery * 10f) / 10f:0.0}s" : "TACKLE";
-            if (GUI.Button(ActionRect(0, 1), tackleLabel, actionSecondaryStyle) && recovery <= 0f)
+            if (touches.Tapped(MatchControl.Switch))
+            {
+                var next = userPlayer.SwitchToNearestTeammate();
+                if (next != userPlayer)
+                {
+                    userPlayer = next;
+                    broadcastCamera?.SetControlledPlayer(next.transform);
+                    autoSwitchTimer = .9f;
+                    touches.CancelActions();
+                }
+            }
+
+            userPlayer.SetMobileMove(touches.Move, touches.Held(MatchControl.Sprint));
+            userPlayer.CancelInterruptedCharges(touches);
+            userPlayer.SetMobileShotHeld(touches.Held(MatchControl.Shoot));
+            userPlayer.SetMobilePassHeld(touches.Held(MatchControl.Pass));
+            userPlayer.SetMobileCrossHeld(touches.Held(MatchControl.Cross));
+            userPlayer.SetMobileDinkHeld(touches.Held(MatchControl.Dink));
+            userPlayer.SetMobileJockeyHeld(touches.Held(MatchControl.Jockey));
+            userPlayer.SetMobileSecondManPressHeld(touches.Held(MatchControl.Press));
+            userPlayer.SetMobileShieldHeld(touches.Held(MatchControl.Shield));
+            if (touches.Tapped(MatchControl.Tackle) && userPlayer.TackleCooldown <= 0f)
                 userPlayer.QueueTackle();
-
-            var defending = BallController.Instance != null &&
-                            BallController.Instance.Owner != null &&
-                            BallController.Instance.Owner.TeamId != userPlayer.TeamId;
-            if (defending)
-            {
-                var pressHeld = GUI.RepeatButton(ActionRect(1, 1), "PRESS", actionSecondaryStyle);
-                userPlayer.SetMobileSecondManPressHeld(pressHeld);
-            }
-            else
-            {
-                userPlayer.SetMobileSecondManPressHeld(false);
-                if (GUI.Button(ActionRect(1, 1), "THROUGH", actionSecondaryStyle))
-                    userPlayer.QueueThroughBall();
-            }
-            var sprint = GUI.RepeatButton(ActionRect(0, 2), "SPRINT", actionSecondaryStyle);
-            if (GUI.Button(ActionRect(1, 2), "SWITCH", actionSecondaryStyle))
-                userPlayer.SwitchToNearestTeammate();
-            var crossAvailable = userPlayer.HasBall &&
-                                 Mathf.Abs(userPlayer.transform.position.x) >= 14f &&
-                                 userPlayer.transform.position.z * userPlayer.TeamDirection >= 8f;
-            if (crossAvailable)
-            {
-                var crossHeld = GUI.RepeatButton(
-                    ActionRect(0, 3),
-                    userPlayer.CrossHold01 > 0.03f
-                        ? $"CROSS {Mathf.RoundToInt(userPlayer.CrossHold01 * 100f)}%"
-                        : "CROSS",
-                    actionSecondaryStyle);
-                userPlayer.SetMobileCrossHeld(crossHeld);
-            }
-            else
-            {
-                userPlayer.SetMobileCrossHeld(false);
-                if (GUI.Button(ActionRect(0, 3), "CHIP", actionSecondaryStyle))
-                    userPlayer.QueueChipShot();
-            }
-            if (GUI.Button(ActionRect(1, 3), "FINESSE", actionSecondaryStyle))
-                userPlayer.QueueFinesseShot();
-
-            userPlayer.SetMobileShieldHeld(userPlayer.HasBall &&
-                GUI.RepeatButton(ActionRect(0, 4), "SHIELD", actionSecondaryStyle));
-            if ((userPlayer.HasBall || (ball != null && ball.CanQueueOneTouch(userPlayer))) &&
-                GUI.Button(ActionRect(1, 4), "LOW", actionSecondaryStyle))
-                userPlayer.QueueLowDrivenShot();
-
-            var teamInPossession = BallController.Instance != null &&
-                                   BallController.Instance.Owner != null &&
-                                   BallController.Instance.Owner.TeamId == userPlayer.TeamId;
-            if (defending)
-            {
-                userPlayer.SetMobileDinkHeld(false);
-                var jockeyHeld = GUI.RepeatButton(ActionRect(0, 5), "JOCKEY", actionSecondaryStyle);
-                userPlayer.SetMobileJockeyHeld(jockeyHeld);
-            }
-            else
-            {
-                userPlayer.SetMobileJockeyHeld(false);
-                if (teamInPossession && userPlayer.HasBall)
-                {
-                    var dinkHeld = GUI.RepeatButton(
-                        ActionRect(0, 5),
-                        userPlayer.DinkHold01 > 0.03f ? $"DINK {Mathf.RoundToInt(userPlayer.DinkHold01 * 100f)}%" : "DINK",
-                        actionSecondaryStyle);
-                    userPlayer.SetMobileDinkHeld(dinkHeld);
-                }
-                else
-                {
-                    userPlayer.SetMobileDinkHeld(false);
-                    if (teamInPossession && GUI.Button(ActionRect(0, 5), "RUN", actionSecondaryStyle))
-                        SimpleFootballAI.TriggerCurvedRun(userPlayer);
-                }
-            }
-            if (teamInPossession && userPlayer.HasBall &&
-                GUI.Button(ActionRect(1, 5), userPlayer.PassFollowArmed ? "FOLLOW ✓" : "FOLLOW",
-                    actionSecondaryStyle))
-                userPlayer.TogglePassFollowArm();
-
-            // Keep the analogue stick live while another finger taps an action.
-            userPlayer.SetMobileMove(move, sprint);
-
-            GUI.color = Color.white;
+            if (touches.Tapped(MatchControl.Through)) userPlayer.QueueThroughBall();
+            if (touches.Tapped(MatchControl.Chip)) userPlayer.QueueChipShot();
+            if (touches.Tapped(MatchControl.Finesse)) userPlayer.QueueFinesseShot();
+            if (touches.Tapped(MatchControl.Low)) userPlayer.QueueLowDrivenShot();
+            if (touches.Tapped(MatchControl.Run)) SimpleFootballAI.TriggerCurvedRun(userPlayer);
+            if (touches.Tapped(MatchControl.Follow)) userPlayer.TogglePassFollowArm();
         }
+
+        private void DrawMobileControls()
+        {
+            if (Event.current.type != EventType.Repaint || userPlayer == null || touches.ActionSize <= 0f) return;
+            DrawJoystick(touches.StickCenter, JoystickRadius, touches.StickOffset);
+
+            int font = Mathf.Clamp(Mathf.RoundToInt(touches.ActionSize * .16f), 8, 15);
+            if (actionPrimaryStyle == null || actionPrimaryStyle.fontSize != font)
+            {
+                actionPrimaryStyle = HubTheme.CircleButton(font, true);
+                actionSecondaryStyle = HubTheme.CircleButton(font);
+                actionPrimaryStyle.padding = actionSecondaryStyle.padding = new RectOffset(1, 1, 1, 1);
+            }
+
+            for (var action = MatchControl.Shoot; action < MatchControl.Count; action++)
+            {
+                var rect = touches.Area(action);
+                if (rect.width <= 0f) continue;
+                bool primary = action == MatchControl.Shoot || action == MatchControl.Deliver;
+                var style = primary ? actionPrimaryStyle : actionSecondaryStyle;
+                bool pressed = touches.Held(action);
+                var caption = ActionCaption(action);
+                style.Draw(rect, caption, pressed, pressed, false, false);
+            }
+        }
+
+        private string ActionCaption(MatchControl action)
+        {
+            switch (action)
+            {
+                case MatchControl.Shoot: return ChargeLabel("SHOOT", userPlayer.ShotCharge01);
+                case MatchControl.Pass:
+                    if (IsThrowInTaker(userPlayer)) return "THROW";
+                    return userPlayer.LobReady ? "LOB" : ChargeLabel("PASS", userPlayer.PassHold01);
+                case MatchControl.Tackle:
+                    float wait = userPlayer.TackleCooldown;
+                    return wait > 0f ? $"WAIT\n{Mathf.CeilToInt(wait * 10f) / 10f:0.0}s" : "TACKLE";
+                case MatchControl.Press: return "PRESS";
+                case MatchControl.Through: return "THRU";
+                case MatchControl.Sprint: return "SPRINT";
+                case MatchControl.Switch: return "SWITCH";
+                case MatchControl.Cross: return ChargeLabel("CROSS", userPlayer.CrossHold01);
+                case MatchControl.Chip: return "CHIP";
+                case MatchControl.Finesse: return "FINESSE";
+                case MatchControl.Shield:
+                case MatchControl.CornerShield: return "SHIELD";
+                case MatchControl.Low: return "LOW";
+                case MatchControl.Jockey: return "JOCKEY";
+                case MatchControl.Dink: return ChargeLabel("DINK", userPlayer.DinkHold01);
+                case MatchControl.Run: return "RUN";
+                case MatchControl.Follow: return userPlayer.PassFollowArmed ? "FOLLOW\nON" : "FOLLOW";
+                case MatchControl.Avoid: return "AVOID";
+                case MatchControl.Deliver: return "DELIVER";
+                default: return string.Empty;
+            }
+        }
+
+        private static string ChargeLabel(string text, float amount) =>
+            amount > .03f ? $"{text}\n{Mathf.RoundToInt(amount * 100f)}%" : text;
 
         private void DrawJoystick(Vector2 center, float radius, Vector2 offset)
         {

@@ -16,6 +16,9 @@ namespace FC2026.Core
 
         public void Toggle() => collapsed = !collapsed;
 
+        public Rect HitArea(Rect map) => collapsed && map.width > 0f
+            ? new Rect(map.x, map.y, 56f, 40f) : map;
+
         public void Release()
         {
             if (pitch != null) Object.Destroy(pitch);
@@ -42,15 +45,18 @@ namespace FC2026.Core
                 map.center.y - Mathf.Clamp(position.z, -Length / 2f, Length / 2f) * map.height / MapHeight);
         }
 
-        public void Draw(Rect map, BallController ball, FootballPlayerController controlled, GUIStyle label)
+        public void Draw(Rect map, BallController ball, FootballPlayerController controlled, GUIStyle label,
+            FootballPlayerController passPreview)
         {
             if (map.width <= 0f || ball == null) return;
             if (collapsed)
             {
-                if (GUI.Button(new Rect(map.x, map.y, 56f, 40f), "MAP", label)) Toggle();
+                if (Application.isMobilePlatform) GUI.Box(HitArea(map), "MAP", label);
+                else if (GUI.Button(HitArea(map), "MAP", label)) Toggle();
                 return;
             }
-            if (GUI.Button(map, GUIContent.none, GUIStyle.none)) Toggle();
+            // Touch input is handled once in Update, independent of IMGUI mouse emulation.
+            if (!Application.isMobilePlatform && GUI.Button(map, GUIContent.none, GUIStyle.none)) Toggle();
             if (Event.current.type != EventType.Repaint) return;
 
             if (pitch == null) pitch = CreatePitch();
@@ -71,6 +77,18 @@ namespace FC2026.Core
             var receiver = ball.IntendedReceiver;
             if (receiver != null && controlled != null && receiver.TeamId == controlled.TeamId)
                 Marker(Project(map, receiver.transform.position), size + 3f, true, Color.yellow);
+            else if (passPreview != null)
+            {
+                // The open ring leaves the teammate visible. Yellow is reserved for a pass in flight.
+                var center = Project(map, passPreview.transform.position);
+                float diameter = size + 10f;
+                var rim = new Rect(center.x - diameter / 2f, center.y - diameter / 2f, diameter, diameter);
+                GUI.color = new Color32(4, 17, 25, 255);
+                GUI.DrawTexture(rim, HubTheme.RingTexture());
+                GUI.color = new Color32(126, 255, 148, 255);
+                GUI.DrawTexture(new Rect(rim.x + 1f, rim.y + 1f, diameter - 2f, diameter - 2f),
+                    HubTheme.RingTexture());
+            }
             if (controlled != null)
             {
                 var active = Project(map, controlled.transform.position);
