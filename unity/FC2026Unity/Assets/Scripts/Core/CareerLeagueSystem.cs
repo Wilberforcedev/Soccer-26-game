@@ -321,6 +321,7 @@ namespace FC2026.Core
             CareerTransferSystem.Normalize(save);
             ResetStandings(save);
             CareerCupSystem.ResetForSeason(save);
+            CareerDevelopmentSystem.Normalize(save);
         }
 
         private static string PositionLabel(int position, int total)
