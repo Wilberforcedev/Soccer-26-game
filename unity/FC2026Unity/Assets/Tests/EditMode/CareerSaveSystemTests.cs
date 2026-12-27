@@ -72,6 +72,24 @@ namespace FC2026.Tests
             Assert.AreEqual(futureSave, PlayerPrefs.GetString(SaveKey));
         }
 
+
+        [Test]
+        public void VersionSevenSaveMigratesWithInitializedPlayerDevelopment()
+        {
+            var save = CreateCareer();
+            save.schemaVersion = 7;
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(save));
+            PlayerPrefs.Save();
+
+            var loaded = CareerSaveSystem.Load();
+
+            Assert.IsNotNull(loaded);
+            Assert.AreEqual(CareerSchema.Version, loaded.schemaVersion);
+            Assert.AreEqual(CareerTransferSystem.GetSquad(loaded, loaded.managedClubId).Length,
+                loaded.playerDevelopment.Length);
+            Assert.IsTrue(CareerDevelopmentSystem.DataIsValid(loaded));
+        }
+
         private static CareerSaveData CreateCareer()
         {
             var club = WorldDatabase.GetLeagueClubs(WorldDatabase.DefaultLeagueId)[0];
