@@ -1658,6 +1658,7 @@ namespace FC2026.Core
             }
 
             pendingClubId = string.Empty;
+            trainingFocusPlayerId = string.Empty;
             showHomeScreen = false;
             showClubBrowser = false;
             showSettingsScreen = false;
