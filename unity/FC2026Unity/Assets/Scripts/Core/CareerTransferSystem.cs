@@ -92,6 +92,7 @@ namespace FC2026.Core
             {
                 squad[i] = Clone(ordered[i]);
                 squad[i].ShirtNumber = i + 1;
+                CareerDevelopmentSystem.Apply(save, squad[i]);
             }
 
             SquadCache[clubId] = squad;
