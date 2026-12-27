@@ -105,7 +105,8 @@ namespace FC2026.Core
         // Transfers and contracts. Moves are stored newest-last and compacted
         // to one entry per player; contracts only cover the managed squad.
         public CareerPlayerMove[] playerMoves = Array.Empty<CareerPlayerMove>();
-        public CareerContract[] contracts = Array.Empty<CareerContract>();\n        public CareerPlayerDevelopment[] playerDevelopment = Array.Empty<CareerPlayerDevelopment>();
+        public CareerContract[] contracts = Array.Empty<CareerContract>();
+        public CareerPlayerDevelopment[] playerDevelopment = Array.Empty<CareerPlayerDevelopment>();
 
         public string[] honours = Array.Empty<string>();
         public string lastSeasonSummary = string.Empty;
