@@ -92,7 +92,7 @@ namespace FC2026.Core
                 return false;
             }
 
-            var effectiveOverall = Math.Min(99, player.Overall + record.overallBonus);
+            var effectiveOverall = Math.Min(99, player.Overall);
             if (effectiveOverall >= record.potential)
             {
                 message = player.Name + " has reached their current potential.";
