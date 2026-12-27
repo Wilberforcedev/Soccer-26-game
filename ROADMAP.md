@@ -67,7 +67,7 @@ Use SM27 as a product benchmark, not as a source of copied assets or claims. The
 - [ ] Validate the complete management loop in a real Unity build and on Android hardware.
 
 ### Next manager systems
-- [ ] **Player development:** training focus, attribute progression, fatigue/load trade-offs and transparent development feedback.
+- [x] **Player development foundation:** per-player training focus, one session per matchweek, attribute progression, potential caps, schema migration and persistent save data.\n- [ ] Extend player development with fatigue/load trade-offs, age curves and richer training feedback.
 - [ ] **Youth academy:** deterministic youth intake, age-appropriate potential, academy promotion and first-team registration.
 - [ ] **Club facilities:** staged training-ground and academy upgrades with costs, effects, save persistence and clear upgrade limits.
 - [ ] **National teams:** selection pools, international windows, call-ups and tournament fixtures, kept separate from club squad ownership.
