@@ -38,6 +38,7 @@ namespace FC2026.Core
                 var player = squad[i];
                 if (existing.TryGetValue(player.Id, out var record))
                 {
+                    NormalizeRecord(record, WorldDatabase.GetPlayer(player.Id));
                     records[i] = record;
                     continue;
                 }
@@ -51,6 +52,7 @@ namespace FC2026.Core
             }
 
             save.playerDevelopment = records;
+            CareerTransferSystem.Invalidate();
         }
 
         public static bool TrainPlayer(CareerSaveData save, string playerId, CareerTrainingFocus focus,
@@ -101,6 +103,13 @@ namespace FC2026.Core
 
             if (record.trainingPoints > 0 && record.focus != (int)focus)
                 record.trainingPoints = 0;
+
+            if (record.trainingPoints + TrainingPointsPerSession >= PointsPerAttributeGain &&
+                !CanImprove(player, record, focus))
+            {
+                message = player.Name + " cannot improve that attribute further.";
+                return false;
+            }
 
             record.focus = (int)focus;
             record.trainingPoints = Math.Min(PointsPerAttributeGain,
@@ -206,6 +215,41 @@ namespace FC2026.Core
                     return record;
             }
             return null;
+        }
+
+        private static void NormalizeRecord(CareerPlayerDevelopment record, WorldPlayer player)
+        {
+            if (record == null || player == null)
+                return;
+
+            record.potential = Math.Max(player.Overall, Math.Min(99, record.potential));
+            record.trainingPoints = Math.Max(0, Math.Min(PointsPerAttributeGain - 1, record.trainingPoints));
+            record.focus = Math.Max(0, Math.Min((int)CareerTrainingFocus.Dribbling, record.focus));
+            record.paceBonus = Math.Max(0, Math.Min(99 - player.Pace, record.paceBonus));
+            record.shootingBonus = Math.Max(0, Math.Min(99 - player.Shooting, record.shootingBonus));
+            record.passingBonus = Math.Max(0, Math.Min(99 - player.Passing, record.passingBonus));
+            record.defendingBonus = Math.Max(0, Math.Min(99 - player.Defending, record.defendingBonus));
+            record.physicalBonus = Math.Max(0, Math.Min(99 - player.Physical, record.physicalBonus));
+            record.dribblingBonus = Math.Max(0, Math.Min(99 - player.Dribbling, record.dribblingBonus));
+            record.overallBonus = Math.Max(0, Math.Min(record.potential - player.Overall, record.overallBonus));
+            record.lastTrainedSeason = Math.Max(0, record.lastTrainedSeason);
+            record.lastTrainedMatchweek = Math.Max(0,
+                Math.Min(WorldDatabase.MatchweeksPerSeason, record.lastTrainedMatchweek));
+        }
+
+        private static bool CanImprove(WorldPlayer player, CareerPlayerDevelopment record,
+            CareerTrainingFocus focus)
+        {
+            switch (focus)
+            {
+                case CareerTrainingFocus.Pace: return player.Pace + record.paceBonus < 99;
+                case CareerTrainingFocus.Shooting: return player.Shooting + record.shootingBonus < 99;
+                case CareerTrainingFocus.Passing: return player.Passing + record.passingBonus < 99;
+                case CareerTrainingFocus.Defending: return player.Defending + record.defendingBonus < 99;
+                case CareerTrainingFocus.Physical: return player.Physical + record.physicalBonus < 99;
+                case CareerTrainingFocus.Dribbling: return player.Dribbling + record.dribblingBonus < 99;
+                default: return false;
+            }
         }
 
         private static bool AddAttributeBonus(CareerPlayerDevelopment record, CareerTrainingFocus focus)
