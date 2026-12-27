@@ -62,7 +62,7 @@ namespace FC2026.Tests
         [Test]
         public void NewerSchemaSaveIsPreservedWithoutDowngradeOrBackupRestore()
         {
-            const string futureSave = "{\\"schemaVersion\\":999}";
+            const string futureSave = "{\"schemaVersion\":999}";
             PlayerPrefs.SetString(SaveKey, futureSave);
             PlayerPrefs.Save();
 
