@@ -1045,11 +1045,21 @@ namespace FC2026.Core
                 if (CareerDevelopmentSystem.TrainPlayer(save, selectedPlayer.Id, selectedTrainingFocus,
                     out var trainingMessage))
                 {
-                    CareerSaveSystem.Save(save);
-                    selectedPlayer = CareerTransferSystem.GetSquad(save, save.managedClubId)
-                        .FirstOrDefault(player => player.Id == selectedPlayerId);
+                    if (CareerSaveSystem.Save(save))
+                    {
+                        selectedPlayer = CareerTransferSystem.GetSquad(save, save.managedClubId)
+                            .FirstOrDefault(player => player.Id == selectedPlayerId);
+                        notice = trainingMessage;
+                    }
+                    else
+                    {
+                        notice = trainingMessage + " Progress could not be saved.";
+                    }
                 }
-                notice = trainingMessage;
+                else
+                {
+                    notice = trainingMessage;
+                }
             }
         }
 
