@@ -242,12 +242,12 @@ namespace FC2026.Core
         {
             switch (focus)
             {
-                case CareerTrainingFocus.Pace: return player.Pace + record.paceBonus < 99;
-                case CareerTrainingFocus.Shooting: return player.Shooting + record.shootingBonus < 99;
-                case CareerTrainingFocus.Passing: return player.Passing + record.passingBonus < 99;
-                case CareerTrainingFocus.Defending: return player.Defending + record.defendingBonus < 99;
-                case CareerTrainingFocus.Physical: return player.Physical + record.physicalBonus < 99;
-                case CareerTrainingFocus.Dribbling: return player.Dribbling + record.dribblingBonus < 99;
+                case CareerTrainingFocus.Pace: return player.Pace < 99;
+                case CareerTrainingFocus.Shooting: return player.Shooting < 99;
+                case CareerTrainingFocus.Passing: return player.Passing < 99;
+                case CareerTrainingFocus.Defending: return player.Defending < 99;
+                case CareerTrainingFocus.Physical: return player.Physical < 99;
+                case CareerTrainingFocus.Dribbling: return player.Dribbling < 99;
                 default: return false;
             }
         }
