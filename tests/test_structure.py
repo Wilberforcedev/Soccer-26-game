@@ -39,10 +39,13 @@ class ProjectLinks(unittest.TestCase):
 
     def test_dotnet_tests_link_production_sources(self):
         project = ROOT / 'tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj'
-        sources = [(project.parent / item.attrib['Include']).resolve()
-                   for item in ET.parse(project).iter('Compile')]
-        self.assertIn(MATCH / 'Assets/Scripts/Gameplay/PitchBoundary.cs', sources)
-        self.assertIn(MATCH / 'Assets/Scripts/World/WorldRandom.cs', sources)
+        projects = [project] + [(project.parent / item.attrib['Include']).resolve()
+                                for item in ET.parse(project).iter('ProjectReference')]
+        sources = [(path.parent / item.attrib['Include']).resolve()
+                   for path in projects for item in ET.parse(path).iter('Compile')]
+        for relative in ('Gameplay/PitchBoundary.cs', 'World/WorldRandom.cs',
+                         'Core/CareerMatchReport.cs', 'Core/CareerDevelopmentSystem.cs'):
+            self.assertIn(MATCH / 'Assets/Scripts' / relative, sources)
         for source in sources:
             self.assertTrue(source.is_file(), source)
 

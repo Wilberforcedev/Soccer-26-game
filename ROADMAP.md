@@ -51,7 +51,9 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 - [x] Add transfer regression tests for foreign signings, squad minimum and goalkeeper protection, full-world move-history capacity, and latest-move normalization.
 - [ ] Check AI transfer windows do not corrupt managed-club rosters or exceed move caps.
 - [ ] Review persistence boundaries; ensure every player-visible change survives reload and is intentionally stored or regenerated.
-- [ ] Test a complete season and multi-season rollover with deterministic seed(s).
+- [x] Compare a complete season and the next opening fixture with and without reloading after each match in the offline .NET tests.
+- [x] Keep the latest 34 career results with scorers, assists, shootouts and team statistics. Test duplicate results and migration from version 8.
+- [ ] Verify multiple seasons, interrupted saves and report navigation in Unity and on Android.
 
 **Exit criteria:** A career can progress, save, close, reopen, and finish a season without data loss or invalid squads.
 

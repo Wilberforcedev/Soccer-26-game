@@ -5,6 +5,37 @@ using FC2026.World;
 
 namespace FC2026.Core
 {
+    // Focus is persisted as an integer. Keep these values stable across saves.
+    public enum CareerTrainingFocus
+    {
+        Pace = 0,
+        Shooting = 1,
+        Passing = 2,
+        Defending = 3,
+        Physical = 4,
+        Dribbling = 5
+    }
+
+    [Serializable]
+    public sealed class CareerPlayerDevelopment
+    {
+        public string playerId = string.Empty;
+        public int potential;
+        public int focus = (int)CareerTrainingFocus.Passing;
+        public int trainingPoints;
+        public int lastTrainedSeason;
+        public int lastTrainedMatchweek;
+        public int paceBonus;
+        public int shootingBonus;
+        public int passingBonus;
+        public int defendingBonus;
+        public int physicalBonus;
+        public int dribblingBonus;
+        public int overallBonus;
+
+        internal CareerPlayerDevelopment Copy() => (CareerPlayerDevelopment)MemberwiseClone();
+    }
+
     /// <summary>
     /// Deterministic player training and progression for the managed club.
     /// Development is stored as compact bonuses; the generated world remains
@@ -101,16 +132,14 @@ namespace FC2026.Core
                 return false;
             }
 
-            if (record.trainingPoints > 0 && record.focus != (int)focus)
-                record.trainingPoints = 0;
-
-            if (record.trainingPoints + TrainingPointsPerSession >= PointsPerAttributeGain &&
-                !CanImprove(player, focus))
+            if (!CanImprove(player, focus))
             {
                 message = player.Name + " cannot improve that attribute further.";
                 return false;
             }
 
+            if (record.focus != (int)focus)
+                record.trainingPoints = 0;
             record.focus = (int)focus;
             record.trainingPoints = Math.Min(PointsPerAttributeGain,
                 record.trainingPoints + TrainingPointsPerSession);
@@ -139,6 +168,21 @@ namespace FC2026.Core
 
             CareerTransferSystem.Invalidate();
             return true;
+        }
+
+        // Training spends a weekly session. Keep the prior progress available
+        // until the career save succeeds, including when a session earns a bonus.
+        internal static bool TrainAndSave(CareerSaveData save, string playerId, CareerTrainingFocus focus,
+            Func<CareerSaveData, bool> persist, out string message)
+        {
+            var previous = save?.playerDevelopment?.Select(item => item?.Copy()).ToArray();
+            if (!TrainPlayer(save, playerId, focus, out message)) return false;
+            if (persist(save)) return true;
+
+            save.playerDevelopment = previous ?? Array.Empty<CareerPlayerDevelopment>();
+            CareerTransferSystem.Invalidate();
+            message = "Training could not be saved. You can retry this session.";
+            return false;
         }
 
         public static void Apply(CareerSaveData save, WorldPlayer player)

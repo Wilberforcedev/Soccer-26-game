@@ -294,6 +294,7 @@ namespace FC2026.Core
             save.cupPending = false;
             save.cupChampionId = string.Empty;
             save.cupOpponentIds = new string[Rounds];
+            Array.Fill(save.cupOpponentIds, string.Empty);
             save.cupUserGoals = new int[Rounds];
             save.cupOpponentGoals = new int[Rounds];
             save.cupUserPenalties = new int[Rounds];

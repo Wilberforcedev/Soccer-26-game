@@ -48,6 +48,11 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Start a new career and confirm a managed club and league are selected.
 - [ ] Advance one fixture and confirm the result updates the table and calendar.
 - [ ] Save, return to the hub, and reload the career.
+- [ ] Open Career → Results and Tournaments → Match Reports. Check a scoreless game, an away win with assists and a cup shootout. Compare both tabs against the original match. Check the team you manage stays on the left.
+- [ ] Navigate more than three reports, then page through goals within one match. Verify each set of buttons changes only the intended list and Back returns to the previous screen.
+- [ ] Start with a version 8 save. Check the existing standings and training survive and reports begin empty. Play into the next season and confirm the oldest report drops off only after the 35th saved fixture.
+- [ ] Simulate a failed save on a test career. Retry at full time and confirm the calendar advances once. Check that cancellation preserves the unsaved report and confirmed discard leaves the career unchanged.
+- [ ] On a small landscape screen, inspect a player, scroll through the six attributes and train. Confirm progress increases by 25 once per week, even on cup weeks. Check the focus change warning and a failed training save followed by a retry.
 - [ ] Confirm managed club, season, matchweek, standings, budget and squad state persist.
 - [ ] Repeat after a second save to exercise backup creation.
 - [ ] If migration fixtures are available, load each supported legacy schema and verify the migrated career.

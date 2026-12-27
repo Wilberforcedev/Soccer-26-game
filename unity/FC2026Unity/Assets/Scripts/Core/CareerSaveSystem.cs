@@ -7,8 +7,8 @@ namespace FC2026.Core
 {
     /// <summary>
     /// Local, offline-first career persistence for Android and Editor builds.
-    /// Saves only the managed league table; every other club, player and
-    /// fixture is regenerated from the deterministic world database.
+    /// Store the managed league, career progress and recent match reports.
+    /// The world database regenerates clubs, base squads and fixtures.
     /// </summary>
     public static class CareerSaveSystem
     {
@@ -30,20 +30,48 @@ namespace FC2026.Core
             if (!IsValid(data))
                 return false;
 
+            string currentSave = null, currentBackup = null;
+            bool writing = false;
             try
             {
-                var currentSave = PlayerPrefs.GetString(SaveKey, string.Empty);
+                var json = JsonUtility.ToJson(data);
+                if (PlayerPrefs.HasKey(SaveKey))
+                    currentSave = PlayerPrefs.GetString(SaveKey);
+                if (PlayerPrefs.HasKey(BackupSaveKey))
+                    currentBackup = PlayerPrefs.GetString(BackupSaveKey);
+
+                writing = true;
                 if (!string.IsNullOrWhiteSpace(currentSave))
                     PlayerPrefs.SetString(BackupSaveKey, currentSave);
 
-                PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data));
+                PlayerPrefs.SetString(SaveKey, json);
                 PlayerPrefs.Save();
                 return true;
             }
             catch (Exception exception)
             {
+                // SetString updates the process cache before Save flushes it. A retry
+                // must reload the original fixture, even if the flush itself failed.
+                if (writing)
+                {
+                    RestorePreference(SaveKey, currentSave);
+                    RestorePreference(BackupSaveKey, currentBackup);
+                }
                 Debug.LogWarning($"FC 2026 career save failed: {exception.Message}");
                 return false;
+            }
+        }
+
+        private static void RestorePreference(string key, string previous)
+        {
+            try
+            {
+                if (previous == null) PlayerPrefs.DeleteKey(key);
+                else PlayerPrefs.SetString(key, previous);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"FC 2026 failed to restore {key}: {exception.Message}");
             }
         }
 
@@ -131,6 +159,11 @@ namespace FC2026.Core
             data.schemaVersion = CurrentSchemaVersion;
             data.worldSeed = data.worldSeed == 0 ? WorldDatabase.DefaultWorldSeed : data.worldSeed;
 
+            // Earlier saves have no event logs to reconstruct. Start the report
+            // archive empty and retain the existing record and standings.
+            if (previousVersion < 9)
+                data.matchReports = Array.Empty<CareerMatchReport>();
+
             // v1-v3 used four hardcoded Ugandan club ids. Map the managed club
             // into the generated Uganda top division by its legacy order, keep
             // the player's career record and start the new table fresh.
@@ -152,8 +185,6 @@ namespace FC2026.Core
                 return;
             }
 
-            // v4 added the cup, v6 added transfers and contracts. Normalize
-            // fills the new fields and generates default contract end dates.
             Normalize(data);
         }
 
@@ -173,6 +204,7 @@ namespace FC2026.Core
             CareerCupSystem.Normalize(data);
             CareerTransferSystem.Normalize(data);
             CareerDevelopmentSystem.Normalize(data);
+            CareerMatchReport.Normalize(data);
         }
 
         private static bool StandingIsValid(CareerClubStanding standing, string leagueId)

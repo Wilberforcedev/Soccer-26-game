@@ -5,13 +5,20 @@ using UnityEngine;
 
 namespace FC2026.Tests
 {
-    public sealed class CareerSaveSystemTests
+    // Editor tests share the game's preferences. Restore both existing slots
+    // after each case, including when an assertion fails.
+    [NonParallelizable]
+    public abstract class CareerSaveTestBase
     {
-        private const string SaveKey = "fc2026.career.save.v1";
+        protected const string SaveKey = "fc2026.career.save.v1";
+        private const string BackupKey = SaveKey + ".backup";
+        private string primary, backup;
 
         [SetUp]
         public void SetUp()
         {
+            primary = PlayerPrefs.HasKey(SaveKey) ? PlayerPrefs.GetString(SaveKey) : null;
+            backup = PlayerPrefs.HasKey(BackupKey) ? PlayerPrefs.GetString(BackupKey) : null;
             CareerSaveSystem.Delete();
         }
 
@@ -19,8 +26,14 @@ namespace FC2026.Tests
         public void TearDown()
         {
             CareerSaveSystem.Delete();
+            if (primary != null) PlayerPrefs.SetString(SaveKey, primary);
+            if (backup != null) PlayerPrefs.SetString(BackupKey, backup);
+            PlayerPrefs.Save();
         }
+    }
 
+    public sealed class CareerSaveSystemTests : CareerSaveTestBase
+    {
         [Test]
         public void SaveAndLoadPreserveCareerProgressAndContracts()
         {

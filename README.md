@@ -139,7 +139,19 @@ Open **Pause** during play, or wait for half time or full time. Choose **Goals**
 
 A shot aimed on target stays with the shooter through a deflection. An off-target effort turned in by a defender counts as an own goal. Clean passes, crosses and first-time finishes can earn assists. A fresh shot after a rebound does not carry the previous assist. Shootout kicks appear separately from match goals.
 
-The list stays available until you restart or leave the match. Saving a result records the score in your career. The individual goal list is only available during the match.
+### Career results
+
+At full time, choose **Save Result & Return**. Open **Career → Results** or **Tournaments → Match Reports** to review your last 34 saved fixtures. Select a match on the right to see the teams, venue, goals and statistics. Use the right-hand **Older** and **Newer** buttons to move through matches. The buttons under the goal list move through the goals in that match.
+
+The score always shows your team first, even away from home. The win or loss marker includes the outcome of a shootout. Penalty kicks appear separately below the score. Reports keep the original scorers, shirt numbers and assists through transfers and season changes.
+
+Older saves retain their career progress and start with an empty report list. Quick matches without a career and abandoned matches stay out of the list. If saving fails, the full-time screen stays open for a retry. Leaving without saving requires confirmation.
+
+### Player training
+
+Open **Squad**, select a player aged 29 or younger and choose a **Focus**. Each player can train once per matchweek, including weeks with a cup game. A session earns 25 points. Four sessions on the same attribute earn one point in that attribute. Every third attribute improvement can raise the overall rating until the player reaches their potential.
+
+The profile shows the current points and potential. Choosing another focus previews the change. **Switch & Train** starts progress on the new attribute and replaces the previous partial points. A failed save leaves the previous progress and weekly session available.
 
 ## Android builds
 
@@ -179,7 +191,7 @@ python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
-The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite checks the active game's world random generator, pitch boundaries, goal and assist attribution, match minutes and running scores. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change and training progress during cup weeks. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
 
 Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
 

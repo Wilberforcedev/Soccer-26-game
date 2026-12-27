@@ -10,10 +10,10 @@ namespace FC2026.Core
     /// <summary>
     /// Offline career hub for the procedural world. Players browse six
     /// confederations, pick any national top division and club, then run a
-    /// season. Only the managed league table is saved; clubs, squads and
-    /// fixtures come from the deterministic world database.
+    /// season. Recent match reports stay with the save while the world
+    /// database supplies clubs, base squads and fixtures.
     /// </summary>
-    public sealed class CareerHubManager : MonoBehaviour
+    public sealed partial class CareerHubManager : MonoBehaviour
     {
         private static readonly string[] Confederations = { "UEFA", "CONMEBOL", "CONCACAF", "CAF", "AFC", "OFC" };
         private const int InitialBudget = 15000000;
@@ -96,6 +96,7 @@ namespace FC2026.Core
         private int selectedKitSlot;
         private CareerTrainingFocus selectedTrainingFocus = CareerTrainingFocus.Passing;
         private string trainingFocusPlayerId = string.Empty;
+        private string trainingNotice = string.Empty;
         private string browserConfederation = "UEFA";
         private string browserCountryId = string.Empty;
         private string pendingClubId = string.Empty;
@@ -134,6 +135,11 @@ namespace FC2026.Core
 
             InitStyles();
             HubTheme.DrawScreenBackground();
+            if (showReports && save != null)
+            {
+                DrawMatchReports();
+                return;
+            }
 
             var panel = HubTheme.CenteredPanel(820f, 680f, 16f);
             GUI.Box(panel, string.Empty, panelStyle);
@@ -776,9 +782,8 @@ namespace FC2026.Core
             var tabGap = 6f;
             var tabHeight = Mathf.Clamp(panel.height * 0.06f, 28f, 38f);
             var tabWidth = (width - tabGap * 3f) / 4f;
-            if (GUI.Button(new Rect(x, headerY, tabWidth, tabHeight), "OVERVIEW", accentButtonStyle))
-            {
-            }
+            if (GUI.Button(new Rect(x, headerY, tabWidth, tabHeight), "RESULTS", accentButtonStyle))
+                OpenMatchReports();
             if (GUI.Button(new Rect(x + tabWidth + tabGap, headerY, tabWidth, tabHeight), "STANDINGS", buttonStyle))
                 showLeagueTable = true;
             if (GUI.Button(new Rect(x + (tabWidth + tabGap) * 2f, headerY, tabWidth, tabHeight), "TRANSFERS", buttonStyle))
@@ -909,7 +914,7 @@ namespace FC2026.Core
             var cardWidth = (contentWidth - gap) / 2f;
             var actionHeight = 52f;
             var fixtureHeight = 74f;
-            var contentHeight = fixtureHeight + 10f + 3f * (actionHeight + gap);
+            var contentHeight = fixtureHeight + 10f + 4f * (actionHeight + gap);
             dashboardScroll = GUI.BeginScrollView(viewport, dashboardScroll,
                 new Rect(0f, 0f, contentWidth, contentHeight));
             var fixtureText = opponent == null ? "No fixture scheduled" :
@@ -918,6 +923,11 @@ namespace FC2026.Core
             if (GUI.Button(new Rect(0f, 0f, contentWidth, fixtureHeight), $"{playText}\n{fixtureText}", primaryButtonStyle))
                 showMatchPreview = true;
             var cardY = fixtureHeight + 10f;
+            if (GUI.Button(new Rect(0f, cardY, cardWidth, actionHeight), "RESULTS", accentButtonStyle))
+                OpenMatchReports();
+            if (GUI.Button(new Rect(cardWidth + gap, cardY, cardWidth, actionHeight), "STANDINGS", buttonStyle))
+                showLeagueTable = true;
+            cardY += actionHeight + gap;
             if (GUI.Button(new Rect(0f, cardY, cardWidth, actionHeight), "SQUAD & TACTICS", buttonStyle)) showSquadManagement = true;
             if (GUI.Button(new Rect(cardWidth + gap, cardY, cardWidth, actionHeight), "PLAYER MARKET", buttonStyle)) OpenTransfers();
             cardY += actionHeight + gap;
@@ -954,10 +964,13 @@ namespace FC2026.Core
             }
             var selectedPlayerId = selectedPlayer.Id;
             var development = save.playerDevelopment.FirstOrDefault(item => item.playerId == selectedPlayer.Id);
-            if (development != null && trainingFocusPlayerId != selectedPlayer.Id)
+            if (trainingFocusPlayerId != selectedPlayer.Id)
             {
-                selectedTrainingFocus = (CareerTrainingFocus)development.focus;
+                selectedTrainingFocus = development == null ? CareerTrainingFocus.Passing
+                    : (CareerTrainingFocus)development.focus;
                 trainingFocusPlayerId = selectedPlayer.Id;
+                playerStatsScroll = Vector2.zero;
+                trainingNotice = string.Empty;
             }
 
             var contentTop = DrawHeader(panel, "PLAYER PROFILE", null, true, () =>
@@ -974,22 +987,36 @@ namespace FC2026.Core
                 Mathf.Clamp01(selectedPlayer.Agility / 100f),
                 Mathf.Clamp01(selectedPlayer.Dribbling / 100f),
                 Mathf.Clamp01(selectedPlayer.Pace / 100f));
-            contentTop += DrawPlayStyleBadges(x, contentTop, width, playStyles) + 8f;
             var footerY = panel.yMax - 58f;
-            var contentHeight = Mathf.Max(120f, footerY - contentTop - 8f);
-            var leftWidth = Mathf.Clamp(width * 0.36f, 210f, 300f);
-            var profileCard = new Rect(x, contentTop, leftWidth, contentHeight);
-            DrawPlayerProfileCard(profileCard);
+            var trainingY = footerY - 54f;
+            if (panel.height >= 440f)
+                contentTop += DrawPlayStyleBadges(x, contentTop, width, playStyles) + 8f;
+            else
+            {
+                var names = playStyles.ToDisplayNames();
+                GUI.Label(new Rect(x, contentTop, width, 20f),
+                    names.Length > 0 ? names : "No signature style earned yet", cardCaptionStyle);
+                contentTop += 24f;
+            }
+            // Keep the progress and actions fixed while the entire profile scrolls.
+            // This prevents the portrait and metadata from obscuring the buttons.
+            var viewport = new Rect(x, contentTop, width, Mathf.Max(1f, trainingY - contentTop - 5f));
+            float rowHeight = Mathf.Clamp(panel.height * .075f, 36f, 50f);
+            float profileHeight = Mathf.Max(viewport.height, 72f + 6f * rowHeight);
+            float profileWidth = width - 18f;
+            playerStatsScroll = GUI.BeginScrollView(viewport, playerStatsScroll,
+                new Rect(0f, 0f, profileWidth, profileHeight));
+            float leftWidth = Mathf.Clamp(profileWidth * .36f, 210f, 300f);
+            DrawPlayerProfileCard(new Rect(0f, 0f, leftWidth, profileHeight));
 
-            var rightX = profileCard.xMax + 12f;
-            var rightWidth = Mathf.Max(60f, panel.xMax - 24f - rightX);
-            GUI.Label(new Rect(rightX, contentTop + 2f, rightWidth, 32f),
+            float rightX = leftWidth + 12f;
+            float rightWidth = profileWidth - rightX;
+            GUI.Label(new Rect(rightX, 2f, rightWidth, 32f),
                 selectedPlayer.Name.ToUpperInvariant(), cardValueStyle);
-            GUI.Label(new Rect(rightX, contentTop + 34f, rightWidth, 22f),
+            GUI.Label(new Rect(rightX, 34f, rightWidth, 22f),
                 $"{PositionLabel(selectedPlayer.Position)}   •   #{selectedPlayer.ShirtNumber}   •   AGE {selectedPlayer.Age}   •   {selectedPlayer.HeightCm} CM   •   {(selectedPlayer.LeftFooted ? "LEFT" : "RIGHT")} FOOT",
                 cardCaptionStyle);
-            HubTheme.Divider(new Rect(rightX, contentTop + 62f, rightWidth, 1f),
-                new Color32(0x1B, 0x4D, 0x70, 0xFF));
+            HubTheme.Divider(new Rect(rightX, 62f, rightWidth, 1f), HubTheme.TableHeaderColor);
 
             var stats = new[]
             {
@@ -1000,15 +1027,10 @@ namespace FC2026.Core
                 ("PHYSICAL", selectedPlayer.Physical),
                 ("DRIBBLING", selectedPlayer.Dribbling)
             };
-            var statsTop = contentTop + 72f;
-            var rowHeight = Mathf.Clamp(panel.height * 0.085f, 38f, 58f);
-            var viewportHeight = Mathf.Max(40f, footerY - statsTop - 30f);
-            playerStatsScroll = GUI.BeginScrollView(new Rect(rightX, statsTop, rightWidth, viewportHeight),
-                playerStatsScroll, new Rect(0f, 0f, rightWidth - 16f, stats.Length * rowHeight));
             for (var i = 0; i < stats.Length; i++)
             {
-                var rect = new Rect(0f, i * rowHeight, rightWidth - 16f, rowHeight - 6f);
-                GUI.Box(rect, GUIContent.none, cardStyle);
+                var rect = new Rect(rightX, 72f + i * rowHeight, rightWidth, rowHeight - 6f);
+                GUI.Box(rect, GUIContent.none, i == (int)selectedTrainingFocus ? heroCardStyle : cardStyle);
                 GUI.Label(new Rect(rect.x + 12f, rect.y + 4f, rect.width * 0.6f, 20f), stats[i].Item1, cardTitleStyle);
                 GUI.Label(new Rect(rect.xMax - 70f, rect.y + 2f, 58f, 24f), stats[i].Item2.ToString(), statValueStyle);
                 var bar = new Rect(rect.x + 12f, rect.yMax - 16f, rect.width - 24f, 6f);
@@ -1016,11 +1038,27 @@ namespace FC2026.Core
             }
             GUI.EndScrollView();
 
-            var trainingPotential = development == null ? selectedPlayer.Overall : development.potential;
-            var trainingPoints = development == null ? 0 : development.trainingPoints;
-            GUI.Label(new Rect(x, footerY - 22f, width, 18f),
-                $"POTENTIAL {trainingPotential}  •  TRAINING {trainingPoints}/{CareerDevelopmentSystem.PointsPerAttributeGain}",
-                cardCaptionStyle);
+            int potential = development?.potential ?? selectedPlayer.Overall;
+            int points = development?.trainingPoints ?? 0;
+            bool trained = development != null && development.lastTrainedSeason == save.season &&
+                development.lastTrainedMatchweek == save.matchweek;
+            bool changingFocus = points > 0 && development.focus != (int)selectedTrainingFocus;
+            var progressFocus = points > 0 ? (CareerTrainingFocus)development.focus : selectedTrainingFocus;
+            int target = CareerDevelopmentSystem.PointsPerAttributeGain;
+            bool capped = stats[(int)selectedTrainingFocus].Item2 >= 99;
+            string reason = trained ? "Already trained this matchweek."
+                : selectedPlayer.Age > 29 ? "Training is available to players aged 29 or younger."
+                : selectedPlayer.Overall >= potential ? "This player has reached their potential."
+                : capped ? "This attribute is at its maximum. Choose another focus." : null;
+            string hint = reason ?? (changingFocus
+                ? $"Training {selectedTrainingFocus} will replace {points} points in {progressFocus}."
+                : $"One session per matchweek earns {CareerDevelopmentSystem.TrainingPointsPerSession} points.");
+            GUI.Label(new Rect(x, trainingY, width, 20f),
+                $"POTENTIAL  {potential}     •     {progressFocus.ToString().ToUpperInvariant()}  {points}/{target}", cardTitleStyle);
+            HubTheme.Bar(new Rect(x, trainingY + 21f, width, 5f), (float)points / target,
+                changingFocus ? HubTheme.WarningColor : HubTheme.AccentColor);
+            GUI.Label(new Rect(x, trainingY + 28f, width, 23f), string.IsNullOrEmpty(trainingNotice)
+                ? hint : trainingNotice, cardCaptionStyle);
 
             var buttonGap = 6f;
             var backWidth = width * 0.29f;
@@ -1033,33 +1071,23 @@ namespace FC2026.Core
             }
 
             if (GUI.Button(new Rect(x + backWidth + buttonGap, footerY, focusWidth, 46f),
-                "FOCUS: " + selectedTrainingFocus.ToString().ToUpperInvariant(), buttonStyle))
+                "FOCUS  " + selectedTrainingFocus.ToString().ToUpperInvariant(), buttonStyle))
             {
-                var nextFocus = ((int)selectedTrainingFocus + 1) % Enum.GetValues(typeof(CareerTrainingFocus)).Length;
-                selectedTrainingFocus = (CareerTrainingFocus)nextFocus;
+                selectedTrainingFocus = (CareerTrainingFocus)(((int)selectedTrainingFocus + 1) % stats.Length);
+                trainingNotice = string.Empty;
             }
 
-            if (GUI.Button(new Rect(x + backWidth + focusWidth + buttonGap * 2f, footerY, trainWidth, 46f),
-                "TRAIN PLAYER", primaryButtonStyle))
+            var enabledBefore = GUI.enabled;
+            GUI.enabled = enabledBefore && reason == null;
+            bool train = GUI.Button(new Rect(x + backWidth + focusWidth + buttonGap * 2f, footerY, trainWidth, 46f),
+                trained ? "TRAINED" : changingFocus ? "SWITCH & TRAIN" : "TRAIN PLAYER", primaryButtonStyle);
+            GUI.enabled = enabledBefore;
+            if (train)
             {
-                if (CareerDevelopmentSystem.TrainPlayer(save, selectedPlayer.Id, selectedTrainingFocus,
-                    out var trainingMessage))
-                {
-                    if (CareerSaveSystem.Save(save))
-                    {
-                        selectedPlayer = CareerTransferSystem.GetSquad(save, save.managedClubId)
-                            .FirstOrDefault(player => player.Id == selectedPlayerId);
-                        notice = trainingMessage;
-                    }
-                    else
-                    {
-                        notice = trainingMessage + " Progress could not be saved.";
-                    }
-                }
-                else
-                {
-                    notice = trainingMessage;
-                }
+                if (CareerDevelopmentSystem.TrainAndSave(save, selectedPlayerId, selectedTrainingFocus,
+                    CareerSaveSystem.Save, out trainingNotice))
+                    selectedPlayer = FindSquadPlayer(CareerTransferSystem.GetSquad(save, save.managedClubId), selectedPlayerId);
+                notice = trainingNotice;
             }
         }
 
@@ -1303,16 +1331,18 @@ namespace FC2026.Core
             var viewHeight = Mathf.Max(40f, footerY - headerY - 6f);
             var rowHeight = Mathf.Clamp(panel.height * 0.115f, 52f, 82f);
             competitionScroll = GUI.BeginScrollView(new Rect(x, headerY, width, viewHeight), competitionScroll,
-                new Rect(0f, 0f, width - 18f, 3f * (rowHeight + gap)));
-            DrawCompetitionRow(new Rect(0f, 0f, width - 18f, rowHeight), "L",
+                new Rect(0f, 0f, width - 18f, 4f * (rowHeight + gap)));
+            DrawCompetitionRow(new Rect(0f, 0f, width - 18f, rowHeight), "R",
+                "MATCH REPORTS", "Review results, goals and match stats", OpenMatchReports);
+            DrawCompetitionRow(new Rect(0f, rowHeight + gap, width - 18f, rowHeight), "L",
                 CareerLeagueSystem.GetManagedLeague(save)?.Name ?? "LEAGUE",
                 "View standings and the next scheduled fixture",
                 () => showLeagueTable = true);
-            DrawCompetitionRow(new Rect(0f, rowHeight + gap, width - 18f, rowHeight), "C",
+            DrawCompetitionRow(new Rect(0f, (rowHeight + gap) * 2f, width - 18f, rowHeight), "C",
                 CareerCupSystem.CompetitionName(save),
                 save.cupRound > 0 ? CareerCupSystem.RoundName(save.cupRound) : "Season cup campaign",
                 () => showCupCampaign = true);
-            DrawCompetitionRow(new Rect(0f, (rowHeight + gap) * 2f, width - 18f, rowHeight), "H",
+            DrawCompetitionRow(new Rect(0f, (rowHeight + gap) * 3f, width - 18f, rowHeight), "H",
                 $"CLUB HONOURS  •  {(save.honours == null ? 0 : save.honours.Length)} TROPHIES",
                 "Review titles won in this save",
                 () =>
@@ -2646,7 +2676,9 @@ namespace FC2026.Core
         public void RefreshCareer(bool matchResultSaved = true)
         {
             save = CareerSaveSystem.Load();
+            trainingFocusPlayerId = string.Empty;
             showHomeScreen = true;
+            showReports = false;
             showSettingsScreen = false;
             showClubBrowser = false;
             showLeagueTable = false;
@@ -2665,7 +2697,7 @@ namespace FC2026.Core
                     ? "Match abandoned. No result was recorded."
                     : save.matchweek == 1 && save.season > 1 && !string.IsNullOrEmpty(save.lastSeasonSummary)
                     ? save.lastSeasonSummary
-                    : "Match result saved. Career updated.";
+                    : "Match saved. Open Results in Career to review it.";
         }
 
         private bool MatchIsRunning()

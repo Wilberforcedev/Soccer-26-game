@@ -5,21 +5,8 @@ using NUnit.Framework;
 
 namespace FC2026.Tests
 {
-    public sealed class CareerDevelopmentSystemTests
+    public sealed class CareerDevelopmentSystemTests : CareerSaveTestBase
     {
-        [SetUp]
-        public void SetUp()
-        {
-            CareerSaveSystem.Delete();
-            CareerTransferSystem.Invalidate();
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            CareerSaveSystem.Delete();
-        }
-
         [Test]
         public void FourTrainingSessionsImproveFocusedAttributeWithoutMutatingWorldData()
         {
@@ -64,6 +51,39 @@ namespace FC2026.Tests
                 save, player.Id, CareerTrainingFocus.Passing, out _));
             Assert.AreEqual(CareerDevelopmentSystem.TrainingPointsPerSession,
                 save.playerDevelopment.Single(item => item.playerId == player.Id).trainingPoints);
+        }
+
+        [Test]
+        public void FailedTrainingSavePreservesProgressAndAllowsExactlyOneRetry()
+        {
+            var save = CreateCareer();
+            CareerDevelopmentSystem.EnsureDevelopment(save);
+            var player = CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .First(item => item.Age <= 29 && item.Pace < 99 && item.Passing < 99);
+            for (int week = 1; week <= 3; week++)
+            {
+                save.matchweek = week;
+                Assert.IsTrue(CareerDevelopmentSystem.TrainPlayer(save, player.Id, CareerTrainingFocus.Pace, out _));
+            }
+
+            save.matchweek = 4;
+            foreach (var focus in new[] { CareerTrainingFocus.Passing, CareerTrainingFocus.Pace })
+            {
+                Assert.IsFalse(CareerDevelopmentSystem.TrainAndSave(save, player.Id, focus, _ => false, out _));
+                var restored = save.playerDevelopment.Single(item => item.playerId == player.Id);
+                Assert.AreEqual(3, restored.lastTrainedMatchweek);
+                Assert.AreEqual((int)CareerTrainingFocus.Pace, restored.focus);
+                Assert.AreEqual(75, restored.trainingPoints);
+                Assert.AreEqual(0, restored.paceBonus);
+                Assert.AreEqual(player.Pace,
+                    CareerTransferSystem.GetSquad(save, save.managedClubId).Single(item => item.Id == player.Id).Pace);
+            }
+
+            Assert.IsTrue(CareerDevelopmentSystem.TrainAndSave(save, player.Id,
+                CareerTrainingFocus.Pace, CareerSaveSystem.Save, out _));
+            var loaded = CareerSaveSystem.Load();
+            Assert.AreEqual(1, loaded.playerDevelopment.Single(item => item.playerId == player.Id).paceBonus);
+            Assert.IsFalse(CareerDevelopmentSystem.TrainPlayer(loaded, player.Id, CareerTrainingFocus.Pace, out _));
         }
 
         [Test]

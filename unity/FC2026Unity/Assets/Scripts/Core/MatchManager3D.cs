@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using FC2026.Gameplay;
 using FC2026.World;
+using static FC2026.Core.MatchReviewView;
 
 namespace FC2026.Core
 {
@@ -82,7 +83,8 @@ namespace FC2026.Core
         private Vector3 cornerPrepSpot;
         private FootballPlayerController cornerTaker;
         private float cornerShapeHoldUntil;
-        private bool resultSaved;
+        private bool leavingMatch;
+        private string resultSaveError;
         private GUIStyle commentaryStyle;
         private GUIStyle teamNameStyle;
         private GUIStyle clockStyle;
@@ -460,7 +462,7 @@ namespace FC2026.Core
             live = false;
             goalLog.Clear();
             goalCardUntil = 0f;
-            ResetReview();
+            resultSaveError = null;
             homePossession = 0f;
             awayPossession = 0f;
             homeShots = awayShots = 0;
@@ -472,7 +474,6 @@ namespace FC2026.Core
             nextCommentaryAt = 8f;
             autoSwitchTimer = 0f;
             matchFinished = false;
-            resultSaved = false;
             halfTimePending = false;
             cupShootoutPending = false;
             resetting = false;
@@ -2358,8 +2359,7 @@ namespace FC2026.Core
             GUI.Label(new Rect(boardRect.x + boardWidth * 0.3f, crestY - 3f, boardWidth * 0.4f, crestSize + 6f),
                 $"{homeScore}  —  {awayScore}", scoreStyle);
 
-            var totalPossession = homePossession + awayPossession;
-            var homePossessionPercent = totalPossession > 0.5f ? Mathf.RoundToInt(homePossession / totalPossession * 100f) : 50;
+            var homePossessionPercent = HomePossessionPercent;
             var minute = CurrentMinute();
             GUI.Label(new Rect(boardRect.x + boardPad, boardRect.yMax - boardPad - 18f,
                     boardRect.width - boardPad * 2f, 18f),
@@ -2431,34 +2431,6 @@ namespace FC2026.Core
         private int CurrentMinute()
         {
             return Mathf.Clamp(half * 45 + Mathf.FloorToInt(halfElapsed / HalfDurationSeconds * 45f), 0, 90);
-        }
-
-        private static string CrestInitials(WorldClub club, string teamName)
-        {
-            if (club != null && !string.IsNullOrEmpty(club.ShortName))
-                return club.ShortName;
-            if (string.IsNullOrEmpty(teamName))
-                return "?";
-            return teamName.Substring(0, teamName.Length < 3 ? teamName.Length : 3).ToUpperInvariant();
-        }
-
-        private static Color32 ClubPrimary32(WorldClub club)
-        {
-            return club == null ? new Color32(0x2A, 0x4A, 0x66, 0xFF) : ToColor32(club.PrimaryColor);
-        }
-
-        private static Color32 ClubSecondary32(WorldClub club)
-        {
-            return club == null ? new Color32(0x0F, 0x22, 0x33, 0xFF) : ToColor32(club.SecondaryColor);
-        }
-
-        private static Color32 ToColor32(WorldColor color)
-        {
-            return new Color32(
-                (byte)Mathf.Clamp(color.R * 255f, 0f, 255f),
-                (byte)Mathf.Clamp(color.G * 255f, 0f, 255f),
-                (byte)Mathf.Clamp(color.B * 255f, 0f, 255f),
-                0xFF);
         }
 
         // Keep the player's identity visible while the meter switches between
@@ -2594,20 +2566,30 @@ namespace FC2026.Core
             commentary = lines[Random.Range(0, lines.Count)];
         }
 
+        private bool TrySaveResult()
+        {
+            // Reload for each attempt. A failed write must not advance the next
+            // retry, or apply a result to a different fixture or a new club.
+            var save = CareerSaveSystem.Load();
+            var report = CareerMatchReport.Capture(careerSave, nextFixture, Goals, HomePossessionPercent,
+                homeShots, awayShots, homeShotsOnTarget, awayShotsOnTarget, homeTacklesWon, awayTacklesWon);
+            if (save == null || report == null || !report.TryApply(save))
+            {
+                resultSaveError = "The saved fixture is unavailable or has changed. This result was not applied.";
+                return false;
+            }
+            if (CareerSaveSystem.Save(save)) return true;
+            resultSaveError = "Could not save the result. Check storage space and try again.";
+            return false;
+        }
+
         private void CompleteCareerMatch(bool saveResult = true)
         {
-            if (resultSaved) return;
-            resultSaved = true;
-            var save = saveResult ? CareerSaveSystem.Load() : null;
-            if (save != null)
-            {
-                // The managed club always plays the left/home side of this scene,
-                // so homeScore belongs to the user regardless of the fixture venue.
-                if (!CareerLeagueSystem.CompleteNextFixture(save, homeScore, awayScore))
-                    Debug.LogWarning("FC 2026: could not apply this match to the career.");
-                else if (!CareerSaveSystem.Save(save))
-                    Debug.LogWarning("FC 2026: match finished, but career result could not be saved.");
-            }
+            if (leavingMatch) return;
+            bool record = saveResult && careerSave != null;
+            if (record && !TrySaveResult()) return;
+            leavingMatch = true;
+
             // The hub and match manager share this root. Preserve it and remove only generated children.
             for (var i = transform.childCount - 1; i >= 0; i--)
                 Destroy(transform.GetChild(i).gameObject);
@@ -2643,7 +2625,7 @@ namespace FC2026.Core
             var hub = GetComponent<CareerHubManager>();
             if (hub != null)
             {
-                hub.RefreshCareer(saveResult);
+                hub.RefreshCareer(record);
                 hub.enabled = true;
             }
 
