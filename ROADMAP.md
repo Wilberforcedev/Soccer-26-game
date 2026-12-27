@@ -55,6 +55,35 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 
 **Exit criteria:** A career can progress, save, close, reopen, and finish a season without data loss or invalid squads.
 
+## Manager-depth benchmark — Soccer Manager 2027 feature set
+
+Use SM27 as a product benchmark, not as a source of copied assets or claims. The goal is to make Soccer 27 a deeper club-management game while preserving the existing Unity match engine and deterministic career simulation.
+
+### Existing foundations to build on
+- [x] Career transfer market with domestic/foreign scouting prices, transfer fees, wages, contracts, free agents and AI transfer windows.
+- [x] League season simulation, standings, calendar progression, national cup and season honours.
+- [x] Match tactics and tactical presets, including balanced, high press and counter attack.
+- [x] Worldwide generated player/club database and 3D match presentation.
+- [ ] Validate the complete management loop in a real Unity build and on Android hardware.
+
+### Next manager systems
+- [ ] **Player development:** training focus, attribute progression, fatigue/load trade-offs and transparent development feedback.
+- [ ] **Youth academy:** deterministic youth intake, age-appropriate potential, academy promotion and first-team registration.
+- [ ] **Club facilities:** staged training-ground and academy upgrades with costs, effects, save persistence and clear upgrade limits.
+- [ ] **National teams:** selection pools, international windows, call-ups and tournament fixtures, kept separate from club squad ownership.
+- [ ] **League depth:** add promotion/relegation and multiple tiers selectively after the single-division career loop is stable.
+- [ ] **Match engine quality:** improve movement, animation blending, ball response, goalkeeper decisions and tactical shape using repeatable scenarios and device profiling.
+
+### Data and licensing policy
+The current world database is generated and fictional. Do not describe clubs, players, kits, crests or competitions as official or real-world licensed content unless the project has verified rights and an appropriate data source. Real-player databases and official league branding are a separate licensing/data decision, not a code-only feature.
+
+### Delivery order
+1. Finish career/save/contract regression coverage and obtain a clean Unity test/build baseline.
+2. Implement player development and youth intake as deterministic, testable career systems.
+3. Add facility investment and connect it to measurable training/academy outcomes.
+4. Add international management and multi-tier leagues as separate, isolated systems.
+5. Polish 3D match motion only against profiler evidence and repeatable gameplay scenarios.
+
 ## Phase 4 — UX and visual quality (P2)
 **Goal:** Consistent, polished presentation across devices.
 
