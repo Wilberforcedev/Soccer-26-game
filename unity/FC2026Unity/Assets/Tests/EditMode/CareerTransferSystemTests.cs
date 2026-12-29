@@ -193,6 +193,26 @@ namespace FC2026.Tests
                 CareerTransferSystem.ContractExpiry(save, player.Id));
         }
 
+        [Test]
+        public void LastGoalkeeperCanRenewOnlyThroughTheFinalPlayingSeason()
+        {
+            var save = CreateCareer();
+            var keepers = CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .Where(player => player.Position == PlayerPosition.Goalkeeper).ToArray();
+            var player = keepers[0];
+            foreach (var other in keepers.Skip(1))
+                Assert.IsTrue(CareerTransferSystem.ReleasePlayer(save, other.Id, out _));
+
+            save.season += 38 - player.Age;
+            CareerTransferSystem.RefreshRegistrations(save);
+            CareerTransferSystem.EnsureContracts(save);
+            save.contracts.Single(c => c.playerId == player.Id).expirySeason = save.season;
+            Assert.IsTrue(CareerTransferSystem.RenewContract(save, player.Id, out var message), message);
+            Assert.AreEqual(save.season + 1, CareerTransferSystem.ContractExpiry(save, player.Id));
+            Assert.IsFalse(CareerTransferSystem.RenewContract(save, player.Id, out _));
+            Assert.IsFalse(CareerTransferSystem.ReleasePlayer(save, player.Id, out _));
+        }
+
         private static CareerSaveData CreateCareer()
         {
             var club = WorldDatabase.GetLeagueClubs(WorldDatabase.DefaultLeagueId)[0];

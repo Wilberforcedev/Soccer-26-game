@@ -4,7 +4,7 @@ namespace FC2026.Core
 {
     public static class CareerSchema
     {
-        public const int Version = 11;
+        public const int Version = 12;
     }
 
     public enum CareerFixtureKind
@@ -83,6 +83,8 @@ namespace FC2026.Core
         public CareerClubStanding[] standings = Array.Empty<CareerClubStanding>();
         public int season = 1;
         public int matchweek = 1;
+        // Older careers start ageing at the season in which they were upgraded.
+        public int ageBaselineSeason = 1;
         // One guaranteed starter for the next league or cup fixture.
         public string nextStarterId = string.Empty;
         public string formationId = "4-3-3";

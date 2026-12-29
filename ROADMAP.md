@@ -49,7 +49,7 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 - [ ] Verify league/cup fixture order, table updates, tie-breaks, season rollover and awards.
 - [ ] Validate transfer rules, squad minimum/maximum, goalkeeper requirement, budgets and contract expiry.
 - [x] Add transfer regression tests for foreign signings, squad minimum and goalkeeper protection, full-world move-history capacity, and latest-move normalization.
-- [ ] Check AI transfer windows do not corrupt managed-club rosters or exceed move caps.
+- [x] Check AI transfer windows preserve the managed squad and keep within the 24-move limit in long-running careers.
 - [ ] Review persistence boundaries; ensure every player-visible change survives reload and is intentionally stored or regenerated.
 - [x] Compare a complete season and the next opening fixture with and without reloading after each match in the offline .NET tests.
 - [x] Keep the latest 34 career results with scorers, assists, shootouts and team statistics. Test duplicate results and migration from version 8.
@@ -70,7 +70,7 @@ Use SM27 as a product benchmark, not as a source of copied assets or claims. The
 
 ### Next manager systems
 - [x] **Player development foundation:** per-player training focus, one session per matchweek, attribute progression, potential caps, schema migration and persistent save data.
-- [ ] Extend player development with fatigue/load trade-offs, age curves and richer training feedback.
+- [x] Preview training points and fitness at three intensities, rest individual players and apply ageing, retirement and replacement rules each season.
 - [x] **Youth academy** with four seasonal prospects, age-based potential, promotion, first-team registration and an optional guaranteed start in the next fixture.
 - [x] **Club facilities** with three paid upgrades per facility, budget confirmation, immediate training gains and intake bonuses starting next season.
 - [x] **Squad training** with a player-by-player preview, shared individual and team limits, progress carryover and one save for the entire squad.

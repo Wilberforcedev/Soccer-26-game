@@ -95,6 +95,7 @@ namespace FC2026.Core
         private bool squadListView;
         private WorldPlayer selectedPlayer;
         private int selectedKitSlot;
+        private CareerTrainingLoad selectedTrainingLoad = CareerTrainingLoad.Normal;
         private CareerTrainingFocus selectedTrainingFocus = CareerTrainingFocus.Passing;
         private string trainingFocusPlayerId = string.Empty;
         private string trainingNotice = string.Empty;
@@ -985,9 +986,10 @@ namespace FC2026.Core
                 return;
             }
             var selectedPlayerId = selectedPlayer.Id;
-            var development = save.playerDevelopment.FirstOrDefault(item => item.playerId == selectedPlayer.Id);
+            var development = CareerDevelopmentSystem.Find(save, selectedPlayerId);
             if (trainingFocusPlayerId != selectedPlayer.Id)
             {
+                selectedTrainingLoad = CareerTrainingLoad.Normal;
                 selectedTrainingFocus = development == null ? CareerTrainingFocus.Passing
                     : (CareerTrainingFocus)development.focus;
                 trainingFocusPlayerId = selectedPlayer.Id;
@@ -1075,39 +1077,44 @@ namespace FC2026.Core
             }
             GUI.EndScrollView();
 
-            int potential = development?.potential ?? selectedPlayer.Overall;
-            int points = development?.trainingPoints ?? 0;
-            bool trained = development != null && development.lastTrainedSeason == save.season &&
-                development.lastTrainedMatchweek == save.matchweek;
+            var session = CareerDevelopmentSystem.Preview(save, selectedPlayer, development,
+                selectedTrainingFocus, selectedTrainingLoad);
+            int points = session.Points;
             bool changingFocus = points > 0 && development.focus != (int)selectedTrainingFocus;
             var progressFocus = points > 0 ? (CareerTrainingFocus)development.focus : selectedTrainingFocus;
             int target = CareerDevelopmentSystem.PointsPerAttributeGain;
-            bool capped = stats[(int)selectedTrainingFocus].Item2 >= 99;
-            string reason = trained ? "Already trained this matchweek."
-                : selectedPlayer.Age > 29 ? "Training is available to players aged 29 or younger."
-                : selectedPlayer.Overall >= potential ? "This player has reached their potential."
-                : capped ? "This attribute is at its maximum. Choose another focus." : null;
-            string hint = reason ?? (changingFocus
-                ? $"Training {selectedTrainingFocus} will replace {points} points in {progressFocus}."
-                : $"One session per matchweek earns {CareerFacilitySystem.TrainingPoints(save)} points.");
+            int reward = CareerFitnessSystem.TrainingPoints(save, selectedTrainingLoad);
+            string fitness = session.Eligible ? $"{session.Fitness}% → {session.ResultFitness}%" : $"{session.Fitness}%";
+            string hint = session.Block;
+            if (selectedPlayer.Age == CareerAgeSystem.RetirementAge - 1)
+                hint = "Final season. A 19-year-old in this position will replace this player.";
+            else if (selectedPlayer.Age > 29)
+                hint = $"Training ends at 29. Pace and agility decline after age {CareerAgeSystem.DeclineAfter(selectedPlayer.Position)}.";
+            else if (session.Eligible)
+            {
+                string gain = session.OverallGain ? "  •  +1 skill and +1 OVR" : session.AttributeGain ? "  •  +1 skill" : "";
+                hint = changingFocus ? $"+{reward} in {selectedTrainingFocus} replaces {points} points in {progressFocus}."
+                    : $"+{reward} points{gain}  •  Tap Load to change intensity.";
+            }
             GUI.Label(new Rect(x, trainingY, width, 20f),
-                $"POTENTIAL  {potential}     •     {progressFocus.ToString().ToUpperInvariant()}  {points}/{target}", cardTitleStyle);
+                $"POT {session.Result.potential}   •   {progressFocus.ToString().ToUpperInvariant()} {points}/{target}   •   FIT {fitness}", cardTitleStyle);
             HubTheme.Bar(new Rect(x, trainingY + 21f, width, 5f), (float)points / target,
                 changingFocus ? HubTheme.WarningColor : HubTheme.AccentColor);
             GUI.Label(new Rect(x, trainingY + 28f, width, 23f), string.IsNullOrEmpty(trainingNotice)
                 ? hint : trainingNotice, cardCaptionStyle);
 
             var buttonGap = 6f;
-            var backWidth = width * 0.29f;
+            var loadWidth = width * 0.29f;
             var focusWidth = width * 0.34f;
-            var trainWidth = width - backWidth - focusWidth - buttonGap * 2f;
-            if (GUI.Button(new Rect(x, footerY, backWidth, 46f), "BACK", buttonStyle))
+            var trainWidth = width - loadWidth - focusWidth - buttonGap * 2f;
+            if (GUI.Button(new Rect(x, footerY, loadWidth, 46f),
+                "LOAD  " + selectedTrainingLoad.ToString().ToUpperInvariant(), buttonStyle))
             {
-                showPlayerDetails = false;
-                showSquadManagement = true;
+                selectedTrainingLoad = NextLoad(selectedTrainingLoad);
+                trainingNotice = string.Empty;
             }
 
-            if (GUI.Button(new Rect(x + backWidth + buttonGap, footerY, focusWidth, 46f),
+            if (GUI.Button(new Rect(x + loadWidth + buttonGap, footerY, focusWidth, 46f),
                 "FOCUS  " + selectedTrainingFocus.ToString().ToUpperInvariant(), buttonStyle))
             {
                 selectedTrainingFocus = (CareerTrainingFocus)(((int)selectedTrainingFocus + 1) % stats.Length);
@@ -1115,14 +1122,18 @@ namespace FC2026.Core
             }
 
             var enabledBefore = GUI.enabled;
-            GUI.enabled = enabledBefore && reason == null;
-            bool train = GUI.Button(new Rect(x + backWidth + focusWidth + buttonGap * 2f, footerY, trainWidth, 46f),
-                trained ? "TRAINED" : changingFocus ? "SWITCH & TRAIN" : "TRAIN PLAYER", primaryButtonStyle);
+            GUI.enabled = enabledBefore && session.Eligible;
+            bool trained = development != null && development.lastTrainedSeason == save.season &&
+                development.lastTrainedMatchweek == save.matchweek;
+            string action = trained ? "TRAINED" : !session.Eligible ? "UNAVAILABLE"
+                : changingFocus ? "SWITCH & TRAIN" : "TRAIN PLAYER";
+            bool train = GUI.Button(new Rect(x + loadWidth + focusWidth + buttonGap * 2f, footerY, trainWidth, 46f),
+                action, primaryButtonStyle);
             GUI.enabled = enabledBefore;
             if (train)
             {
                 if (CareerDevelopmentSystem.TrainAndSave(save, selectedPlayerId, selectedTrainingFocus,
-                    CareerSaveSystem.Save, out trainingNotice))
+                    CareerSaveSystem.Save, out trainingNotice, selectedTrainingLoad))
                     selectedPlayer = FindSquadPlayer(CareerTransferSystem.GetSquad(save, save.managedClubId), selectedPlayerId);
                 notice = trainingNotice;
             }
@@ -1480,8 +1491,14 @@ namespace FC2026.Core
             var chipGap = 8f;
             var chipHeight = Mathf.Clamp(footerY - chipY - 8f, 24f, 34f);
             var chipWidth = (width - chipGap) * 0.5f;
+            var starters = CareerLineup.Select(CareerTransferSystem.GetSquad(save, save.managedClubId),
+                save.formationId, save.nextStarterId);
+            int minimum = 100;
+            foreach (var starter in starters)
+                if (starter != null)
+                    minimum = Mathf.Min(minimum, CareerFitnessSystem.StaminaPercent(save, starter.Id));
             HubTheme.Chip(new Rect(x, chipY, chipWidth, chipHeight),
-                $"FORMATION  {save.formationId}  •  {save.tacticalStyle}", HubTheme.AccentTextColor, chipFont);
+                $"STARTING XI  •  LOWEST FIT {minimum}%", minimum < 85 ? HubTheme.WarningColor : HubTheme.AccentTextColor, chipFont);
             HubTheme.Chip(new Rect(x + chipWidth + chipGap, chipY, chipWidth, chipHeight),
                 $"KIT  {CareerKitSystem.SlotNames[kitSlot]} / {CareerKitSystem.PresetNames[CareerKitSystem.GetPreset(save.managedClubId, kitSlot)]}",
                 HubTheme.GoldTextColor, chipFont);
@@ -1827,8 +1844,8 @@ namespace FC2026.Core
         {
             var rowHeight = Mathf.Clamp(area.height * 0.055f, 20f, 30f);
             var innerWidth = area.width - 22f;
-            var columns = new[] { 0f, 0.07f, 0.55f, 0.65f, 0.73f, 0.81f, 0.9f, 1f };
-            var headers = new[] { "#", "NAME", "POS", "OVR", "PAC", "SHO", "PAS" };
+            var columns = new[] { 0f, .06f, .405f, .49f, .56f, .66f, .75f, .83f, .915f, 1f };
+            var headers = new[] { "#", "NAME", "POS", "AGE", "FIT", "OVR", "PAC", "SHO", "PAS" };
             GUI.DrawTexture(new Rect(area.x, area.y, innerWidth, rowHeight), tableHeaderTexture);
             for (var i = 0; i < headers.Length; i++)
             {
@@ -1856,6 +1873,7 @@ namespace FC2026.Core
                 var values = new[]
                 {
                     player.ShirtNumber.ToString(), player.Name, PositionLabel(player.Position),
+                    player.Age.ToString(), $"{CareerFitnessSystem.StaminaPercent(save, player.Id)}%",
                     player.Overall.ToString(), player.Pace.ToString(), player.Shooting.ToString(),
                     player.Passing.ToString()
                 };
@@ -2151,7 +2169,9 @@ namespace FC2026.Core
                 {
                     var player = squad[i];
                     var expiry = CareerTransferSystem.ContractExpiry(save, player.Id);
-                    var clicked = DrawTransferCard(rect, player, ownKit, $"CONTRACT S{expiry}",
+                    string contract = player.Age == CareerAgeSystem.RetirementAge - 1
+                        ? "FINAL SEASON" : $"CONTRACT S{expiry}";
+                    var clicked = DrawTransferCard(rect, player, ownKit, contract,
                         CareerTransferSystem.FormatMoney(CareerTransferSystem.MarketValue(player)),
                         false, false, player.Id == selectedTransferPlayerId);
                     if (clicked)
@@ -2173,7 +2193,7 @@ namespace FC2026.Core
                     var clubLabel = string.IsNullOrEmpty(target.ClubId)
                         ? "FREE AGENT"
                         : targetClub?.ShortName ?? "—";
-                    var premium = CareerTransferSystem.PremiumPercent(save, target.Player.Id);
+                    var premium = CareerTransferSystem.ClubPremium(save, targetClub);
                     var detailLine = $"{clubLabel}  •  {CareerTransferSystem.FormatMoney(target.Wage)}/wk";
                     var priceLine = premium > 0
                         ? $"{CareerTransferSystem.FormatMoney(target.Price)} (+{premium}%)"
@@ -2191,7 +2211,9 @@ namespace FC2026.Core
                     {
                         pendingTransferPlayerId = target.Player.Id;
                         pendingTransferAction = "SIGN";
-                        notice = "Tap again to confirm the signing of " + target.Player.Name + ".";
+                        notice = target.Player.Age == CareerAgeSystem.RetirementAge - 1
+                            ? $"{target.Player.Name} retires this season. Tap again to sign."
+                            : "Tap again to confirm the signing of " + target.Player.Name + ".";
                     }
                 }
             }
@@ -2210,8 +2232,8 @@ namespace FC2026.Core
             var ovrHeight = Mathf.Clamp(rect.height * 0.2f, 20f, 32f);
             GUI.Label(new Rect(rect.x + pad, rect.y + pad - 2f, rect.width * 0.4f, ovrHeight),
                 player.Overall.ToString(), transferOvrStyle);
-            GUI.Label(new Rect(rect.x + pad, rect.y + pad + ovrHeight - 4f, rect.width * 0.45f, 16f),
-                PositionLabel(player.Position), cardCaptionStyle);
+            GUI.Label(new Rect(rect.x + pad, rect.y + pad + ovrHeight - 4f, rect.width - 2f * pad - rect.width * .3f, 16f),
+                $"{PositionLabel(player.Position)}  •  {player.Age}", cardCaptionStyle);
 
             var jersey = Mathf.Clamp(rect.width * 0.3f, 24f, 46f);
             GUI.color = new Color(kit.r / 255f, kit.g / 255f, kit.b / 255f, alpha);
@@ -2397,7 +2419,10 @@ namespace FC2026.Core
             var sellArmed = pendingTransferPlayerId == player.Id && pendingTransferAction == "SELL";
             var releaseArmed = pendingTransferPlayerId == player.Id && pendingTransferAction == "RELEASE";
 
-            if (GUI.Button(new Rect(x, y, buttonWidth, height), "RENEW", buttonStyle))
+            var renew = new Rect(x, y, buttonWidth, height);
+            if (CareerTransferSystem.ContractExpiry(save, player.Id) >= CareerAgeSystem.FinalSeason(save, player))
+                GUI.Label(renew, $"RETIRES S{CareerAgeSystem.FinalSeason(save, player)}", cardCaptionStyle);
+            else if (GUI.Button(renew, "RENEW", buttonStyle))
                 ExecuteTransfer("RENEW", player.Id);
             if (GUI.Button(new Rect(x + buttonWidth + gap, y, buttonWidth, height),
                 sellArmed ? "CONFIRM SELL" : "SELL", sellArmed ? dangerButtonStyle : buttonStyle))

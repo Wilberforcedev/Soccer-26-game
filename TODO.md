@@ -87,7 +87,7 @@
 - [x] Let the manager guarantee one start in the next fixture and use the same lineup for the pitch preview and match.
 - [x] Add training ground and youth academy investment, with budget checks, permanent levels and save recovery.
 - [x] Preview and train eligible players together using their saved focus and keep surplus training points.
-- [ ] Add training fatigue and age curves.
+- [x] Add training intensity, rest, match fitness, weekly recovery, age-related decline and retirement.
 - [ ] Run the career development Edit Mode suite in a licensed Unity runner.
 
 ## Dependency and build health

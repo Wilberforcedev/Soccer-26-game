@@ -25,6 +25,9 @@ namespace FC2026.Core
         public int trainingPoints;
         public int lastTrainedSeason;
         public int lastTrainedMatchweek;
+        public int fatigue;
+        public int fitnessSeason;
+        public int fitnessWeek;
         public int paceBonus;
         public int shootingBonus;
         public int passingBonus;
@@ -43,7 +46,10 @@ namespace FC2026.Core
         public WorldPlayer Player { get; internal set; }
         public CareerTrainingFocus Focus { get; internal set; }
         public string Block { get; internal set; }
+        public int Fitness { get; internal set; }
+        public int ResultFitness { get; internal set; }
         public bool Eligible => Block == null;
+        public bool Resting { get; internal set; }
         public int Points { get; internal set; }
         public int ResultPoints => Result.trainingPoints;
         public bool AttributeGain { get; internal set; }
@@ -96,26 +102,33 @@ namespace FC2026.Core
             CareerTransferSystem.Invalidate();
         }
 
+        internal static int InitialPotential(WorldPlayer player) =>
+            Math.Min(99, player.Overall + 3 + WorldHash.Index(player.Id + "|potential", 9));
+
         private static CareerPlayerDevelopment NewRecord(CareerSaveData save, WorldPlayer player)
         {
             var graduate = AcademyProspect.FromRegistration(save, CareerTransferSystem.LatestMove(save, player.Id));
             return new CareerPlayerDevelopment
             {
                 playerId = player.Id,
-                potential = graduate?.Potential ??
-                    Math.Min(99, player.Overall + 3 + WorldHash.Index(player.Id + "|potential", 9))
+                potential = graduate?.Potential ?? InitialPotential(player)
             };
         }
 
-        private static CareerTrainingSession Preview(CareerSaveData save, WorldPlayer player,
-            CareerPlayerDevelopment current, CareerTrainingFocus focus)
+        internal static CareerTrainingSession Preview(CareerSaveData save, WorldPlayer player,
+            CareerPlayerDevelopment current, CareerTrainingFocus focus, CareerTrainingLoad load, bool rest = false)
         {
+            current ??= NewRecord(save, player);
             var record = current.Copy();
             var session = new CareerTrainingSession
             {
                 Player = player, Focus = focus, Points = current.trainingPoints, Result = record
             };
-            if (player.Age > 29)
+            session.Fitness = session.ResultFitness = 100 - CareerFitnessSystem.Fatigue(save, current);
+            int cost = CareerFitnessSystem.TrainingCost(load);
+            if (cost <= 0)
+                session.Block = "Invalid intensity";
+            else if (player.Age > 29)
                 session.Block = "Age limit";
             else if (record.lastTrainedSeason == save.season && record.lastTrainedMatchweek == save.matchweek)
                 session.Block = "Trained this week";
@@ -123,12 +136,22 @@ namespace FC2026.Core
                 session.Block = "At potential";
             else if (!CanImprove(player, focus))
                 session.Block = "Attribute at limit";
+            else if (rest)
+            {
+                session.Resting = true;
+                session.Block = "Resting";
+            }
+            else if (session.Fitness - cost < 100 - CareerFitnessSystem.MaxFatigue)
+                session.Block = session.Fitness - CareerFitnessSystem.TrainingCost(CareerTrainingLoad.Light)
+                    < 100 - CareerFitnessSystem.MaxFatigue ? "Needs rest" : "Try lighter";
             if (!session.Eligible) return session;
 
+            CareerFitnessSystem.AddLoad(save, record, cost);
+            session.ResultFitness -= cost;
             if (record.focus != (int)focus)
                 record.trainingPoints = 0;
             record.focus = (int)focus;
-            record.trainingPoints += CareerFacilitySystem.TrainingPoints(save);
+            record.trainingPoints += CareerFitnessSystem.TrainingPoints(save, load);
             record.lastTrainedSeason = save.season;
             record.lastTrainedMatchweek = save.matchweek;
 
@@ -146,7 +169,7 @@ namespace FC2026.Core
         }
 
         public static bool TrainPlayer(CareerSaveData save, string playerId, CareerTrainingFocus focus,
-            out string message)
+            out string message, CareerTrainingLoad load = CareerTrainingLoad.Normal)
         {
             if (save == null || !Enum.IsDefined(typeof(CareerTrainingFocus), focus))
             {
@@ -163,7 +186,7 @@ namespace FC2026.Core
 
             EnsureDevelopment(save);
             int index = Array.FindIndex(save.playerDevelopment, item => item.playerId == playerId);
-            var session = Preview(save, player, save.playerDevelopment[index], focus);
+            var session = Preview(save, player, save.playerDevelopment[index], focus, load);
             if (!session.Eligible)
             {
                 message = player.Name + "  •  " + session.Block;
@@ -177,7 +200,8 @@ namespace FC2026.Core
             return true;
         }
 
-        public static CareerTrainingSession[] TrainingPlan(CareerSaveData save)
+        public static CareerTrainingSession[] TrainingPlan(CareerSaveData save,
+            CareerTrainingLoad load = CareerTrainingLoad.Normal, ISet<string> resting = null)
         {
             if (save == null) return Array.Empty<CareerTrainingSession>();
             var squad = CareerTransferSystem.GetSquad(save, save.managedClubId);
@@ -185,16 +209,17 @@ namespace FC2026.Core
             for (int i = 0; i < squad.Length; i++)
             {
                 var current = Find(save, squad[i].Id) ?? NewRecord(save, squad[i]);
-                plan[i] = Preview(save, squad[i], current, (CareerTrainingFocus)current.focus);
+                plan[i] = Preview(save, squad[i], current, (CareerTrainingFocus)current.focus, load,
+                    resting?.Contains(squad[i].Id) == true);
             }
             return plan;
         }
 
         internal static bool TrainSquadAndSave(CareerSaveData save, Func<CareerSaveData, bool> persist,
-            out string message)
+            out string message, CareerTrainingLoad load = CareerTrainingLoad.Normal, ISet<string> resting = null)
         {
             // Re-evaluate eligibility on confirmation. A cup tie can be in the same matchweek.
-            var plan = TrainingPlan(save);
+            var plan = TrainingPlan(save, load, resting);
             int count = plan.Count(session => session.Eligible);
             if (count == 0)
             {
@@ -221,10 +246,10 @@ namespace FC2026.Core
         // Training spends a weekly session. Keep the prior progress available
         // until the career save succeeds, including when a session earns a bonus.
         internal static bool TrainAndSave(CareerSaveData save, string playerId, CareerTrainingFocus focus,
-            Func<CareerSaveData, bool> persist, out string message)
+            Func<CareerSaveData, bool> persist, out string message, CareerTrainingLoad load = CareerTrainingLoad.Normal)
         {
             var previous = save?.playerDevelopment?.Select(item => item?.Copy()).ToArray();
-            if (!TrainPlayer(save, playerId, focus, out message)) return false;
+            if (!TrainPlayer(save, playerId, focus, out message, load)) return false;
             if (persist(save)) return true;
 
             save.playerDevelopment = previous ?? Array.Empty<CareerPlayerDevelopment>();
@@ -287,6 +312,12 @@ namespace FC2026.Core
                     record.paceBonus < 0 || record.shootingBonus < 0 || record.passingBonus < 0 ||
                     record.defendingBonus < 0 || record.physicalBonus < 0 || record.dribblingBonus < 0 ||
                     record.overallBonus < 0 || player.Overall + record.overallBonus > record.potential ||
+                    record.fatigue < 0 || record.fatigue > CareerFitnessSystem.MaxFatigue ||
+                    record.fitnessSeason < 0 || record.fitnessSeason > save.season ||
+                    record.fitnessWeek < 0 || record.fitnessWeek > WorldDatabase.MatchweeksPerSeason ||
+                    (record.fitnessSeason == save.season && record.fitnessWeek > save.matchweek) ||
+                    (record.fitnessSeason == 0) != (record.fitnessWeek == 0) ||
+                    (record.fatigue > 0 && record.fitnessWeek == 0) ||
                     record.lastTrainedSeason < 0 || record.lastTrainedMatchweek < 0 ||
                     record.lastTrainedMatchweek > WorldDatabase.MatchweeksPerSeason)
                     return false;
@@ -295,7 +326,7 @@ namespace FC2026.Core
             return squad.All(player => seen.Contains(player.Id));
         }
 
-        private static CareerPlayerDevelopment Find(CareerSaveData save, string playerId)
+        internal static CareerPlayerDevelopment Find(CareerSaveData save, string playerId)
         {
             if (save?.playerDevelopment == null || string.IsNullOrEmpty(playerId))
                 return null;

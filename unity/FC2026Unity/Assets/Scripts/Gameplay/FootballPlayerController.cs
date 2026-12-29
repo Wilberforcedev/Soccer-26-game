@@ -73,6 +73,7 @@ namespace FC2026.Gameplay
         private Vector2 mobileMove;
         private bool mobileSprint;
         private float stamina = 1f;
+        private float staminaLimit = 1f;
         private float offBalanceTimer;
         private float offBalanceSpeedFactor = 1f;
         private float offBalanceAccelerationFactor = 1f;
@@ -164,8 +165,12 @@ namespace FC2026.Gameplay
             return nearest;
         }
 
-        public void Configure(PlayerRole role, Vector3 homePosition, int teamDirection, PlayerMatchProfile profile)
+        public void Configure(PlayerRole role, Vector3 homePosition, int teamDirection, PlayerMatchProfile profile,
+            int staminaPercent = 100)
         {
+            // Recovery during stoppages and half time respects the player's pre-match fitness.
+            staminaLimit = Mathf.Clamp01(staminaPercent / 100f);
+            stamina = staminaLimit;
             Role = role;
             HomePosition = homePosition;
             TeamDirection = teamDirection >= 0 ? 1 : -1;
@@ -628,7 +633,7 @@ namespace FC2026.Gameplay
                 stamina -= staminaDrain * drainFactor * Time.fixedDeltaTime;
             else
                 stamina += (speed < 1.2f ? staminaRecovery : staminaRecovery * 0.55f) * recoveryFactor * Time.fixedDeltaTime;
-            stamina = Mathf.Clamp01(stamina);
+            stamina = Mathf.Clamp(stamina, 0f, staminaLimit);
         }
 
         private void TryClaimLooseBall()

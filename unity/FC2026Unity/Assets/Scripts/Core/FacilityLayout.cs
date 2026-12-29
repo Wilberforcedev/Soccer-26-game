@@ -17,7 +17,7 @@ namespace FC2026.Core
             float pad = Gap * 2f;
             float width = panel.width - pad * 2f;
             float left = panel.x + pad;
-            float height = panel.height * .11f;
+            float height = Mathf.Max(40f, panel.height * .11f);
             Title = new Rect(left, panel.y + pad, width * .47f, height);
             Balance = new Rect(Title.xMax, Title.y, width - Title.width, height);
             float button = Mathf.Clamp(panel.height * .11f, 40f, 56f);
@@ -29,7 +29,7 @@ namespace FC2026.Core
 
             Columns = new Rect(left, Body.y, width, Mathf.Max(21f, Body.height * .094f));
             float available = Body.yMax - Columns.yMax;
-            Rows = Mathf.Clamp(Mathf.FloorToInt(available / 36f), 1, 8);
+            Rows = Mathf.Clamp(Mathf.FloorToInt(available / 42f), 1, 8);
             rowHeight = available / Rows;
         }
 

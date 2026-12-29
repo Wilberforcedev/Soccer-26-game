@@ -157,26 +157,44 @@ Choose **Promote to First Team** and confirm. The player signs a three-year deal
 
 Promotion opens the player profile. Choose **Start Next** there or on any squad member’s profile to guarantee one player a place in the next starting eleven. If necessary, the player replaces the lowest-rated starter in the same position. **Replace Pick** changes the choice and **Undo Start** restores automatic selection.
 
-The pick survives a reload or an abandoned match. Saving the result clears it, even when a cup tie follows in the same week. Selling or releasing the chosen player also clears the pick. Player ages currently stay fixed across seasons.
+The pick survives a reload or an abandoned match. Saving the result clears it, even when a cup tie follows in the same week. Selling or releasing the chosen player also clears the pick.
 
 ### Club facilities
 
 Open **Career → My Club** to see your transfer budget, training ground and youth academy. Each facility starts at level 0. Choose an upgrade to see the balance you would have left. Confirm the purchase or cancel to keep your budget. The **Club Honours** button opens your trophies.
 
-| Level | Training ground cost | Points per session | Academy cost | Next intake bonus |
+| Level | Training ground cost | Points per normal session | Academy cost | Next intake bonus |
 | --- | ---: | ---: | ---: | --- |
 | 0 | Included | 25 | Included | None |
 | 1 | 1,500,000 | 30 | 2,000,000 | +1 overall, +2 potential |
 | 2 | 3,000,000 | 35 | 4,000,000 | +2 overall, +4 potential |
 | 3 | 6,000,000 | 40 | 8,000,000 | +3 overall, +6 potential |
 
-Each price pays for one step. The effects shown are totals at that level. Training improves immediately for unused sessions. Academy upgrades apply to new intakes from next season, with potential capped at 99. Current prospects and previously promoted players keep their original ratings. You can buy several levels in the same season. Upgrades use your transfer budget and leave your wage limit unchanged.
+Each price pays for one step. The effects shown are totals at that level. Training improves immediately for unused sessions. Academy upgrades apply to new intakes from next season, with potential capped at 99. An academy upgrade leaves existing prospects and graduates unchanged. You can buy several levels in the same season. Upgrades use your transfer budget and leave your wage limit unchanged.
 
-### Player training
+### Training and match fitness
 
-Open **Squad & Tactics**, select a player aged 29 or younger and choose a **Focus**. Each player can train once per matchweek, even when a league game and a cup tie share a week. A player gains one point in the chosen attribute for every 100 training points. Extra points carry over. A player on 90 points who earns 35 improves the attribute and keeps 25 points. Every third attribute improvement can raise the overall rating until the player reaches their potential.
+In **Squad & Tactics**, select a player aged 29 or younger. Choose a **Focus** and tap **Load** to change intensity. The profile shows the points earned and the player's fitness after training. Each player can train once per matchweek, even when a league game and a cup tie share a week.
 
-**Switch & Train** starts progress on a different attribute and replaces the previous partial points. To use each player's saved focus, open **My Club → Squad Training**. Review the projected progress and gains on each page. The **Train** button applies to every eligible player across all pages. Players who have already trained or reached a limit sit out. If the save fails, you can retry the session without losing progress.
+| Load | Points at level 0 | Fitness cost | Starting fitness after training from 100% |
+| --- | ---: | ---: | ---: |
+| Light | 15 | 3 | 97% |
+| Normal | 25 | 8 | 92% |
+| Intense | 35 | 15 | 85% |
+
+Every training ground level adds five points to each load. Each 100 points improves the chosen attribute by one. For example, earning 35 points from 90 improves the attribute and leaves 25 points. Every third improvement can raise the overall rating until the player reaches their potential. **Switch & Train** replaces partial progress in the previous focus.
+
+In **My Club → Squad Training**, tap the intensity at the top to preview a different load. Tap a ready player to rest them and tap again to include them. **Train** applies to the displayed number of players across all pages using their saved focus. Resting skips this session only. Closing the planner clears your choices. A failed save lets you retry.
+
+Check **FIT** in the squad list and the lowest starting fitness in **Match Preview**. Fitness sets both the starting stamina and how far stamina can recover during the match. Each saved start costs five fitness points. A new matchweek restores 12 points and the off-season restores full fitness. Training that would take a player below 70% is blocked.
+
+For example, a fully fit starter who trains intensely begins the league game at 85%. If a cup tie follows in the same week, they start it at 80%. After both starts and the weekly recovery, they have 87% fitness.
+
+### Ageing and retirement
+
+Players age one year per season. Outfield players start losing one point each in pace and agility after 32. Goalkeepers start after 35. Physical and overall ratings drop by one every second season of decline. Loading an older career preserves current ages and ratings. Ageing begins at the next season change.
+
+Age 39 is the final playing season. A contract cannot extend beyond it. At retirement a new 19-year-old takes the same position at the current club with a fresh contract and training record. A retiring free agent's replacement enters the free agent pool.
 
 ## Android builds
 
@@ -216,7 +234,7 @@ python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
-The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training progress during cup weeks, facility costs, seasonal intake bonuses, academy registrations and starting lineups in all four formations. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training and fitness limits, ageing and retirement, facility costs, seasonal intake bonuses, academy registrations and starting lineups in all four formations. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
 
 Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
 

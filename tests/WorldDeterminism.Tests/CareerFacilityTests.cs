@@ -73,6 +73,44 @@ public sealed class CareerFacilityTests
         Assert.Equal(1, progress.passingBonus);
     }
 
+    [Theory]
+    [InlineData(CareerTrainingLoad.Light, 30, 3)]
+    [InlineData(CareerTrainingLoad.Normal, 40, 8)]
+    [InlineData(CareerTrainingLoad.Intense, 50, 15)]
+    public void UpgradesIncreaseTrainingPointsWithoutIncreasingFitnessCost(CareerTrainingLoad load,
+        int points, int cost)
+    {
+        var save = Career();
+        for (int level = 0; level < 3; level++)
+            Assert.True(Facilities.Upgrade(save, ClubFacility.TrainingGround, level, out _));
+
+        var session = CareerDevelopmentSystem.TrainingPlan(save, load).First(s => s.Eligible);
+        var player = session.Player;
+        var record = CareerDevelopmentSystem.Find(save, player.Id);
+        record.fitnessSeason = save.season;
+        record.fitnessWeek = save.matchweek;
+        record.fatigue = CareerFitnessSystem.MaxFatigue - cost + 1;
+        Assert.False(CareerDevelopmentSystem.TrainPlayer(save, player.Id, session.Focus, out _, load));
+        Assert.Equal(0, record.trainingPoints);
+
+        // A session can end at exactly 70% fitness. A preview never spends the session.
+        record.fatigue--;
+        var plan = CareerDevelopmentSystem.TrainingPlan(save, load);
+        var preview = Assert.Single(plan, item => item.Player.Id == player.Id);
+        Assert.True(preview.Eligible);
+        Assert.Equal(70, preview.ResultFitness);
+        Assert.Equal(points, preview.ResultPoints);
+        Assert.Equal(70 + cost, CareerFitnessSystem.StaminaPercent(save, player.Id));
+        Assert.True(CareerDevelopmentSystem.TrainSquadAndSave(save, _ => true, out _, load));
+        Assert.Equal(points, CareerDevelopmentSystem.Find(save, player.Id).trainingPoints);
+        Assert.Equal(70, CareerFitnessSystem.StaminaPercent(save, player.Id));
+        for (int week = 2; week <= 5; week++)
+        {
+            save.matchweek = week;
+            Assert.Equal(Math.Min(100, 70 + (week - 1) * 12), CareerFitnessSystem.StaminaPercent(save, player.Id));
+        }
+    }
+
     [Fact]
     public void SquadTrainingMatchesIndividualSessionsAcrossAllFourTrainingLevels()
     {

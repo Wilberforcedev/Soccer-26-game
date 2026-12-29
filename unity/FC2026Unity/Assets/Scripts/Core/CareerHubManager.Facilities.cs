@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using Facilities = FC2026.Core.CareerFacilitySystem;
@@ -13,6 +14,8 @@ namespace FC2026.Core
         private bool clubError;
         private CareerTrainingSession[] squadTraining;
         private int trainingPage;
+        private CareerTrainingLoad squadLoad;
+        private readonly HashSet<string> restingPlayers = new();
         private GUIStyle clubButton, clubPrimary;
 
         private void OpenFacilities()
@@ -73,10 +76,10 @@ namespace FC2026.Core
             }
             if (GUI.Button(view.Action(2, 3), "SQUAD TRAINING", clubPrimary))
             {
-                clubNotice = null;
-                clubError = false;
                 trainingPage = 0;
-                squadTraining = CareerDevelopmentSystem.TrainingPlan(save);
+                restingPlayers.Clear();
+                squadLoad = CareerTrainingLoad.Normal;
+                RefreshTraining();
             }
         }
 
@@ -112,7 +115,7 @@ namespace FC2026.Core
                     i < level ? accent : HubTheme.TableHeaderColor);
 
             string metric = training ? $"{Facilities.TrainingPoints(save)} POINTS" : $"+{level} OVR    +{2 * level} POT";
-            string when = training ? "PER WEEKLY SESSION" : $"SEASON {save.season + 1} INTAKE";
+            string when = training ? "PER NORMAL SESSION" : $"SEASON {save.season + 1} INTAKE";
             HubLabel(Line(.32f, .3f), metric, view.Font * 1.6f, HubTheme.TextColor, TextAnchor.MiddleCenter);
             HubLabel(Line(.62f, .15f), when, view.Font - 1, HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter);
             string effect = training
@@ -134,12 +137,31 @@ namespace FC2026.Core
             GUI.enabled = enabled;
         }
 
+        private static CareerTrainingLoad NextLoad(CareerTrainingLoad load) => load switch
+        {
+            CareerTrainingLoad.Light => CareerTrainingLoad.Normal,
+            CareerTrainingLoad.Normal => CareerTrainingLoad.Intense,
+            _ => CareerTrainingLoad.Light
+        };
+
+        private void RefreshTraining()
+        {
+            clubNotice = null;
+            clubError = false;
+            squadTraining = CareerDevelopmentSystem.TrainingPlan(save, squadLoad, restingPlayers);
+        }
+
         private void DrawSquadTraining(FacilityLayout view)
         {
-            int available = squadTraining.Count(session => session.Eligible);
-            HubLabel(view.Title, "SQUAD TRAINING", view.Font * 1.45f, HubTheme.TextColor);
-            HubLabel(view.Balance, $"WEEK {save.matchweek}   •   {Facilities.TrainingPoints(save)} POINTS PER PLAYER",
-                view.Font, HubTheme.AccentTextColor, TextAnchor.MiddleRight);
+            HubLabel(view.Title, $"TRAINING   •   WEEK {save.matchweek}", view.Font * 1.32f, HubTheme.TextColor);
+            string load = squadLoad.ToString().ToUpperInvariant();
+            int points = CareerFitnessSystem.TrainingPoints(save, squadLoad);
+            int cost = CareerFitnessSystem.TrainingCost(squadLoad);
+            if (GUI.Button(view.Balance, $"{load}    +{points} PTS    -{cost} FIT", clubButton))
+            {
+                squadLoad = NextLoad(squadLoad);
+                RefreshTraining();
+            }
             int pages = Mathf.Max(1, (squadTraining.Length + view.Rows - 1) / view.Rows);
             trainingPage = Mathf.Clamp(trainingPage, 0, pages - 1);
             DrawSessionRow(view.Columns, null, view.Font);
@@ -147,9 +169,10 @@ namespace FC2026.Core
             for (int row = 0; row < view.Rows && first + row < squadTraining.Length; row++)
                 DrawSessionRow(view.Row(row), squadTraining[first + row], view.Font);
 
-            ClubStatus(view, available > 0
-                ? "Train all eligible players across all pages using their saved focus."
-                : "No players are available to train this week.");
+            int available = squadTraining.Count(session => session.Eligible);
+            ClubStatus(view, available > 0 || restingPlayers.Count > 0
+                ? "Tap a row to rest or include a player. Train covers all pages."
+                : "No players ready. Try a lighter load or wait until next week.");
             if (GUI.Button(view.Action(0, 5), "BACK", clubButton))
             {
                 squadTraining = null;
@@ -163,9 +186,10 @@ namespace FC2026.Core
                 HubLabel(view.Action(4, 5), "0 READY", view.Font, HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter);
             else if (GUI.Button(view.Action(4, 5), $"TRAIN {available}", clubPrimary))
             {
-                clubError = !CareerDevelopmentSystem.TrainSquadAndSave(save, CareerSaveSystem.Save, out clubNotice);
+                clubError = !CareerDevelopmentSystem.TrainSquadAndSave(save, CareerSaveSystem.Save, out clubNotice,
+                    squadLoad, restingPlayers);
                 if (!clubError)
-                    squadTraining = CareerDevelopmentSystem.TrainingPlan(save);
+                    squadTraining = CareerDevelopmentSystem.TrainingPlan(save, squadLoad, restingPlayers);
             }
         }
 
@@ -173,27 +197,42 @@ namespace FC2026.Core
         {
             Rect Cell(float start, float width) => new Rect(row.x + row.width * start,
                 row.y, row.width * width, row.height);
+            var name = Cell(.012f, .28f);
+            var focus = Cell(.30f, .15f);
+            var points = Cell(.46f, .13f);
+            var fitness = Cell(.60f, .16f);
+            var status = Cell(.77f, .225f);
             if (session == null)
             {
-                HubLabel(Cell(.02f, .31f), "PLAYER", font - 1, HubTheme.SecondaryTextColor);
-                HubLabel(Cell(.35f, .18f), "FOCUS", font - 1, HubTheme.SecondaryTextColor);
-                HubLabel(Cell(.53f, .2f), "POINTS / 100", font - 1, HubTheme.SecondaryTextColor);
-                HubLabel(Cell(.73f, .25f), "SESSION", font - 1, HubTheme.SecondaryTextColor);
+                HubLabel(name, "PLAYER", font - 1, HubTheme.SecondaryTextColor);
+                HubLabel(focus, "FOCUS", font - 1, HubTheme.SecondaryTextColor);
+                HubLabel(points, "POINTS", font - 1, HubTheme.SecondaryTextColor);
+                HubLabel(fitness, "FITNESS %", font - 1, HubTheme.SecondaryTextColor);
+                HubLabel(status, "SESSION", font - 1, HubTheme.SecondaryTextColor);
                 return;
             }
-            GUI.Box(row, GUIContent.none, rowStyle);
             var player = session.Player;
-            var label = Cell(.015f, .325f);
-            float portrait = Mathf.Min(row.height - 6f, label.width * .2f);
-            DrawPortrait(new Rect(label.x, label.center.y - portrait / 2f, portrait, portrait), player);
-            label.xMin += portrait + 5f;
-            HubLabel(label, player.Name, font, HubTheme.TextColor);
-            HubLabel(Cell(.35f, .18f), session.Focus.ToString(), font, HubTheme.TextColor);
+            GUI.Box(row, GUIContent.none, session.Resting ? heroCardStyle : rowStyle);
+            float portrait = Mathf.Min(row.height - 6f, name.width * .2f);
+            DrawPortrait(new Rect(name.x, name.center.y - portrait / 2f, portrait, portrait), player);
+            name.xMin += portrait + 5f;
+            HubLabel(name, player.Name, font, HubTheme.TextColor);
+            HubLabel(focus, session.Focus.ToString(), font, HubTheme.TextColor);
             string progress = session.Eligible ? $"{session.Points} → {session.ResultPoints}" : session.Points.ToString();
-            HubLabel(Cell(.53f, .2f), progress, font, HubTheme.TextColor);
+            HubLabel(points, progress, font, HubTheme.TextColor);
+            string stamina = session.Eligible ? $"{session.Fitness} → {session.ResultFitness}" : session.Fitness.ToString();
+            HubLabel(fitness, stamina, font, session.ResultFitness < 85 ? HubTheme.WarningColor : HubTheme.TextColor);
             string result = session.Block ?? (session.OverallGain ? "+1 skill, +1 OVR" : session.AttributeGain ? "+1 skill" : "Ready");
-            HubLabel(Cell(.73f, .25f), result, font, !session.Eligible ? HubTheme.SecondaryTextColor
-                : session.AttributeGain ? HubTheme.PositiveColor : HubTheme.AccentTextColor);
+            HubLabel(status, result, font, session.Resting ? HubTheme.GoldTextColor :
+                !session.Eligible ? HubTheme.SecondaryTextColor :
+                session.AttributeGain ? HubTheme.PositiveColor : HubTheme.AccentTextColor);
+
+            if ((session.Eligible || session.Resting) && GUI.Button(row, GUIContent.none, hitboxStyle))
+            {
+                if (session.Resting) restingPlayers.Remove(player.Id);
+                else restingPlayers.Add(player.Id);
+                RefreshTraining();
+            }
         }
     }
 }

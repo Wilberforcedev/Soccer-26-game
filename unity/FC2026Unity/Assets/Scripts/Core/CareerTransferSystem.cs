@@ -30,6 +30,7 @@ namespace FC2026.Core
         // every career load calls Invalidate.
         private static readonly Dictionary<string, WorldPlayer[]> SquadCache = new(StringComparer.Ordinal);
         private static CareerSaveData CachedSave;
+        private static int cachedSeason;
 
         public static void Invalidate()
         {
@@ -41,10 +42,11 @@ namespace FC2026.Core
         {
             // A new career can use the same club IDs as the previous one. Do not
             // let the previous save's transfer state leak into the new career.
-            if (!ReferenceEquals(CachedSave, save))
+            if (!ReferenceEquals(CachedSave, save) || cachedSeason != (save?.season ?? 0))
             {
                 SquadCache.Clear();
                 CachedSave = save;
+                cachedSeason = save?.season ?? 0;
             }
 
             if (string.IsNullOrEmpty(clubId))
@@ -56,8 +58,9 @@ namespace FC2026.Core
             var resolved = new List<WorldPlayer>(origin.Length + 4);
             var present = new HashSet<string>(StringComparer.Ordinal);
 
-            foreach (var player in origin)
+            foreach (var source in origin)
             {
+                var player = CareerAgeSystem.Current(save, source);
                 if (player == null || !present.Add(player.Id))
                     continue;
                 if (save != null && IsMovedAway(save, player.Id, clubId))
@@ -86,29 +89,53 @@ namespace FC2026.Core
                 .ThenBy(player => player.Name, StringComparer.Ordinal)
                 .ToArray();
 
-            // Copy before renumbering so the generated world objects stay intact.
-            var squad = new WorldPlayer[ordered.Length];
+            // Age projection already made private copies of the world players.
             for (var i = 0; i < ordered.Length; i++)
             {
-                squad[i] = Clone(ordered[i]);
-                squad[i].ClubId = clubId;
-                squad[i].ShirtNumber = i + 1;
-                CareerDevelopmentSystem.Apply(save, squad[i]);
+                ordered[i].ClubId = clubId;
+                ordered[i].ShirtNumber = i + 1;
+                CareerDevelopmentSystem.Apply(save, ordered[i]);
             }
 
-            SquadCache[clubId] = squad;
-            return squad;
+            SquadCache[clubId] = ordered;
+            return ordered;
+        }
+
+        private static WorldPlayer Occupant(CareerSaveData save, string id, CareerPlayerMove move = null)
+        {
+            var source = WorldDatabase.GetPlayer(CareerAgeSystem.SourceId(id));
+            if (source != null) return CareerAgeSystem.Current(save, source);
+            return AcademyProspect.FromRegistration(save, move ?? LatestMove(save, id))?.Player;
         }
 
         private static WorldPlayer ResolveMove(CareerSaveData save, CareerPlayerMove move)
         {
-            return WorldDatabase.GetPlayer(move.playerId) ?? AcademyProspect.FromRegistration(save, move)?.Player;
+            var current = Occupant(save, move.playerId, move);
+            return current?.Id == move.playerId ? current : null;
         }
 
         internal static WorldPlayer ResolvePlayer(CareerSaveData save, string playerId)
         {
-            return WorldDatabase.GetPlayer(playerId) ??
-                AcademyProspect.FromRegistration(save, LatestMove(save, playerId))?.Player;
+            var current = Occupant(save, playerId);
+            return current?.Id == playerId ? current : null;
+        }
+
+        // At rollover, retired players' replacements stay with their current club
+        // or enter the free agent pool. Old contracts and training are keyed by
+        // the outgoing id and drop out during the usual squad normalization.
+        internal static void RefreshRegistrations(CareerSaveData save)
+        {
+            Invalidate();
+            if (save.playerMoves == null) return;
+            foreach (var move in save.playerMoves)
+            {
+                if (move == null) continue;
+                var current = Occupant(save, move.playerId, move);
+                if (current == null || move.playerId == current.Id) continue;
+                move.playerId = current.Id;
+                move.season = save.season;
+                move.fee = 0;
+            }
         }
 
         public static string ClubOf(CareerSaveData save, string playerId)
@@ -117,7 +144,7 @@ namespace FC2026.Core
             if (move != null)
                 return move.clubId ?? string.Empty;
 
-            var player = WorldDatabase.GetPlayer(playerId);
+            var player = ResolvePlayer(save, playerId);
             return player?.ClubId ?? string.Empty;
         }
 
@@ -165,10 +192,13 @@ namespace FC2026.Core
         /// club in another division add a scouting premium scaled by that
         /// country's strength (25% at strength 1 up to 45% at strength 5).
         /// </summary>
-        public static int PremiumPercent(CareerSaveData save, string playerId)
+        public static int PremiumPercent(CareerSaveData save, string playerId) =>
+            ClubPremium(save, WorldDatabase.GetClub(ClubOf(save, playerId)));
+
+        internal static int ClubPremium(CareerSaveData save, WorldClub club)
         {
-            var club = WorldDatabase.GetClub(ClubOf(save, playerId));
-            if (save == null || club == null || club.LeagueId == save.leagueId)
+            if (club == null) return 0;
+            if (save == null || club.LeagueId == save.leagueId)
                 return DomesticPremiumPercent;
 
             var country = WorldDatabase.GetCountry(club.CountryId);
@@ -237,18 +267,18 @@ namespace FC2026.Core
                 return false;
             }
 
-            RegisterSigning(save, playerId, price);
+            RegisterSigning(save, player, price);
             message = price > 0
                 ? $"{player.Name} signed for {FormatMoney(price)}."
                 : $"{player.Name} joined on a free transfer.";
             return true;
         }
 
-        internal static void RegisterSigning(CareerSaveData save, string playerId, int price)
+        internal static void RegisterSigning(CareerSaveData save, WorldPlayer player, int price)
         {
             save.transferBudget -= price;
-            RecordMove(save, playerId, save.managedClubId, price);
-            SetContract(save, playerId, save.season + ContractYears);
+            RecordMove(save, player.Id, save.managedClubId, price);
+            SetContract(save, player.Id, Math.Min(save.season + ContractYears, CareerAgeSystem.FinalSeason(save, player)));
             Invalidate();
         }
 
@@ -290,10 +320,17 @@ namespace FC2026.Core
         public static bool RenewContract(CareerSaveData save, string playerId, out string message)
         {
             message = string.Empty;
-            if (!TryGetOwnedPlayer(save, playerId, out var player, out message))
+            if (!TryGetOwnedPlayer(save, playerId, out var player, out message, leaving: false))
                 return false;
 
-            var expiry = Math.Max(save.season, ContractExpiry(save, playerId)) + ContractYears;
+            int end = CareerAgeSystem.FinalSeason(save, player);
+            int existing = ContractExpiry(save, playerId);
+            if (existing >= end)
+            {
+                message = $"{player.Name} will retire after season {end}.";
+                return false;
+            }
+            var expiry = Math.Min(end, Math.Max(save.season, existing) + ContractYears);
             SetContract(save, playerId, expiry);
             Invalidate();
             message = $"{player.Name} renewed until season {expiry}.";
@@ -431,9 +468,10 @@ namespace FC2026.Core
                 contracts[i] = new CareerContract
                 {
                     playerId = playerId,
-                    expirySeason = expiries.TryGetValue(playerId, out var expiry)
-                        ? Math.Max(save.season, expiry)
-                        : save.season + 1 + WorldHash.Index(playerId + "|contract", 3)
+                    expirySeason = Math.Min(CareerAgeSystem.FinalSeason(save, squad[i]),
+                        expiries.TryGetValue(playerId, out var expiry)
+                            ? Math.Max(save.season, expiry)
+                            : save.season + 1 + WorldHash.Index(playerId + "|contract", 3))
                 };
             }
 
@@ -606,7 +644,9 @@ namespace FC2026.Core
             EnsureContracts(save);
             var squad = GetSquad(save, save.managedClubId);
             var expiring = squad
-                .Where(player => ContractExpiry(save, player.Id) <= save.season)
+                // Retiring players are replaced at their current club after the season ends.
+                .Where(player => player.Age < CareerAgeSystem.RetirementAge - 1 &&
+                    ContractExpiry(save, player.Id) <= save.season)
                 .OrderBy(player => player.Overall)
                 .ThenBy(player => player.Name, StringComparer.Ordinal)
                 .ToArray();
@@ -688,7 +728,7 @@ namespace FC2026.Core
         }
 
         private static bool TryGetOwnedPlayer(CareerSaveData save, string playerId, out WorldPlayer player,
-            out string message)
+            out string message, bool leaving = true)
         {
             message = string.Empty;
             player = ResolvePlayer(save, playerId);
@@ -704,6 +744,7 @@ namespace FC2026.Core
                 return false;
             }
 
+            if (!leaving) return true;
             var squad = GetSquad(save, save.managedClubId);
             if (squad.Length <= MinimumSquadSize)
             {
@@ -870,7 +911,7 @@ namespace FC2026.Core
             return kept.ToArray();
         }
 
-        private static WorldPlayer Clone(WorldPlayer source)
+        internal static WorldPlayer Clone(WorldPlayer source)
         {
             return new WorldPlayer
             {

@@ -1819,7 +1819,8 @@ namespace FC2026.Core
                     isUser,
                     1,
                     role,
-                    profile);
+                    profile,
+                    CareerFitnessSystem.StaminaPercent(careerSave, player?.Id));
                 if (isUser)
                     userPlayer = created.GetComponent<FootballPlayerController>();
             }
@@ -2022,7 +2023,7 @@ namespace FC2026.Core
         }
 
         private GameObject CreatePlayer(string name, Vector3 start, Material shirt, Material shorts,
-            bool user, int attackDirection, PlayerRole role, PlayerMatchProfile profile)
+            bool user, int attackDirection, PlayerRole role, PlayerMatchProfile profile, int staminaPercent = 100)
         {
             var player = new GameObject(name);
             player.transform.SetParent(transform);
@@ -2076,7 +2077,7 @@ namespace FC2026.Core
             Destroy(hair.GetComponent<Collider>());
 
             var controller = player.AddComponent<FootballPlayerController>();
-            controller.Configure(role, start, attackDirection, profile);
+            controller.Configure(role, start, attackDirection, profile, staminaPercent);
             controller.SetUserControlled(user);
 
             var ai = player.AddComponent<SimpleFootballAI>();

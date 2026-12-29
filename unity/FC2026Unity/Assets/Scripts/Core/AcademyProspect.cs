@@ -29,10 +29,11 @@ namespace FC2026.Core
                 move.season < 1 || move.season > save.season)
                 return null;
 
+            var root = CareerAgeSystem.SourceId(move.playerId);
             var prefix = save.managedClubId + Marker;
-            if (!move.playerId.StartsWith(prefix, StringComparison.Ordinal))
+            if (!root.StartsWith(prefix, StringComparison.Ordinal))
                 return null;
-            var parts = move.playerId.Substring(prefix.Length).Split('-');
+            var parts = root.Substring(prefix.Length).Split('-');
             if (parts.Length != 2 ||
                 !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int season) ||
                 !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int slot) ||
@@ -40,9 +41,14 @@ namespace FC2026.Core
                 return null;
 
             var club = CareerLeagueSystem.GetManagedClub(save);
-            if (club == null || move.playerId != IdFor(club, season, slot))
+            if (club == null || root != IdFor(club, season, slot))
                 return null;
-            return Generate(save, club, season, slot);
+
+            var intake = Generate(save, club, season, slot);
+            var current = CareerAgeSystem.Current(save, intake.Player, season);
+            int potential = current.Id == root ? intake.Potential :
+                CareerDevelopmentSystem.InitialPotential(current);
+            return new AcademyProspect(current, potential);
         }
 
         // A graduate is rebuilt from this key even after a transfer. Only the

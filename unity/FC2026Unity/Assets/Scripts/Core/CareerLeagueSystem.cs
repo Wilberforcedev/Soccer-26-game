@@ -179,6 +179,7 @@ namespace FC2026.Core
                     return false;
             }
 
+            CareerFitnessSystem.CompleteFixture(save);
             save.nextStarterId = string.Empty;
             save.played++;
             if (userGoals > opponentGoals)
@@ -312,9 +313,14 @@ namespace FC2026.Core
             save.lastSeasonSummary = $"Season {save.season}: league {PositionLabel(position, ranked.Length)}, {cupResult}.";
 
             CareerTransferSystem.ProcessSeasonChange(save);
+            int retired = CareerTransferSystem.GetSquad(save, save.managedClubId)
+                .Count(player => player.Age == CareerAgeSystem.RetirementAge - 1);
+            if (retired > 0)
+                save.lastSeasonSummary += $" {retired} retired and replaced.";
 
             save.season++;
             save.matchweek = 1;
+            CareerTransferSystem.RefreshRegistrations(save);
             save.transferBudget += SeasonBudgetReward;
             CareerTransferSystem.ProcessAiTransferWindow(save);
             // Contracts that could not be released at the squad floor are

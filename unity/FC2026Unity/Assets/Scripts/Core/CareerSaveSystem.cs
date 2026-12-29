@@ -159,6 +159,9 @@ namespace FC2026.Core
             data.schemaVersion = CurrentSchemaVersion;
             data.worldSeed = data.worldSeed == 0 ? WorldDatabase.DefaultWorldSeed : data.worldSeed;
 
+            if (previousVersion < 12)
+                data.ageBaselineSeason = Math.Max(1, data.season);
+
             if (previousVersion < 11)
             {
                 data.trainingGroundLevel = 0;
@@ -234,6 +237,7 @@ namespace FC2026.Core
             if (data == null
                 || data.schemaVersion != CurrentSchemaVersion
                 || data.season < 1
+                || data.ageBaselineSeason < 1 || data.ageBaselineSeason > data.season
                 || data.matchweek < 1
                 || data.matchweek > WorldDatabase.MatchweeksPerSeason
                 || data.transferBudget < 0

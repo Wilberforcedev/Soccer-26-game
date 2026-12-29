@@ -31,7 +31,9 @@ public sealed class FacilityLayoutTests
             Separate(view.Footer, actions);
             Assert.That(actions.All(a => a.width >= 90f && a.height >= 40f), Is.True);
         }
+        Assert.That(view.Balance.height, Is.GreaterThanOrEqualTo(40f));
         Assert.That(view.Rows, Is.InRange(3, 8));
+        Assert.That(view.Row(0).height, Is.GreaterThanOrEqualTo(40f));
         Separate(view.Body, new[] { view.Columns }.Concat(Enumerable.Range(0, view.Rows).Select(view.Row)).ToArray());
     }
 

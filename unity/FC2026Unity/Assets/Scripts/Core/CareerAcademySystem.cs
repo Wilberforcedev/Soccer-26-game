@@ -53,7 +53,7 @@ namespace FC2026.Core
             if (message != null)
                 return false;
 
-            CareerTransferSystem.RegisterSigning(save, playerId, 0);
+            CareerTransferSystem.RegisterSigning(save, prospect.Player, 0);
             CareerTransferSystem.EnsureContracts(save);
             CareerDevelopmentSystem.EnsureDevelopment(save);
             message = prospect.Player.Name + " joined the first team.";
