@@ -25,7 +25,7 @@ namespace FC2026.Core
             {
                 string id = AcademyProspect.IdFor(club, save.season, slot);
                 if (CareerTransferSystem.LatestMove(save, id) == null)
-                    prospects.Add(AcademyProspect.Generate(club, save.season, slot, save.worldSeed));
+                    prospects.Add(AcademyProspect.Generate(save, club, save.season, slot));
             }
             return prospects.ToArray();
         }

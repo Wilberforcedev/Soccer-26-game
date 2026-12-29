@@ -159,6 +159,12 @@ namespace FC2026.Core
             data.schemaVersion = CurrentSchemaVersion;
             data.worldSeed = data.worldSeed == 0 ? WorldDatabase.DefaultWorldSeed : data.worldSeed;
 
+            if (previousVersion < 11)
+            {
+                data.trainingGroundLevel = 0;
+                data.academyUpgradeSeasons = Array.Empty<int>();
+            }
+
             // Earlier saves have no event logs to reconstruct. Start the report
             // archive empty and retain the existing record and standings.
             if (previousVersion < 9)
@@ -194,6 +200,7 @@ namespace FC2026.Core
             data.worldSeed = data.worldSeed == 0 ? WorldDatabase.DefaultWorldSeed : data.worldSeed;
             data.season = Math.Max(1, data.season);
             data.transferBudget = Math.Max(0, data.transferBudget);
+            data.academyUpgradeSeasons ??= Array.Empty<int>();
             data.played = Math.Max(0, data.played);
             data.wins = Math.Max(0, data.wins);
             data.draws = Math.Max(0, data.draws);
@@ -242,6 +249,7 @@ namespace FC2026.Core
                 || data.standings.Length != WorldDatabase.ClubsPerLeague
                 || !CareerLeagueSystem.IsClubInLeague(data.leagueId, data.managedClubId)
                 || data.standings.Any(item => !StandingIsValid(item, data.leagueId))
+                || !CareerFacilitySystem.DataIsValid(data)
                 || !CupDataIsValid(data)
                 || !CareerTransferSystem.DataIsValid(data)
                 || !CareerDevelopmentSystem.DataIsValid(data))

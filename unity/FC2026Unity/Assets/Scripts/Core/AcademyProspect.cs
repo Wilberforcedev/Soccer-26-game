@@ -42,20 +42,23 @@ namespace FC2026.Core
             var club = CareerLeagueSystem.GetManagedClub(save);
             if (club == null || move.playerId != IdFor(club, season, slot))
                 return null;
-            return Generate(club, season, slot, save.worldSeed);
+            return Generate(save, club, season, slot);
         }
 
         // A graduate is rebuilt from this key even after a transfer. Only the
         // original generated squad supplies regional appearance and role profiles.
-        internal static AcademyProspect Generate(WorldClub club, int season, int slot,
-            int worldSeed = WorldDatabase.DefaultWorldSeed)
+        internal static AcademyProspect Generate(CareerSaveData save, WorldClub club, int season, int slot)
         {
+            int worldSeed = save.worldSeed;
             var id = IdFor(club, season, slot);
             var random = new DeterministicRandom(WorldHash.Combine(id, unchecked((uint)worldSeed)));
             var age = random.Range(16, 19);
             var yearsToEighteen = 18 - age;
             var overall = Math.Clamp(club.Strength - random.Range(2, 12) - 2 * yearsToEighteen, 40, 90);
-            var potential = Math.Min(99, overall + random.Range(6, 14) + 2 * yearsToEighteen);
+            // Preserve the original random sequence, including names and faces.
+            int level = CareerFacilitySystem.AcademyLevelFor(save, season);
+            var potential = Math.Min(99, overall + random.Range(6, 14) + 2 * yearsToEighteen + 2 * level);
+            overall += level;
 
             var squad = WorldDatabase.GetSquad(club.Id);
             var position = (PlayerPosition)slot;

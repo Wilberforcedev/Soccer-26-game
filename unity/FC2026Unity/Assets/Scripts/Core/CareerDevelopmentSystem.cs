@@ -36,6 +36,21 @@ namespace FC2026.Core
         internal CareerPlayerDevelopment Copy() => (CareerPlayerDevelopment)MemberwiseClone();
     }
 
+    // Session previews own a copy of the proposed record. Browsing the
+    // training screen must never consume a player's matchweek.
+    public sealed class CareerTrainingSession
+    {
+        public WorldPlayer Player { get; internal set; }
+        public CareerTrainingFocus Focus { get; internal set; }
+        public string Block { get; internal set; }
+        public bool Eligible => Block == null;
+        public int Points { get; internal set; }
+        public int ResultPoints => Result.trainingPoints;
+        public bool AttributeGain { get; internal set; }
+        public bool OverallGain { get; internal set; }
+        internal CareerPlayerDevelopment Result;
+    }
+
     /// <summary>
     /// Deterministic player training and progression for the managed club.
     /// Development is stored as compact bonuses; the generated world remains
@@ -74,30 +89,70 @@ namespace FC2026.Core
                     continue;
                 }
 
-                var graduate = AcademyProspect.FromRegistration(save, CareerTransferSystem.LatestMove(save, player.Id));
-                records[i] = new CareerPlayerDevelopment
-                {
-                    playerId = player.Id,
-                    potential = graduate?.Potential ??
-                        Math.Min(99, player.Overall + 3 + WorldHash.Index(player.Id + "|potential", 9)),
-                    focus = (int)CareerTrainingFocus.Passing
-                };
+                records[i] = NewRecord(save, player);
             }
 
             save.playerDevelopment = records;
             CareerTransferSystem.Invalidate();
         }
 
+        private static CareerPlayerDevelopment NewRecord(CareerSaveData save, WorldPlayer player)
+        {
+            var graduate = AcademyProspect.FromRegistration(save, CareerTransferSystem.LatestMove(save, player.Id));
+            return new CareerPlayerDevelopment
+            {
+                playerId = player.Id,
+                potential = graduate?.Potential ??
+                    Math.Min(99, player.Overall + 3 + WorldHash.Index(player.Id + "|potential", 9))
+            };
+        }
+
+        private static CareerTrainingSession Preview(CareerSaveData save, WorldPlayer player,
+            CareerPlayerDevelopment current, CareerTrainingFocus focus)
+        {
+            var record = current.Copy();
+            var session = new CareerTrainingSession
+            {
+                Player = player, Focus = focus, Points = current.trainingPoints, Result = record
+            };
+            if (player.Age > 29)
+                session.Block = "Age limit";
+            else if (record.lastTrainedSeason == save.season && record.lastTrainedMatchweek == save.matchweek)
+                session.Block = "Trained this week";
+            else if (player.Overall >= record.potential)
+                session.Block = "At potential";
+            else if (!CanImprove(player, focus))
+                session.Block = "Attribute at limit";
+            if (!session.Eligible) return session;
+
+            if (record.focus != (int)focus)
+                record.trainingPoints = 0;
+            record.focus = (int)focus;
+            record.trainingPoints += CareerFacilitySystem.TrainingPoints(save);
+            record.lastTrainedSeason = save.season;
+            record.lastTrainedMatchweek = save.matchweek;
+
+            if (record.trainingPoints >= PointsPerAttributeGain)
+            {
+                // Keep the surplus when upgraded sessions cross the threshold.
+                record.trainingPoints -= PointsPerAttributeGain;
+                session.AttributeGain = AddAttributeBonus(record, focus);
+                int gains = record.paceBonus + record.shootingBonus + record.passingBonus
+                            + record.defendingBonus + record.physicalBonus + record.dribblingBonus;
+                session.OverallGain = gains % 3 == 0 && player.Overall < record.potential;
+                if (session.OverallGain) record.overallBonus++;
+            }
+            return session;
+        }
+
         public static bool TrainPlayer(CareerSaveData save, string playerId, CareerTrainingFocus focus,
             out string message)
         {
-            message = string.Empty;
             if (save == null || !Enum.IsDefined(typeof(CareerTrainingFocus), focus))
             {
                 message = "Choose a valid training focus.";
                 return false;
             }
-
             var player = CareerTransferSystem.GetSquad(save, save.managedClubId)
                 .FirstOrDefault(item => item.Id == playerId);
             if (player == null)
@@ -106,69 +161,60 @@ namespace FC2026.Core
                 return false;
             }
 
-            if (player.Age > 29)
-            {
-                message = player.Name + " is beyond the normal development age.";
-                return false;
-            }
-
             EnsureDevelopment(save);
-            var record = Find(save, playerId);
-            if (record == null)
+            int index = Array.FindIndex(save.playerDevelopment, item => item.playerId == playerId);
+            var session = Preview(save, player, save.playerDevelopment[index], focus);
+            if (!session.Eligible)
             {
-                message = "Player development data could not be created.";
+                message = player.Name + "  •  " + session.Block;
                 return false;
             }
-
-            if (record.lastTrainedSeason == save.season &&
-                record.lastTrainedMatchweek == save.matchweek)
-            {
-                message = player.Name + " has already trained this matchweek.";
-                return false;
-            }
-
-            var effectiveOverall = Math.Min(99, player.Overall);
-            if (effectiveOverall >= record.potential)
-            {
-                message = player.Name + " has reached their current potential.";
-                return false;
-            }
-
-            if (!CanImprove(player, focus))
-            {
-                message = player.Name + " cannot improve that attribute further.";
-                return false;
-            }
-
-            if (record.focus != (int)focus)
-                record.trainingPoints = 0;
-            record.focus = (int)focus;
-            record.trainingPoints = Math.Min(PointsPerAttributeGain,
-                record.trainingPoints + TrainingPointsPerSession);
-            record.lastTrainedSeason = save.season;
-            record.lastTrainedMatchweek = save.matchweek;
-
-            if (record.trainingPoints >= PointsPerAttributeGain)
-            {
-                record.trainingPoints -= PointsPerAttributeGain;
-                if (!AddAttributeBonus(record, focus))
-                {
-                    message = player.Name + " cannot improve that attribute further.";
-                    return false;
-                }
-
-                var totalGains = record.paceBonus + record.shootingBonus + record.passingBonus
-                                 + record.defendingBonus + record.physicalBonus + record.dribblingBonus;
-                if (totalGains % 3 == 0 && player.Overall < record.potential)
-                    record.overallBonus++;
-                message = player.Name + " improved their " + FocusName(focus) + ".";
-            }
-            else
-            {
-                message = player.Name + " completed a " + FocusName(focus) + " training session.";
-            }
-
+            save.playerDevelopment[index] = session.Result;
             CareerTransferSystem.Invalidate();
+            message = session.AttributeGain
+                ? player.Name + " improved their " + FocusName(focus) + (session.OverallGain ? " and overall rating." : ".")
+                : player.Name + " completed a " + FocusName(focus) + " training session.";
+            return true;
+        }
+
+        public static CareerTrainingSession[] TrainingPlan(CareerSaveData save)
+        {
+            if (save == null) return Array.Empty<CareerTrainingSession>();
+            var squad = CareerTransferSystem.GetSquad(save, save.managedClubId);
+            var plan = new CareerTrainingSession[squad.Length];
+            for (int i = 0; i < squad.Length; i++)
+            {
+                var current = Find(save, squad[i].Id) ?? NewRecord(save, squad[i]);
+                plan[i] = Preview(save, squad[i], current, (CareerTrainingFocus)current.focus);
+            }
+            return plan;
+        }
+
+        internal static bool TrainSquadAndSave(CareerSaveData save, Func<CareerSaveData, bool> persist,
+            out string message)
+        {
+            // Re-evaluate eligibility on confirmation. A cup tie can be in the same matchweek.
+            var plan = TrainingPlan(save);
+            int count = plan.Count(session => session.Eligible);
+            if (count == 0)
+            {
+                message = "No players are available to train this week.";
+                return false;
+            }
+
+            var before = save.playerDevelopment;
+            save.playerDevelopment = plan.Select(session => session.Result).ToArray();
+            CareerTransferSystem.Invalidate();
+            if (!persist(save))
+            {
+                save.playerDevelopment = before;
+                CareerTransferSystem.Invalidate();
+                message = "Training could not be saved. You can retry the session.";
+                return false;
+            }
+            int gains = plan.Count(session => session.AttributeGain);
+            int ratings = plan.Count(session => session.OverallGain);
+            message = $"{count} trained   •   {gains} attribute gains   •   {ratings} overall gains";
             return true;
         }
 

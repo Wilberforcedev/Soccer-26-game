@@ -85,7 +85,9 @@
 - [x] Migrate existing career saves to the player development schema.
 - [x] Add youth academy intake, prospect development and first-team promotion.
 - [x] Let the manager guarantee one start in the next fixture and use the same lineup for the pitch preview and match.
-- [ ] Add training fatigue, age curves and facility-linked development modifiers.
+- [x] Add training ground and youth academy investment, with budget checks, permanent levels and save recovery.
+- [x] Preview and train eligible players together using their saved focus and keep surplus training points.
+- [ ] Add training fatigue and age curves.
 - [ ] Run the career development Edit Mode suite in a licensed Unity runner.
 
 ## Dependency and build health

@@ -159,11 +159,24 @@ Promotion opens the player profile. Choose **Start Next** there or on any squad 
 
 The pick survives a reload or an abandoned match. Saving the result clears it, even when a cup tie follows in the same week. Selling or releasing the chosen player also clears the pick. Player ages currently stay fixed across seasons.
 
+### Club facilities
+
+Open **Career → My Club** to see your transfer budget, training ground and youth academy. Each facility starts at level 0. Choose an upgrade to see the balance you would have left. Confirm the purchase or cancel to keep your budget. The **Club Honours** button opens your trophies.
+
+| Level | Training ground cost | Points per session | Academy cost | Next intake bonus |
+| --- | ---: | ---: | ---: | --- |
+| 0 | Included | 25 | Included | None |
+| 1 | 1,500,000 | 30 | 2,000,000 | +1 overall, +2 potential |
+| 2 | 3,000,000 | 35 | 4,000,000 | +2 overall, +4 potential |
+| 3 | 6,000,000 | 40 | 8,000,000 | +3 overall, +6 potential |
+
+Each price pays for one step. The effects shown are totals at that level. Training improves immediately for unused sessions. Academy upgrades apply to new intakes from next season, with potential capped at 99. Current prospects and previously promoted players keep their original ratings. You can buy several levels in the same season. Upgrades use your transfer budget and leave your wage limit unchanged.
+
 ### Player training
 
-Open **Squad**, select a player aged 29 or younger and choose a **Focus**. Each player can train once per matchweek, including weeks with a cup game. A session earns 25 points. Four sessions on the same attribute earn one point in that attribute. Every third attribute improvement can raise the overall rating until the player reaches their potential.
+Open **Squad & Tactics**, select a player aged 29 or younger and choose a **Focus**. Each player can train once per matchweek, even when a league game and a cup tie share a week. A player gains one point in the chosen attribute for every 100 training points. Extra points carry over. A player on 90 points who earns 35 improves the attribute and keeps 25 points. Every third attribute improvement can raise the overall rating until the player reaches their potential.
 
-The profile shows the current points and potential. Choosing another focus previews the change. **Switch & Train** starts progress on the new attribute and replaces the previous partial points. A failed save leaves the previous progress and weekly session available.
+**Switch & Train** starts progress on a different attribute and replaces the previous partial points. To use each player's saved focus, open **My Club → Squad Training**. Review the projected progress and gains on each page. The **Train** button applies to every eligible player across all pages. Players who have already trained or reached a limit sit out. If the save fails, you can retry the session without losing progress.
 
 ## Android builds
 
@@ -203,7 +216,7 @@ python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
-The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training progress during cup weeks, academy registrations and starting lineups in all four formations. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training progress during cup weeks, facility costs, seasonal intake bonuses, academy registrations and starting lineups in all four formations. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
 
 Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
 

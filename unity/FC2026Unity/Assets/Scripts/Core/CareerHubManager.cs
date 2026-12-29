@@ -20,6 +20,7 @@ namespace FC2026.Core
         private const float DisabledRowAlpha = 0.4f;
 
         private CareerSaveData save;
+        private GUIStyle hubText;
         private GUIStyle titleStyle;
         private GUIStyle matchTeamStyle;
         private GUIStyle matchVsStyle;
@@ -115,6 +116,21 @@ namespace FC2026.Core
 
         private PlayerPortraitCache portraitCache;
 
+        private void HubLabel(Rect rect, string text, float size, Color32 color,
+            TextAnchor anchor = TextAnchor.MiddleLeft)
+        {
+            if (hubText == null)
+            {
+                hubText = HubTheme.Label(14, color, anchor, true);
+                hubText.padding = new RectOffset();
+                hubText.clipping = TextClipping.Ellipsis;
+            }
+            hubText.fontSize = Mathf.RoundToInt(size);
+            hubText.normal.textColor = color;
+            hubText.alignment = anchor;
+            GUI.Label(rect, text, hubText);
+        }
+
         private void DrawPortrait(Rect bounds, WorldPlayer player)
         {
             portraitCache.Draw(bounds, player.FaceVariant, player.SkinTone);
@@ -138,6 +154,12 @@ namespace FC2026.Core
             if (showReports && save != null)
             {
                 DrawMatchReports();
+                return;
+            }
+
+            if (showFacilities && !showHonours && save != null)
+            {
+                DrawFacilities();
                 return;
             }
 
@@ -822,10 +844,7 @@ namespace FC2026.Core
                 showKitRoom = true;
             }
             if (DrawMenuTile(new Rect(x + cardWidth + gap, secondRowY, cardWidth, buttonHeight), "H", "MY CLUB", null, false))
-            {
-                honoursScroll = Vector2.zero;
-                showHonours = true;
-            }
+                OpenFacilities();
             if (DrawMenuTile(new Rect(x + (cardWidth + gap) * 2f, secondRowY, cardWidth, buttonHeight), "W", "BROWSE WORLD", null, false))
             {
                 browserCountryId = string.Empty;
@@ -945,10 +964,7 @@ namespace FC2026.Core
             }
             cardY += actionHeight + gap;
             if (GUI.Button(new Rect(0f, cardY, cardWidth, actionHeight), "MY CLUB", buttonStyle))
-            {
-                honoursScroll = Vector2.zero;
-                showHonours = true;
-            }
+                OpenFacilities();
             if (GUI.Button(new Rect(cardWidth + gap, cardY, cardWidth, actionHeight), "BROWSE WORLD", buttonStyle))
             {
                 browserCountryId = string.Empty;
@@ -1073,7 +1089,7 @@ namespace FC2026.Core
                 : capped ? "This attribute is at its maximum. Choose another focus." : null;
             string hint = reason ?? (changingFocus
                 ? $"Training {selectedTrainingFocus} will replace {points} points in {progressFocus}."
-                : $"One session per matchweek earns {CareerDevelopmentSystem.TrainingPointsPerSession} points.");
+                : $"One session per matchweek earns {CareerFacilitySystem.TrainingPoints(save)} points.");
             GUI.Label(new Rect(x, trainingY, width, 20f),
                 $"POTENTIAL  {potential}     •     {progressFocus.ToString().ToUpperInvariant()}  {points}/{target}", cardTitleStyle);
             HubTheme.Bar(new Rect(x, trainingY + 21f, width, 5f), (float)points / target,
@@ -2626,7 +2642,8 @@ namespace FC2026.Core
                 GUI.EndScrollView();
             }
 
-            if (GUI.Button(new Rect(x, footerY, width, footerHeight), "BACK TO CAREER", buttonStyle))
+            string back = showFacilities ? "BACK TO MY CLUB" : showTournamentHub ? "BACK TO COMPETITIONS" : "BACK TO CAREER";
+            if (GUI.Button(new Rect(x, footerY, width, footerHeight), back, buttonStyle))
                 showHonours = false;
         }
 
@@ -2636,6 +2653,8 @@ namespace FC2026.Core
             trainingFocusPlayerId = string.Empty;
             showHomeScreen = true;
             showReports = false;
+            showFacilities = false;
+            squadTraining = null;
             academy = null;
             showSettingsScreen = false;
             showClubBrowser = false;

@@ -4,7 +4,7 @@ namespace FC2026.Core
 {
     public static class CareerSchema
     {
-        public const int Version = 10;
+        public const int Version = 11;
     }
 
     public enum CareerFixtureKind
@@ -88,6 +88,9 @@ namespace FC2026.Core
         public string formationId = "4-3-3";
         public string tacticalStyle = "Balanced";
         public int transferBudget = 15000000;
+        public int trainingGroundLevel;
+        // One activation season per academy level, in purchase order.
+        public int[] academyUpgradeSeasons = Array.Empty<int>();
         public int played;
         public int wins;
         public int draws;
