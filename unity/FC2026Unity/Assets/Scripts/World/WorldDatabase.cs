@@ -5,7 +5,7 @@ namespace FC2026.World
 {
     /// <summary>
     /// Deterministic fictional football world: six confederations, 128 countries,
-    /// one national top division per country (16 clubs each), 25-player squads and
+    /// a top and an optional second division (16 clubs each), 25-player squads and
     /// a double round-robin fixture list. Clubs and players are invented; country
     /// names are factual and no real club crests, kits or player likenesses are used.
     /// </summary>
@@ -16,6 +16,7 @@ namespace FC2026.World
         public const int PlayersPerClub = 25;
         public const int MatchweeksPerSeason = (ClubsPerLeague - 1) * 2;
         public const string DefaultLeagueId = "uga-top";
+        private const string SecondDivisionSuffix = "-d2";
 
         private static readonly WorldCountry[] Countries =
         {
@@ -244,6 +245,12 @@ namespace FC2026.World
             return country == null ? null : GetLeague(country.Id + "-top");
         }
 
+        public static WorldLeague GetSecondLeagueForCountry(string countryId)
+        {
+            var country = GetCountry(countryId);
+            return country == null ? null : GetLeague(country.Id + SecondDivisionSuffix);
+        }
+
         public static WorldLeague GetDefaultLeague()
         {
             return GetLeague(DefaultLeagueId);
@@ -265,11 +272,15 @@ namespace FC2026.World
             if (ClubsById.TryGetValue(clubId, out var known))
                 return known;
 
-            var separator = clubId.IndexOf('-');
+            // The last component is always the club slot. A legacy id starts
+            // with a country code, while a Division 2 id starts with a league id.
+            var separator = clubId.LastIndexOf('-');
             if (separator <= 0)
                 return null;
 
-            var league = GetLeague(clubId.Substring(0, separator) + "-top");
+            var prefix = clubId.Substring(0, separator);
+            var league = prefix.EndsWith(SecondDivisionSuffix, StringComparison.Ordinal)
+                ? GetLeague(prefix) : GetLeagueForCountry(prefix);
             if (league == null)
                 return null;
             EnsureClubs(league);
@@ -430,7 +441,19 @@ namespace FC2026.World
             var clubs = new WorldClub[ClubsPerLeague];
             var usedCities = new HashSet<string>();
             var usedShortNames = new HashSet<string>();
-            var baseStrength = 46 + country.Strength * 6;
+            bool secondDivision = league.Id.EndsWith(SecondDivisionSuffix, StringComparison.Ordinal);
+            if (secondDivision)
+            {
+                // Reserve the top division's names even if a saved Division 2
+                // player is looked up first. Never advance its random stream.
+                foreach (var existing in GetLeagueClubs(GetLeagueForCountry(country.Id).Id))
+                {
+                    usedCities.Add(existing.City);
+                    usedShortNames.Add(existing.ShortName);
+                }
+            }
+            var idPrefix = secondDivision ? league.Id : league.CountryId;
+            var baseStrength = 46 + country.Strength * 6 - (secondDivision ? 7 : 0);
             var spread = 0.45f + country.Strength * 0.04f;
 
             for (var index = 0; index < ClubsPerLeague; index++)
@@ -445,7 +468,7 @@ namespace FC2026.World
                 var shortName = UniqueShortName(city, usedShortNames);
                 var club = new WorldClub
                 {
-                    Id = league.CountryId + "-" + index.ToString("00"),
+                    Id = idPrefix + "-" + index.ToString("00"),
                     LeagueId = league.Id,
                     CountryId = league.CountryId,
                     Name = clubName,
@@ -467,43 +490,31 @@ namespace FC2026.World
             league.Clubs = clubs;
         }
 
+        // The first club stays fixed. Rotate the remaining slots one step
+        // per round, then reverse venues in the return leg. Careers reuse
+        // the same draw with different clubs in the slots after promotion.
+        internal static (int home, int away) FixtureSlots(int week, int pair)
+        {
+            const int rotating = ClubsPerLeague - 1;
+            int round = (week - 1) % rotating;
+            int first = pair == 0 ? 0 : 1 + (pair - 1 - round + rotating) % rotating;
+            int second = 1 + (rotating - pair - 1 - round + rotating) % rotating;
+            bool firstIsHome = ((round + pair) % 2 == 0) != (week > rotating);
+            return firstIsHome ? (first, second) : (second, first);
+        }
+
         private static WorldFixture[] BuildFixtures(WorldClub[] clubs)
         {
-            var count = clubs.Length;
-            if (count < 2)
-                return Array.Empty<WorldFixture>();
-
-            var order = new int[count];
-            for (var i = 0; i < count; i++)
-                order[i] = i;
-
-            var fixtures = new List<WorldFixture>(count * (count - 1));
-            for (var round = 0; round < count - 1; round++)
+            if (clubs.Length != ClubsPerLeague) return Array.Empty<WorldFixture>();
+            const int perWeek = ClubsPerLeague / 2;
+            var fixtures = new WorldFixture[MatchweeksPerSeason * perWeek];
+            for (int week = 1; week <= MatchweeksPerSeason; week++)
+            for (int pair = 0; pair < perWeek; pair++)
             {
-                for (var pair = 0; pair < count / 2; pair++)
-                {
-                    var first = order[pair];
-                    var second = order[count - 1 - pair];
-                    var firstIsHome = (round + pair) % 2 == 0;
-                    fixtures.Add(firstIsHome
-                        ? new WorldFixture(round + 1, clubs[first].Id, clubs[second].Id)
-                        : new WorldFixture(round + 1, clubs[second].Id, clubs[first].Id));
-                }
-
-                var last = order[count - 1];
-                for (var i = count - 1; i > 1; i--)
-                    order[i] = order[i - 1];
-                order[1] = last;
+                var (home, away) = FixtureSlots(week, pair);
+                fixtures[(week - 1) * perWeek + pair] = new WorldFixture(week, clubs[home].Id, clubs[away].Id);
             }
-
-            var firstLeg = fixtures.Count;
-            for (var i = 0; i < firstLeg; i++)
-            {
-                var fixture = fixtures[i];
-                fixtures.Add(new WorldFixture(fixture.Matchweek + count - 1, fixture.AwayClubId, fixture.HomeClubId));
-            }
-
-            return fixtures.ToArray();
+            return fixtures;
         }
 
         private static string UniqueCity(NameStyle style, DeterministicRandom random, HashSet<string> used)
@@ -711,12 +722,14 @@ namespace FC2026.World
 
         private static WorldLeague[] BuildLeagues()
         {
-            var leagues = new WorldLeague[Countries.Length];
+            var leagues = new WorldLeague[Countries.Length * 2];
             for (var i = 0; i < Countries.Length; i++)
             {
                 var country = Countries[i];
                 var template = LeagueTemplates[WorldHash.Index(country.Id + "|league", LeagueTemplates.Length)];
                 leagues[i] = new WorldLeague(country.Id + "-top", country.Id, country.Name + " " + template);
+                leagues[Countries.Length + i] = new WorldLeague(country.Id + SecondDivisionSuffix,
+                    country.Id, country.Name + " Division 2");
             }
             return leagues;
         }
