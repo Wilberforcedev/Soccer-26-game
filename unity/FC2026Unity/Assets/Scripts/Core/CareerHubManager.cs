@@ -91,7 +91,6 @@ namespace FC2026.Core
         private bool showPlayerDetails;
         private bool showKitRoom;
         private bool showTournamentHub;
-        private bool showMatchPreview;
         private bool squadListView;
         private WorldPlayer selectedPlayer;
         private int selectedKitSlot;
@@ -282,7 +281,9 @@ namespace FC2026.Core
             noticeStyle ??= HubTheme.Label(
                 HubTheme.ResponsiveFontSize(58f, 11, 16), HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter, false, true);
             matchTeamStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(34f, 16, 28), HubTheme.TextColor, TextAnchor.MiddleCenter, true, true);
+                Mathf.Min(HubTheme.ResponsiveFontSize(34f, 14, 24), Mathf.Clamp(Screen.width / 35, 11, 24)),
+                HubTheme.TextColor, TextAnchor.MiddleCenter, true, true);
+            matchTeamStyle.clipping = TextClipping.Ellipsis;
             matchVsStyle ??= HubTheme.Label(
                 HubTheme.ResponsiveFontSize(34f, 18, 30), HubTheme.GoldTextColor, TextAnchor.MiddleCenter, true);
             var buttonFontSize = HubTheme.ResponsiveFontSize(44f, 14, 22);
@@ -405,15 +406,7 @@ namespace FC2026.Core
             var y = panel.y + 108f;
             var heroHeight = Mathf.Clamp(panel.height * 0.115f, 64f, 88f);
             if (DrawMenuTile(new Rect(railX, y, railWidth, heroHeight), "P", "PLAY MATCH", null, true, true))
-            {
-                if (save == null)
-                    StartQuickMatch();
-                else
-                {
-                    showHomeScreen = false;
-                    showMatchPreview = true;
-                }
-            }
+                OpenMatchPreview();
 
             y += heroHeight + 10f;
             var careerHeight = Mathf.Clamp(panel.height * 0.095f, 52f, 72f);
@@ -476,15 +469,7 @@ namespace FC2026.Core
             var y = panel.y + (compact ? 80f : 110f);
             var heroHeight = compact ? 42f : 58f;
             if (GUI.Button(new Rect(x, y, width, heroHeight), "PLAY MATCH", primaryButtonStyle))
-            {
-                if (save == null)
-                    StartQuickMatch();
-                else
-                {
-                    showHomeScreen = false;
-                    showMatchPreview = true;
-                }
-            }
+                OpenMatchPreview();
 
             y += heroHeight + gap;
             if (GUI.Button(new Rect(x, y, width, heroHeight), "CAREER  •  BUILD YOUR CLUB", accentButtonStyle))
@@ -617,7 +602,7 @@ namespace FC2026.Core
             var playLabel = next.Kind == CareerFixtureKind.Cup ? "PLAY CUP TIE" : "PLAY NEXT MATCH";
             if (GUI.Button(new Rect(card.x + pad, card.yMax - buttonHeight - pad,
                 card.width - pad * 2f, buttonHeight), playLabel, primaryButtonStyle))
-                showMatchPreview = true;
+                OpenMatchPreview();
         }
 
         /// <summary>Card-styled menu entry with an icon tile; returns true when clicked.</summary>
@@ -957,7 +942,7 @@ namespace FC2026.Core
                 $"{competition}  •  {(next.UserIsHome ? "vs" : "at")} {opponent.Name}";
             var playText = next.Kind == CareerFixtureKind.Cup && next.IsValid ? "PLAY CUP TIE" : "PLAY NEXT MATCH";
             if (GUI.Button(new Rect(0f, 0f, contentWidth, fixtureHeight), $"{playText}\n{fixtureText}", primaryButtonStyle))
-                showMatchPreview = true;
+                OpenMatchPreview();
             var cardY = fixtureHeight + 10f;
             if (GUI.Button(new Rect(0f, cardY, cardWidth, actionHeight), "RESULTS", accentButtonStyle))
                 OpenMatchReports();
@@ -1438,96 +1423,6 @@ namespace FC2026.Core
             var size = Mathf.Clamp(rect.height * 0.6f, 22f, 36f);
             GUI.Label(new Rect(rect.xMax - size - 10f, rect.y + (rect.height - size) * 0.5f, size, size),
                 glyph, tileGlyphStyle);
-        }
-
-        private void DrawMatchPreview(Rect panel)
-        {
-            var x = panel.x + 24f;
-            var width = panel.width - 48f;
-            var next = CareerLeagueSystem.GetNextFixture(save);
-            var userClub = CareerLeagueSystem.GetManagedClub(save);
-            var opponent = WorldDatabase.GetClub(next.OpponentClubId);
-            var compact = panel.height < 440f || width < 520f;
-            var headerY = DrawHeader(panel, "MATCH PREVIEW", null, true, () => showMatchPreview = false);
-
-            var footerY = panel.yMax - (compact ? 56f : 66f);
-            var heroHeight = Mathf.Max(120f, footerY - headerY - (compact ? 46f : 64f));
-            var hero = new Rect(x, headerY, width, heroHeight);
-            GUI.Box(hero, GUIContent.none, heroCardStyle);
-
-            var sideWidth = hero.width * 0.36f;
-            var crestSize = Mathf.Clamp(hero.height * 0.32f, 48f, 120f);
-            var nameHeight = Mathf.Clamp(hero.height * 0.2f, 28f, 44f);
-            var blockHeight = crestSize + 4f + nameHeight + 18f;
-            var blockTop = hero.y + Mathf.Max(12f,
-                (hero.yMax - 44f - hero.y - blockHeight) * 0.5f);
-            var leftCrest = new Rect(hero.x + sideWidth * 0.5f - crestSize * 0.5f,
-                blockTop, crestSize, crestSize);
-            if (userClub != null)
-            {
-                HubTheme.Crest(leftCrest, ToColor32(userClub.PrimaryColor), ToColor32(userClub.SecondaryColor),
-                    userClub.ShortName, HubTheme.ResponsiveFontSize(56f, 10, 18));
-            }
-            GUI.Label(new Rect(hero.x + 6f, leftCrest.yMax + 4f, sideWidth - 12f,
-                nameHeight), userClub?.Name ?? "YOUR CLUB", matchTeamStyle);
-            GUI.Label(new Rect(hero.x + 6f, leftCrest.yMax + 4f + nameHeight,
-                sideWidth - 12f, 18f), $"{save.formationId}  •  {save.tacticalStyle}", cardCaptionStyle);
-
-            var rightCrest = new Rect(hero.xMax - sideWidth * 0.5f - crestSize * 0.5f, leftCrest.y, crestSize, crestSize);
-            if (opponent != null)
-            {
-                HubTheme.Crest(rightCrest, ToColor32(opponent.PrimaryColor), ToColor32(opponent.SecondaryColor),
-                    opponent.ShortName, HubTheme.ResponsiveFontSize(56f, 10, 18));
-            }
-            GUI.Label(new Rect(hero.xMax - sideWidth + 6f, rightCrest.yMax + 4f, sideWidth - 12f,
-                nameHeight), opponent?.Name ?? "OPPONENT", matchTeamStyle);
-            GUI.Label(new Rect(hero.xMax - sideWidth + 6f,
-                rightCrest.yMax + 4f + nameHeight, sideWidth - 12f, 18f),
-                opponent == null ? string.Empty : $"STRENGTH {opponent.Strength}", cardCaptionStyle);
-
-            var vsRect = new Rect(hero.x + sideWidth, leftCrest.y, hero.width - sideWidth * 2f, crestSize);
-            GUI.Label(vsRect, "VS", matchVsStyle);
-
-            var competition = next.Kind == CareerFixtureKind.Cup
-                ? CareerCupSystem.CompetitionName(save)
-                : CareerLeagueSystem.GetManagedLeague(save)?.Name;
-            var stadiumClub = next.UserIsHome ? userClub : opponent;
-            var stadiumName = stadiumClub == null ? string.Empty : stadiumClub.StadiumName;
-            HubTheme.Divider(new Rect(hero.x + 16f, hero.yMax - 44f, hero.width - 32f, 1f),
-                new Color32(0x2A, 0x6C, 0x94, 0xFF));
-            GUI.Label(new Rect(hero.x + 16f, hero.yMax - 38f, hero.width - 32f, 20f),
-                $"{competition}  •  FIXTURE VENUE: {(next.UserIsHome ? "HOME" : "AWAY")}  •  {stadiumName}",
-                noticeStyle);
-
-            var chipY = hero.yMax + 8f;
-            var kitSlot = CareerKitSystem.GetActiveMatchSlot(save.managedClubId);
-            var chipFont = HubTheme.ResponsiveFontSize(64f, 10, 14);
-            var chipGap = 8f;
-            var chipHeight = Mathf.Clamp(footerY - chipY - 8f, 24f, 34f);
-            var chipWidth = (width - chipGap) * 0.5f;
-            var starters = CareerLineup.Select(CareerTransferSystem.GetSquad(save, save.managedClubId),
-                save.formationId, save.nextStarterId);
-            int minimum = 100;
-            foreach (var starter in starters)
-                if (starter != null)
-                    minimum = Mathf.Min(minimum, CareerFitnessSystem.StaminaPercent(save, starter.Id));
-            HubTheme.Chip(new Rect(x, chipY, chipWidth, chipHeight),
-                $"STARTING XI  •  LOWEST FIT {minimum}%", minimum < 85 ? HubTheme.WarningColor : HubTheme.AccentTextColor, chipFont);
-            HubTheme.Chip(new Rect(x + chipWidth + chipGap, chipY, chipWidth, chipHeight),
-                $"KIT  {CareerKitSystem.SlotNames[kitSlot]} / {CareerKitSystem.PresetNames[CareerKitSystem.GetPreset(save.managedClubId, kitSlot)]}",
-                HubTheme.GoldTextColor, chipFont);
-
-            var gap = 10f;
-            var half = (width - gap) / 2f;
-            var buttonHeight = compact ? 44f : 50f;
-            if (GUI.Button(new Rect(x, footerY, half, buttonHeight), "BACK", buttonStyle))
-                showMatchPreview = false;
-            if (GUI.Button(new Rect(x + half + gap, footerY, half, buttonHeight), "KICK OFF", primaryButtonStyle))
-            {
-                showMatchPreview = false;
-                enabled = false;
-                if (GetComponent<MatchManager3D>() == null) gameObject.AddComponent<MatchManager3D>();
-            }
         }
 
         private static Color ToColor(WorldColor color)
@@ -2788,9 +2683,15 @@ namespace FC2026.Core
                 showHonours = false;
         }
 
-        public void RefreshCareer(bool matchResultSaved = true)
+        public void RefreshCareer(bool matchResultSaved = true) =>
+            ApplyLoadedCareer(CareerSaveSystem.Load(), matchResultSaved);
+
+        private void ApplyLoadedCareer(CareerSaveData loaded, bool matchResultSaved)
         {
-            save = CareerSaveSystem.Load();
+            save = loaded;
+            CloseMatchPreview();
+            scoutCache = null;
+            scoutCacheClubId = string.Empty;
             trainingFocusPlayerId = string.Empty;
             showHomeScreen = true;
             showReports = false;

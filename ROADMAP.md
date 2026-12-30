@@ -52,6 +52,8 @@ This roadmap is based on the repository's active Unity 3D target and the static 
 - [x] Check AI transfer windows preserve the managed squad and keep within the 24-move limit in long-running careers.
 - [ ] Review persistence boundaries; ensure every player-visible change survives reload and is intentionally stored or regenerated.
 - [x] Compare a complete season and the next opening fixture with and without reloading after each match in the offline .NET tests.
+- [x] Let managers play or simulate each club fixture. Use the selected XI, fitness and tactics, save one report after confirmation and reject stale results.
+- [ ] Verify the switch from a simulated league game to a 3D cup tie in Unity and on Android.
 - [x] Keep the latest 34 career results with scorers, assists, shootouts and team statistics. Test duplicate results and migration from version 8.
 - [ ] Verify multiple seasons, interrupted saves and report navigation in Unity and on Android.
 

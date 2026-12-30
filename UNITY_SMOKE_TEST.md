@@ -73,6 +73,15 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] If migration fixtures are available, load each supported legacy schema and verify the migrated career.
 - [ ] If recovery fixtures are available, verify invalid-primary/valid-backup recovery and future-schema protection.
 
+## Club match simulation
+
+- [ ] With no career, choose Play Match and verify a 3D quick match starts. Load a career and check that Play Match, the home fixture card and the career fixture card each open Match Preview.
+- [ ] On a short landscape phone and a tall screen with safe insets, check the two names, venue, fitness, kit and controls. Choose Simulate and double tap the same spot. Confirm no result has been saved. Check Cancel and the back arrow preserve the selected starter.
+- [ ] Pick a reserve using Start Next, then simulate a week 8 league game. Check the saved SIM report, shots, goals and assists. Reload, play the pending cup tie in 3D and confirm both reports appear with the correct week. The nominated start should be consumed only by the league game.
+- [ ] Reverse the order of play methods in another cup week. Check a simulated drawn tie shows penalties separately. Confirm the league table counts one match per club and the calendar advances once.
+- [ ] Interrupt a test save. Retry and confirm the result appears once. Change the saved lineup after opening a preview and verify the old confirmation is rejected. Choose Reload and check the updated team.
+- [ ] In week 30, leave the Nations Cup open. Verify the season warning is shown on the final remaining club fixture. After confirming it, check the last report, new season, final tables and honours.
+
 ## Promotion and relegation
 
 - [ ] Load a version 13 career during a cup week. Confirm the same team, opponent, standings and national selection. Check there is only one division.

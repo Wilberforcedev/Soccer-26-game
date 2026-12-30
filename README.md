@@ -139,9 +139,18 @@ Open **Pause** during play, or wait for half time or full time. Choose **Goals**
 
 A shot aimed on target stays with the shooter through a deflection. An off-target effort turned in by a defender counts as an own goal. Clean passes, crosses and first-time finishes can earn assists. A fresh shot after a rebound does not carry the previous assist. Shootout kicks appear separately from match goals.
 
+### Play or simulate a club fixture
+
+With a career loaded, choose **Play Match** or open the next fixture on the career dashboard. In **Match Preview**, choose **Kick Off** to play in 3D or **Simulate** to get an instant result.
+
+- **Confirm** saves one result and opens its match report. **Cancel** returns to the preview without spending fitness or using a **Start Next** selection.
+- The simulation uses the starting elevens, fitness, formation, team mentality and venue. Attacking creates more shooting opportunities for both teams. Defensive reduces them. The same fixture and team selection produce the same result on retry.
+- On a cup week, the league game comes first. You can simulate the league match and play the cup tie in 3D, or the other way around. A drawn cup game goes to penalties. The confirmation warns you if the season will end while the Nations Cup is still open.
+- If a save fails, choose **Retry**. If you changed the team or fixture elsewhere, choose **Reload** to return to the latest saved career.
+
 ### Career results
 
-At full time, choose **Save Result & Return**. Open **Career → Results** or **Tournaments → Match Reports** to review your last 34 saved club fixtures. Select a match on the right to see the teams, venue, goals and statistics. Use the right-hand **Older** and **Newer** buttons to move through matches. The buttons under the goal list move through the goals in that match.
+After playing in 3D, choose **Save Result & Return** at full time. Simulated games save automatically when confirmed and carry a **SIM** label. Open **Career → Results** or **Tournaments → Match Reports** to review your last 34 saved club fixtures. Select a match on the right to see the teams, venue, goals and statistics. Use the right-hand **Older** and **Newer** buttons to move through matches. The buttons under the goal list move through the goals in that match.
 
 The score always shows your team first, even away from home. The win or loss marker includes the outcome of a shootout. Penalty kicks appear separately below the score. Reports keep the original scorers, shirt numbers and assists through transfers and season changes.
 
@@ -262,7 +271,7 @@ python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
-The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training and fitness limits, ageing and retirement, facility costs, seasonal intake bonuses, academy registrations, starting lineups in all four formations and the Nations Cup draw. Two-season tests check promotion and relegation, home and away opponents after a move, and that international results leave the club career unchanged. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training and fitness limits, ageing and retirement, facility costs, seasonal intake bonuses, academy registrations, starting lineups in all four formations and the Nations Cup draw. The club simulation tests check player identities, tactics, fatigue, shootouts, repeated results and stale selections. Two-season tests check promotion and relegation, home and away opponents after a move, and that international results leave the club career unchanged. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
 
 Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
 

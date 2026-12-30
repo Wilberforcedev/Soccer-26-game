@@ -92,7 +92,9 @@
 - [x] Compare two full club seasons with and without international results, including reloads.
 - [x] Offer single-league and two-division starts, promote and relegate two teams each season and show both current and previous tables.
 - [x] Test both divisions across cup weeks, club transfers, national selection, season changes and save recovery.
-- [ ] Run career Edit Mode tests and the Nations Cup and promotion Play Mode tests in a licensed Unity runner.
+- [x] Add confirmed club simulation to Match Preview with season-end warnings, a saved scorecard, retry protection and a link back to the career.
+- [x] Fill vacant positions from available reserves when a small squad includes fewer than ten outfield players.
+- [ ] Run career Edit Mode tests and Play Mode tests for international matches, promotion and the transition from simulation to 3D in a licensed Unity runner.
 
 ## Dependency and build health
 

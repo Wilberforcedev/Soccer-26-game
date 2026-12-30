@@ -86,7 +86,15 @@ The hub (`CareerHubManager`) browses confederation → country → league → cl
 
 `CareerLeagueSystem.GetNextFixture` drives the calendar. The league fixture is played first each week; on cup weeks (8, 16, 24, 30) the round of 16, quarter-final, semi-final and final follow it, so the final closes the season. `CareerLeagueSystem.CompleteNextFixture` applies the played result to the right competition, simulates the other league fixtures, and rolls over to a new season after the final. Season rollover writes league and cup honours, a season summary and the budget reward into the save.
 
-`CareerCupSystem` regenerates the cup bracket from the world seed and season, so only the user's results are persisted. Drawn ties are settled on a deterministic penalty shootout that is shown at full time and recorded with the result. Knockout ties are played in the same 3D match scene as league fixtures.
+`CareerCupSystem` regenerates the cup bracket from the world seed and season, so only the user's results are persisted. Drawn ties are settled on a deterministic penalty shootout that is shown at full time and recorded with the result. Both league and knockout fixtures offer 3D play and simulation.
+
+### Club match simulation
+
+`CareerClubSimulation.Prepare` captures the fixture, starting elevens, kit numbers, fitness and tactical settings. It uses the same player selection and shirt numbering as the match scene. A reserve can play out of position if a squad has at least eleven distinct players and lacks a specialist.
+
+On confirmation, `CareerSaveSystem.TrySimulate` reloads the career into a separate object. A changed fixture, lineup or tactical setting invalidates the preview. Each of the 90 minutes uses a fixed number of seeded draws. Passing influences possession, attacking and defensive ratings shape chances, and shooting and goalkeeper ratings affect conversion. Goal and assist selection uses the roles and skills of the players on the pitch.
+
+The simulator feeds its events into `CareerMatchReport.Capture` and `TryApply`, which also handle 3D results. This keeps shootouts, league tables, fatigue, nominations, honours and season changes on a single path. Only a successful write replaces the hub's career. The additive `simulated` flag defaults to false on earlier v14 reports.
 
 ### Transfers and contracts
 

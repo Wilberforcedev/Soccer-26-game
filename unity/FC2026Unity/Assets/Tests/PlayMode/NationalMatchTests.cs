@@ -46,6 +46,47 @@ public sealed class NationalMatchTests
     }
 
     [UnityTest]
+    public IEnumerator SimulateLeagueWeekThenPlayItsPendingCupTieIn3D()
+    {
+        var save = new CareerSaveData { leagueId = "uga-d2", managedClubId = "uga-d2-04", twoDivisions = true };
+        CareerLeagueSystem.EnsureStandings(save);
+        for (int i = 1; i < CareerCupSystem.WeekForRound(1); i++)
+            Assert.IsTrue(CareerLeagueSystem.CompleteNextFixture(save, 1, 0));
+        Assert.IsTrue(CareerSaveSystem.Save(save));
+        root = new GameObject("Simulated fixture test hub");
+        var hub = root.AddComponent<CareerHubManager>();
+        hub.SendMessage("OpenMatchPreview", SendMessageOptions.RequireReceiver);
+        hub.SendMessage("BeginClubSimulation", SendMessageOptions.RequireReceiver);
+        Assert.IsEmpty(CareerSaveSystem.Load().matchReports);
+        hub.SendMessage("ConfirmClubSimulation", SendMessageOptions.RequireReceiver);
+        yield return null;
+        Assert.IsNull(root.GetComponent<MatchManager3D>());
+        var reports = typeof(CareerHubManager).GetField("showReports", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(reports);
+        Assert.IsTrue((bool)reports.GetValue(hub));
+        var loaded = CareerSaveSystem.Load();
+        Assert.IsTrue(loaded.matchReports.Single().simulated);
+        Assert.IsTrue(loaded.cupPending);
+        Assert.AreEqual(8, loaded.matchweek);
+        string opponent = CareerLeagueSystem.GetNextFixture(loaded).OpponentClubId;
+
+        reports.SetValue(hub, false);
+        hub.SendMessage("StartQuickMatch", SendMessageOptions.RequireReceiver);
+        var match = root.GetComponent<MatchManager3D>();
+        Assert.IsNotNull(match);
+        var players = root.GetComponentsInChildren<FootballPlayerController>();
+        CheckLineup(players, -1, CareerLineup.Select(CareerTransferSystem.GetSquad(loaded, opponent), loaded.formationId));
+        Assert.That(players.First(p => p.TeamId == 1).Stamina01, Is.EqualTo(.95f).Within(.0001f));
+        yield return FinishAtKickoff(match);
+        loaded = CareerSaveSystem.Load();
+        Assert.AreEqual(9, loaded.matchweek);
+        Assert.IsFalse(loaded.cupPending);
+        Assert.AreEqual(8, loaded.played);
+        CollectionAssert.AreEqual(new[] { false, true }, loaded.matchReports.Select(r => r.simulated));
+        CollectionAssert.AreEqual(new[] { 1, 0 }, loaded.matchReports.Select(r => r.cupRound));
+    }
+
+    [UnityTest]
     public IEnumerator PromotedClubFacesItsNewDivisionOpponentAndKeepsTheResult()
     {
         const string club = "uga-d2-00";

@@ -36,12 +36,12 @@ namespace FC2026.Core
             GUI.Box(layout.Panel, GUIContent.none, panelStyle);
             var head = layout.Header;
             reportView.Label(new Rect(head.x, head.y, head.width * .42f, head.height),
-                "MATCH REPORTS", font * 1.3f, HubTheme.TextColor, TextAnchor.MiddleLeft);
+                report?.simulated == true ? "SIMULATED" : "MATCH REPORTS", font * 1.3f, HubTheme.TextColor, TextAnchor.MiddleLeft);
 
             if (report == null)
             {
                 reportView.Label(new Rect(head.x, head.yMax, head.width, layout.Action(4).y - head.yMax),
-                    "Save a career match at full time to see its goals and stats here.",
+                    "Play or simulate a club match to see its goals and stats here.",
                     font, HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter, true);
             }
             else
@@ -87,6 +87,7 @@ namespace FC2026.Core
                 reportView.Label(new Rect(row.x + badge, row.y, width, row.height * .54f),
                     opponent.Name, font, HubTheme.TextColor, TextAnchor.MiddleLeft);
                 string tag = report.cupRound == 0 ? "LGE" : "CUP " + CareerCupSystem.ShortRoundName(report.cupRound);
+                if (report.simulated) tag += "  SIM";
                 reportView.Label(new Rect(row.x + badge, row.y + row.height * .52f, width, row.height * .44f),
                     $"S{report.season}   W{report.matchweek}   {tag}", Mathf.Max(10, font - 2),
                     selected ? HubTheme.AccentTextColor : HubTheme.SecondaryTextColor, TextAnchor.MiddleLeft);
