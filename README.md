@@ -51,7 +51,7 @@ The current 3D build includes:
 - The broadcast camera follows the intended receiver and adjusts for high crosses. It widens to include both posts near goal on landscape screens and prioritises the ball in portrait.
 - Goal celebrations show the scorer, shirt number, minute and assist. The match review tracks goals and statistics across both halves.
 - generated fictional clubs, players, and kits
-- a deterministic career world with 128 national top divisions, 2,048 fictional clubs, 51,200 players, league seasons, a domestic cup, the Nations Cup, transfers, cross-border scouting, AI transfer windows, contracts, and career saves
+- a career in any of 128 countries with one or two divisions, up to 4,096 fictional clubs and 102,400 generated players, domestic cups, the Nations Cup, transfers, scouting, contracts and career saves
 
 The match AI and physics are still being improved. Current work is focused on more deliberate attacking choices, better defensive shape, and less rigid ball control.
 
@@ -147,6 +147,16 @@ The score always shows your team first, even away from home. The win or loss mar
 
 Saves from before version 9 retain their career progress and start with an empty report list. Quick matches without a career and abandoned matches stay out of the list. If saving fails, the full-time screen stays open for a retry. Leaving without saving requires confirmation.
 
+### Promotion and relegation
+
+In **Browse World**, choose a country. **Single League** keeps the original 16-club format. **Start in D1** and **Start in D2** enable two divisions and show the clubs available in your chosen division. Select a club to begin. If you already have a career, the game asks before replacing it. Older saves keep their existing format.
+
+- Open **Career → Standings** to follow both divisions in your country. Green marks the two promotion places in Division 2. Red marks the two relegation places in Division 1.
+- Play 30 league games, one at home and one away against every other club in your division. Each division has its own 16-club knockout cup. Cup games leave both tables unchanged.
+- After the last league match and any pending cup final, the top two in Division 2 swap places with the bottom two in Division 1. You stay with your club. The new division sets your next opponents, cup draw and transfer market.
+- From season two, **Last Season** shows the final tables. If your club moved, the view follows it back to its previous division. **This Season** returns to the live tables.
+- Use **Transfers → Scout** to sign from either division. A player at another club in your country costs the domestic premium even if that club plays in the other division. Both divisions supply players for international selection.
+
 ### Nations Cup
 
 Open **Tournaments → Nations Cup** to manage the country where your club plays. For example, choose a Ugandan club to manage Uganda. Each season brings a new eight-country draw. **View Draw** shows all seven ties, including the results of the other teams.
@@ -159,7 +169,7 @@ Open **Tournaments → Nations Cup** to manage the country where your club plays
 
 The tournament is optional. Win to advance. An unlocked tie stays available until the club season ends, so you can catch up if you start late. After a loss you can follow the remaining rounds in **View Draw**.
 
-1. Open **Call-Ups**. Select a starter on the left, then a replacement in the same position on the right. **My Club Only** shows eligible teammates. Players from the original national division keep their nationality after a transfer or release. Promoted academy players are eligible too.
+1. Open **Call-Ups**. Select a starter on the left, then a replacement in the same position on the right. **My Club Only** shows eligible teammates. Players retain their original nationality after transfers, releases and changes of division. Promoted academy players are eligible too.
 2. Choose **Save XI** to keep your 4-3-3 lineup for this season. To let the game pick the highest-rated available players by position, choose **Auto XI** and save. **Back** discards unconfirmed changes.
 3. Choose **Kick Off** to play in 3D or **Simulate** to confirm an instant result. A draw goes to a simulated penalty shootout. In 3D, choose **Save Cup Result** at full time. Abandoning a game leaves the tie open.
 
@@ -252,7 +262,7 @@ python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
-The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training and fitness limits, ageing and retirement, facility costs, seasonal intake bonuses, academy registrations, starting lineups in all four formations and the Nations Cup draw. A two-season comparison checks that international results leave the club career unchanged. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training and fitness limits, ageing and retirement, facility costs, seasonal intake bonuses, academy registrations, starting lineups in all four formations and the Nations Cup draw. Two-season tests check promotion and relegation, home and away opponents after a move, and that international results leave the club career unchanged. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
 
 Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
 

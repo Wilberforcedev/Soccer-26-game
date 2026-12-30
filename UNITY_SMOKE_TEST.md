@@ -73,6 +73,16 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] If migration fixtures are available, load each supported legacy schema and verify the migrated career.
 - [ ] If recovery fixtures are available, verify invalid-primary/valid-backup recovery and future-schema protection.
 
+## Promotion and relegation
+
+- [ ] Load a version 13 career during a cup week. Confirm the same team, opponent, standings and national selection. Check there is only one division.
+- [ ] In Browse World, select Uganda, switch between Single League, Start in D1 and Start in D2, and scroll to the last club. Cancel a replacement and check the saved career remains intact. Use a separate test save for the following steps.
+- [ ] Begin in Division 2. Open Career → Standings. Check the top two positions are marked green. Switch to Division 1 and check the bottom two are marked red. On a small landscape screen scroll to row 16 in both tables.
+- [ ] Complete week 8. Check all 32 clubs played eight league matches. Quit and reload the pending cup fixture. Save the cup result and verify the tables still show eight games.
+- [ ] Open Scout and view both divisions at home and abroad. Verify domestic clubs across divisions charge the domestic premium. Check both tiers appear in national Call-Ups.
+- [ ] Use a test career about to finish in the top two of Division 2. Save week 30 and any pending cup final. Confirm promotion, the old cup and title honours if earned, the new draw and a Division 1 opponent. Check Last Season shows the final Division 2 position. Play and save the new fixture in 3D, restart and check the report and table.
+- [ ] Repeat from the bottom two of Division 1. Check relegation, both previous tables and the new Division 2 schedule. Confirm the club, facilities, current contracts and eligible academy players carry over.
+
 ## Nations Cup
 
 - [ ] Load a version 12 career after week 11. Confirm club progress and fitness survive. Open Tournaments → Nations Cup. Check the user country matches the club's country and View Draw contains eight different countries.

@@ -46,6 +46,60 @@ public sealed class NationalMatchTests
     }
 
     [UnityTest]
+    public IEnumerator PromotedClubFacesItsNewDivisionOpponentAndKeepsTheResult()
+    {
+        const string club = "uga-d2-00";
+        var save = new CareerSaveData { twoDivisions = true, leagueId = "uga-d2", managedClubId = club };
+        Assert.IsTrue(CareerSaveSystem.Save(save));
+        int games = WorldDatabase.MatchweeksPerSeason + CareerCupSystem.Rounds;
+        for (int i = 0; i < games; i++)
+            Assert.IsTrue(CareerLeagueSystem.CompleteNextFixture(save, 2, 0));
+        Assert.AreEqual(2, save.season);
+        Assert.AreEqual(1, save.matchweek);
+        Assert.AreEqual("uga-top", save.leagueId);
+        Assert.IsTrue(CareerSaveSystem.Save(save));
+
+        // Opening fixtures pair opposite ends of the new table. The original
+        // world schedule has no top-division fixture for this promoted club.
+        int slot = System.Array.FindIndex(save.standings, row => row.clubId == club);
+        Assert.GreaterOrEqual(slot, 0);
+        string opponent = save.standings[save.standings.Length - 1 - slot].clubId;
+        Assert.AreEqual(opponent, CareerLeagueSystem.GetNextFixture(save).OpponentClubId);
+
+        root = new GameObject("Promotion test hub");
+        var hub = root.AddComponent<CareerHubManager>();
+        hub.SendMessage("StartQuickMatch", SendMessageOptions.RequireReceiver);
+        var match = root.GetComponent<MatchManager3D>();
+        Assert.IsNotNull(match);
+        var players = root.GetComponentsInChildren<FootballPlayerController>();
+        CheckLineup(players, 1, CareerLineup.Select(CareerTransferSystem.GetSquad(save, club), save.formationId));
+        CheckLineup(players, -1, CareerLineup.Select(CareerTransferSystem.GetSquad(save, opponent), save.formationId));
+
+        yield return FinishAtKickoff(match);
+        Assert.IsTrue(hub.enabled);
+        var loaded = CareerSaveSystem.Load();
+        Assert.IsNotNull(loaded);
+        Assert.AreEqual(club, loaded.managedClubId);
+        Assert.AreEqual("uga-top", loaded.leagueId);
+        Assert.AreEqual(2, loaded.matchweek);
+        var report = loaded.matchReports.Single();
+        Assert.AreEqual(club, report.managedClubId);
+        Assert.AreEqual(opponent, report.opponentClubId);
+        Assert.AreEqual(2, report.season);
+        Assert.AreEqual(1, report.matchweek);
+    }
+
+    private static IEnumerator FinishAtKickoff(MatchManager3D match)
+    {
+        float deadline = Time.realtimeSinceStartup + 15f;
+        while (!match.Live && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.IsTrue(match.Live);
+        match.SendMessage("FinishMatch", SendMessageOptions.RequireReceiver);
+        match.SendMessage("CompleteCareerMatch", true, SendMessageOptions.RequireReceiver);
+        yield return null; // The match component and stadium are destroyed at the end of the frame.
+    }
+
+    [UnityTest]
     public IEnumerator NationsCupReturnsToTheUpdatedDrawAndPreservesTheNextClubFixture()
     {
         var save = new CareerSaveData { leagueId = "uga-top", managedClubId = "uga-00", formationId = "3-5-2" };
@@ -79,12 +133,7 @@ public sealed class NationalMatchTests
         Assert.AreEqual(1f, nationalKeeper.Stamina01);
 
         // End the fixture at 0–0 after kickoff, without waiting through both halves.
-        float deadline = Time.realtimeSinceStartup + 15f;
-        while (!match.Live && Time.realtimeSinceStartup < deadline) yield return null;
-        Assert.IsTrue(match.Live);
-        match.SendMessage("FinishMatch", SendMessageOptions.RequireReceiver);
-        match.SendMessage("CompleteCareerMatch", true, SendMessageOptions.RequireReceiver);
-        yield return null; // The match component and stadium are destroyed at the end of the frame.
+        yield return FinishAtKickoff(match);
         Assert.IsTrue(hub.enabled);
         Assert.IsEmpty(root.GetComponents<MatchManager3D>());
         var loaded = CareerSaveSystem.Load();

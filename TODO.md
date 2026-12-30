@@ -90,7 +90,9 @@
 - [x] Add training intensity, rest, match fitness, weekly recovery, age-related decline and retirement.
 - [x] Add national call-ups, three international rounds and 3D or simulated Nations Cup fixtures without changing the club schedule.
 - [x] Compare two full club seasons with and without international results, including reloads.
-- [ ] Run career Edit Mode tests and the Nations Cup Play Mode test in a licensed Unity runner.
+- [x] Offer single-league and two-division starts, promote and relegate two teams each season and show both current and previous tables.
+- [x] Test both divisions across cup weeks, club transfers, national selection, season changes and save recovery.
+- [ ] Run career Edit Mode tests and the Nations Cup and promotion Play Mode tests in a licensed Unity runner.
 
 ## Dependency and build health
 

@@ -9,7 +9,7 @@ namespace FC2026.Core
 {
     /// <summary>
     /// Offline career hub for the procedural world. Players browse six
-    /// confederations, pick any national top division and club, then run a
+    /// confederations, pick a league format and club, then run a
     /// season. Recent match reports stay with the save while the world
     /// database supplies clubs, base squads and fixtures.
     /// </summary>
@@ -100,6 +100,11 @@ namespace FC2026.Core
         private string trainingFocusPlayerId = string.Empty;
         private string trainingNotice = string.Empty;
         private string browserConfederation = "UEFA";
+        private enum CareerStart { Single, Division1, Division2 }
+        private CareerStart careerStart;
+        private bool scoutSecondDivision;
+        private bool showOtherDivision;
+        private bool showLastSeason;
         private string browserCountryId = string.Empty;
         private string pendingClubId = string.Empty;
         private Vector2 squadScroll;
@@ -552,7 +557,7 @@ namespace FC2026.Core
             var name = club != null ? club.Name : "START A CAREER";
             GUI.Label(new Rect(textX, card.y + pad, textWidth, 34f), name, cardValueStyle);
             var subtitle = club == null
-                ? $"Choose from {WorldDatabase.GetCountries().Count} national top divisions"
+                ? $"Choose a club in any of {WorldDatabase.GetCountries().Count} countries"
                 : $"{league?.Name ?? string.Empty}  •  {country?.Name ?? club.CountryId}";
             GUI.Label(new Rect(textX, card.y + pad + 32f, textWidth, 22f), subtitle, cardCaptionStyle);
 
@@ -819,7 +824,7 @@ namespace FC2026.Core
             if (GUI.Button(new Rect(x, headerY, tabWidth, tabHeight), "RESULTS", accentButtonStyle))
                 OpenMatchReports();
             if (GUI.Button(new Rect(x + tabWidth + tabGap, headerY, tabWidth, tabHeight), "STANDINGS", buttonStyle))
-                showLeagueTable = true;
+                OpenLeagueTable();
             if (GUI.Button(new Rect(x + (tabWidth + tabGap) * 2f, headerY, tabWidth, tabHeight), "TRANSFERS", buttonStyle))
                 OpenTransfers();
             if (GUI.Button(new Rect(x + (tabWidth + tabGap) * 3f, headerY, tabWidth, tabHeight), "SQUAD", buttonStyle))
@@ -957,7 +962,7 @@ namespace FC2026.Core
             if (GUI.Button(new Rect(0f, cardY, cardWidth, actionHeight), "RESULTS", accentButtonStyle))
                 OpenMatchReports();
             if (GUI.Button(new Rect(cardWidth + gap, cardY, cardWidth, actionHeight), "STANDINGS", buttonStyle))
-                showLeagueTable = true;
+                OpenLeagueTable();
             cardY += actionHeight + gap;
             if (GUI.Button(new Rect(0f, cardY, cardWidth, actionHeight), "SQUAD & TACTICS", buttonStyle)) showSquadManagement = true;
             if (GUI.Button(new Rect(cardWidth + gap, cardY, cardWidth, actionHeight), "PLAYER MARKET", buttonStyle)) OpenTransfers();
@@ -1389,8 +1394,8 @@ namespace FC2026.Core
                 "MATCH REPORTS", "Review results, goals and match stats", OpenMatchReports);
             DrawCompetitionRow(new Rect(0f, rowHeight + gap, width - 18f, rowHeight), "L",
                 CareerLeagueSystem.GetManagedLeague(save)?.Name ?? "LEAGUE",
-                "View standings and the next scheduled fixture",
-                () => showLeagueTable = true);
+                save.twoDivisions ? "View both divisions and the promotion race" : "View the league standings",
+                OpenLeagueTable);
             DrawCompetitionRow(new Rect(0f, (rowHeight + gap) * 2f, width - 18f, rowHeight), "C",
                 CareerCupSystem.CompetitionName(save),
                 save.cupRound > 0 ? CareerCupSystem.RoundName(save.cupRound) : "Season cup campaign",
@@ -1535,9 +1540,11 @@ namespace FC2026.Core
             var x = panel.x + 18f;
             var width = panel.width - 36f;
             var country = WorldDatabase.GetCountry(browserCountryId);
-            var league = country == null ? null : WorldDatabase.GetLeagueForCountry(country.Id);
+            var league = careerStart == CareerStart.Division2
+                ? WorldDatabase.GetSecondLeagueForCountry(country?.Id)
+                : WorldDatabase.GetLeagueForCountry(country?.Id);
             var y = DrawHeader(panel, "BROWSE WORLD",
-                league == null ? "Choose a confederation and country" : $"{country.Name}  •  {league.Name}",
+                league == null ? "Choose a confederation and country" : league.Name,
                 true, () =>
                 {
                     if (save == null)
@@ -1559,12 +1566,27 @@ namespace FC2026.Core
                 DrawCountryPicker(panel, x, width, ref y, footerY, footerHeight);
                 return;
             }
-            y += 4f;
+            var gap = 8f;
+            var tabHeight = Mathf.Clamp(panel.height * 0.08f, 34f, 46f);
+            var tabWidth = (width - 2f * gap) / 3f;
+            var font = HubTheme.ResponsiveFontSize(62f, 10, 15);
+            for (int i = 0; i < 3; i++)
+            {
+                var option = (CareerStart)i;
+                var label = i == 0 ? "SINGLE LEAGUE" : "START IN D" + i;
+                if (GUI.Button(new Rect(x + i * (tabWidth + gap), y, tabWidth, tabHeight), label,
+                        HubTheme.Tab(font, careerStart == option)))
+                {
+                    careerStart = option;
+                    clubScroll = Vector2.zero;
+                    return;
+                }
+            }
+            y += tabHeight + gap;
 
             var clubs = WorldDatabase.GetLeagueClubs(league.Id);
-            var gap = 8f;
             var columns = 2;
-            var buttonWidth = (width - gap) / columns;
+            var buttonWidth = (width - 22f - gap) / columns;
             var buttonHeight = Mathf.Clamp(panel.height * 0.085f, 42f, 62f);
             var contentHeight = Mathf.Ceil(clubs.Length / (float)columns) * (buttonHeight + gap);
             var viewHeight = footerY - y - 8f;
@@ -1596,7 +1618,8 @@ namespace FC2026.Core
                 notice = "Choose another country.";
             }
             GUI.Label(new Rect(x + footerHeight * 2.6f, footerY, width - footerHeight * 2.6f, footerHeight),
-                "Tap a club to manage it.", noticeStyle);
+                careerStart == CareerStart.Single ? "One league of 16 clubs. No promotion or relegation."
+                    : "Two divisions of 16 clubs. Two go up and two go down.", noticeStyle);
         }
 
         private void DrawCountryPicker(Rect panel, float x, float width, ref float y,
@@ -1623,7 +1646,7 @@ namespace FC2026.Core
                 .ToArray();
             var gap = 8f;
             var columns = 4;
-            var buttonWidth = (width - gap * (columns - 1)) / columns;
+            var buttonWidth = (width - 22f - gap * (columns - 1)) / columns;
             var buttonHeight = Mathf.Clamp(panel.height * 0.06f, 32f, 44f);
             var contentHeight = Mathf.Ceil(countries.Length / (float)columns) * (buttonHeight + gap);
             var viewHeight = footerY - y - 8f;
@@ -1641,6 +1664,7 @@ namespace FC2026.Core
                 if (GUI.Button(rect, countries[i].Name, countryStyle))
                 {
                     browserCountryId = countries[i].Id;
+                    careerStart = CareerStart.Single;
                     clubScroll = Vector2.zero;
                     notice = "Choose a club from " + countries[i].Name + ".";
                 }
@@ -1648,7 +1672,7 @@ namespace FC2026.Core
             GUI.EndScrollView();
 
             GUI.Label(new Rect(x, footerY, save != null ? width * 0.5f : width * 0.5f, footerHeight),
-                $"{WorldDatabase.GetCountries().Count} national top divisions", smallStyle);
+                $"{WorldDatabase.GetCountries().Count} countries  •  1 or 2 divisions", smallStyle);
             if (save == null && GUI.Button(new Rect(x + width * 0.5f, footerY, width * 0.5f, footerHeight),
                 "BACK TO SOCCER 27", buttonStyle))
             {
@@ -1681,10 +1705,8 @@ namespace FC2026.Core
             });
 
             var league = WorldDatabase.GetLeague(club.LeagueId);
-            var country = league == null ? null : WorldDatabase.GetCountry(league.CountryId);
-            var leagueLabel = league == null
-                ? club.LeagueId
-                : country == null ? league.Name : $"{league.Name}  •  {country.Name}";
+            var format = careerStart == CareerStart.Single ? "Single league" : "Two divisions";
+            var leagueLabel = $"{league?.Name ?? club.LeagueId}  •  {format}";
 
             var cardHeight = Mathf.Clamp(panel.height * 0.46f, 170f, 280f);
             var card = new Rect(x, y + 8f, width, cardHeight);
@@ -1735,6 +1757,7 @@ namespace FC2026.Core
             {
                 worldSeed = WorldDatabase.DefaultWorldSeed,
                 leagueId = club.LeagueId,
+                twoDivisions = careerStart != CareerStart.Single,
                 managedClubId = club.Id,
                 season = 1,
                 matchweek = 1,
@@ -1751,6 +1774,8 @@ namespace FC2026.Core
             }
 
             pendingClubId = string.Empty;
+            browserCountryId = string.Empty;
+            careerStart = CareerStart.Single;
             trainingFocusPlayerId = string.Empty;
             showHomeScreen = false;
             showClubBrowser = false;
@@ -1845,7 +1870,7 @@ namespace FC2026.Core
             if (GUI.Button(Footer(buttons - 1), "TABLE", buttonStyle))
             {
                 showSquadManagement = false;
-                showLeagueTable = true;
+                OpenLeagueTable();
             }
         }
 
@@ -2060,7 +2085,8 @@ namespace FC2026.Core
             pendingTransferPlayerId = string.Empty;
             pendingTransferAction = string.Empty;
             transferScroll = Vector2.zero;
-            notice = "Tap a player to sign, then tap again to confirm. SCOUT signs from other countries.";
+            notice = save.twoDivisions ? "Use SCOUT to sign from either division at home or abroad."
+                : "Tap a player to sign, then tap again to confirm. SCOUT signs from other countries.";
         }
 
         private void DrawTransfers(Rect panel)
@@ -2120,7 +2146,10 @@ namespace FC2026.Core
             }
 
             var listTop = tabY + tabHeight + 8f;
-            var footerHeight = Mathf.Clamp(panel.height * 0.09f, 40f, 58f);
+            // A short screen already has the header back arrow. Leave enough
+            // space to tap a whole player or club row below the scout controls.
+            var footerHeight = transfersShowScout && panel.height < 380f
+                ? 0f : Mathf.Clamp(panel.height * 0.09f, 40f, 58f);
             var footerY = panel.yMax - footerHeight - 12f;
             var noticeHeight = Mathf.Clamp(panel.height * 0.045f, 20f, 28f);
             var actionHeight = transfersShowSquad ? Mathf.Clamp(panel.height * 0.085f, 36f, 50f) : 0f;
@@ -2143,7 +2172,7 @@ namespace FC2026.Core
                 DrawSquadTransferActions(x, width, actionY, actionHeight, squad);
 
             GUI.Label(new Rect(x, footerY - noticeHeight, width, noticeHeight), notice, smallStyle);
-            if (GUI.Button(new Rect(x, footerY, width, footerHeight), "BACK TO CAREER", buttonStyle))
+            if (footerHeight > 0f && GUI.Button(new Rect(x, footerY, width, footerHeight), "BACK TO CAREER", buttonStyle))
             {
                 showTransfers = false;
                 pendingTransferPlayerId = string.Empty;
@@ -2277,16 +2306,23 @@ namespace FC2026.Core
             var backWidth = Mathf.Clamp(width * 0.22f, 70f, 120f);
             var rowHeight = Mathf.Clamp(height * 0.075f, 34f, 48f);
             var country = WorldDatabase.GetCountry(scoutCountryId);
-            var league = country == null ? null : WorldDatabase.GetLeagueForCountry(country.Id);
+            var league = save.twoDivisions && scoutSecondDivision
+                ? WorldDatabase.GetSecondLeagueForCountry(country?.Id)
+                : WorldDatabase.GetLeagueForCountry(country?.Id);
             var club = WorldDatabase.GetClub(scoutClubId);
 
             var crumb = club != null
                 ? $"{country?.Name ?? string.Empty}  •  {club.Name}"
                 : league != null
-                    ? $"{country?.Name ?? string.Empty}  •  {league.Name}"
+                    ? league.Name
                     : "Choose a confederation, then a country and club.";
 
-            GUI.Label(new Rect(x, top, width - backWidth - gap, barHeight), crumb, smallStyle);
+            var compactTabs = save.twoDivisions && league != null && club == null && height < 160f;
+            var crumbWidth = width - backWidth - gap;
+            if (compactTabs)
+                GUI.Label(new Rect(x, top, crumbWidth * 0.38f, barHeight), country.Name, smallStyle);
+            else
+                GUI.Label(new Rect(x, top, crumbWidth, barHeight), crumb, smallStyle);
             if (!string.IsNullOrEmpty(scoutCountryId) &&
                 GUI.Button(new Rect(x + width - backWidth, top, backWidth, barHeight), "BACK", buttonStyle))
             {
@@ -2303,6 +2339,7 @@ namespace FC2026.Core
                 scoutScroll = Vector2.zero;
                 pendingTransferPlayerId = string.Empty;
                 pendingTransferAction = string.Empty;
+                return;
             }
 
             var contentTop = top + barHeight + 6f;
@@ -2321,6 +2358,28 @@ namespace FC2026.Core
                     scoutClubId = string.Empty;
                     scoutCache = null;
                     scoutCacheClubId = string.Empty;
+                }
+                if (save.twoDivisions)
+                {
+                    var inset = compactTabs ? crumbWidth * 0.38f + gap : 0f;
+                    var tabWidth = ((compactTabs ? crumbWidth : width) - inset - gap) * 0.5f;
+                    var tabTop = compactTabs ? top : contentTop;
+                    var tabFont = HubTheme.ResponsiveFontSize(64f, 10, 15);
+                    for (var i = 0; i < 2; i++)
+                    {
+                        if (GUI.Button(new Rect(x + inset + i * (tabWidth + gap), tabTop, tabWidth, barHeight),
+                            i == 0 ? "DIVISION 1" : "DIVISION 2", HubTheme.Tab(tabFont, scoutSecondDivision == (i == 1))))
+                        {
+                            scoutSecondDivision = i == 1;
+                            scoutScroll = Vector2.zero;
+                            return;
+                        }
+                    }
+                    if (!compactTabs)
+                    {
+                        contentTop += barHeight + gap;
+                        contentHeight -= barHeight + gap;
+                    }
                 }
                 DrawScoutClubs(x, width, contentTop, contentHeight, league, rowHeight);
                 return;
@@ -2352,7 +2411,7 @@ namespace FC2026.Core
             var gridTop = top + tabHeight + 8f;
             var gap = 8f;
             var columns = 4;
-            var buttonWidth = (width - gap * (columns - 1)) / columns;
+            var buttonWidth = (width - 22f - gap * (columns - 1)) / columns;
             var buttonHeight = Mathf.Clamp(height * 0.11f, 28f, 40f);
             var contentHeight = Mathf.Ceil(countries.Length / (float)columns) * (buttonHeight + gap);
             var viewHeight = Mathf.Max(30f, height - tabHeight - 8f);
@@ -2370,6 +2429,7 @@ namespace FC2026.Core
                 if (GUI.Button(rect, countries[i].Name, countryStyle))
                 {
                     scoutCountryId = countries[i].Id;
+                    scoutSecondDivision = false;
                     scoutScroll = Vector2.zero;
                     notice = "Scouting " + countries[i].Name + ": choose a club.";
                 }
@@ -2380,7 +2440,9 @@ namespace FC2026.Core
         private void DrawScoutClubs(float x, float width, float top, float height, WorldLeague league,
             float rowHeight)
         {
-            var clubs = WorldDatabase.GetLeagueClubs(league.Id);
+            var clubs = save.twoDivisions && league.CountryId == CareerLeagueSystem.GetManagedLeague(save)?.CountryId
+                ? CareerLeagueSystem.GetClubs(save, league.Id != save.leagueId)
+                : WorldDatabase.GetLeagueClubs(league.Id);
             var contentHeight = clubs.Length * rowHeight + 4f;
             scoutScroll = GUI.BeginScrollView(new Rect(x, top, width, height), scoutScroll,
                 new Rect(0f, 0f, width - 22f, contentHeight));
@@ -2510,20 +2572,38 @@ namespace FC2026.Core
             return null;
         }
 
+        private void OpenLeagueTable()
+        {
+            showOtherDivision = false;
+            showLastSeason = false;
+            leagueTableScroll = Vector2.zero;
+            showLeagueTable = true;
+        }
+
         private void DrawLeagueTable(Rect panel)
         {
             var x = panel.x + 18f;
             var width = panel.width - 36f;
-            var league = CareerLeagueSystem.GetManagedLeague(save);
-            var y = DrawHeader(panel, $"SEASON {save.season}", league?.Name ?? "LEAGUE", true,
-                () => showLeagueTable = false);
+            var league = CareerDivisions.TableLeague(save, showLastSeason, showOtherDivision);
+            var second = CareerDivisions.IsSecond(league);
+            var title = showLastSeason ? $"SEASON {save.season - 1} FINAL" : $"SEASON {save.season}";
+            var caption = league?.Name ?? "LEAGUE";
+            if (save.twoDivisions)
+            {
+                title += second ? "  •  DIVISION 2" : "  •  DIVISION 1";
+                if (showLastSeason)
+                    caption += second ? "  •  Top two promoted" : "  •  Bottom two relegated";
+                else
+                    caption += second ? "  •  Top two earn promotion" : "  •  Bottom two face relegation";
+            }
+            var y = DrawHeader(panel, title, caption, true, () => showLeagueTable = false);
 
             var buttonHeight = Mathf.Clamp(panel.height * 0.09f, 40f, 58f);
             var footerY = panel.yMax - buttonHeight - 12f;
             var card = new Rect(x, y + 4f, width, footerY - y - 18f);
             GUI.Box(card, GUIContent.none, cardStyle);
 
-            var ranked = CareerLeagueSystem.GetRankedStandings(save);
+            var ranked = CareerDivisions.Table(save, showLastSeason, showOtherDivision);
             var inset = Mathf.Clamp(width * 0.014f, 8f, 14f);
             // Fit all rows inside the card instead of scrolling a half-visible last row.
             var rowHeight = Mathf.Clamp((card.height - inset * 2f - 10f) / (ranked.Length + 1f), 18f, 29f);
@@ -2554,6 +2634,9 @@ namespace FC2026.Core
                 var isManaged = standing.clubId == save.managedClubId;
                 GUI.DrawTexture(new Rect(0f, i * rowHeight, innerWidth, rowHeight),
                     isManaged ? tableHighlightTexture : i % 2 == 1 ? tableAltRowTexture : tableRowTexture);
+                if (save.twoDivisions && (second ? i < CareerDivisions.Places : i >= ranked.Length - CareerDivisions.Places))
+                    HubTheme.Divider(new Rect(0f, i * rowHeight + 1f, 4f, rowHeight - 2f),
+                        second ? HubTheme.PositiveColor : HubTheme.DangerTextColor);
                 var rowStyle = isManaged ? highlightStyle : smallStyle;
                 var values = new[]
                 {
@@ -2566,6 +2649,7 @@ namespace FC2026.Core
                 for (var column = 0; column < values.Length; column++)
                 {
                     var left = innerWidth * columns[column];
+                    if (column == 0 && save.twoDivisions) left += 6f;
                     var right = innerWidth * columns[column + 1];
                     GUI.Label(new Rect(left, i * rowHeight, right - left, rowHeight), values[column],
                         column == 1 ? tableNameStyle : rowStyle);
@@ -2573,8 +2657,31 @@ namespace FC2026.Core
             }
             GUI.EndScrollView();
 
-            if (GUI.Button(new Rect(x, footerY, width, buttonHeight), "BACK TO CAREER", buttonStyle))
+            if (!save.twoDivisions)
+            {
+                if (GUI.Button(new Rect(x, footerY, width, buttonHeight), "BACK TO CAREER", buttonStyle))
+                    showLeagueTable = false;
+                return;
+            }
+
+            bool history = CareerDivisions.HasHistory(save);
+            float gap = 8f;
+            float size = history ? (width - 2f * gap) / 3f : (width - gap) / 2f;
+            int font = HubTheme.ResponsiveFontSize(62f, 10, 15);
+            if (GUI.Button(new Rect(x, footerY, size, buttonHeight), "BACK", HubTheme.Tab(font, false)))
                 showLeagueTable = false;
+            if (history && GUI.Button(new Rect(x + size + gap, footerY, size, buttonHeight),
+                    showLastSeason ? "THIS SEASON" : "LAST SEASON", HubTheme.Tab(font, false)))
+            {
+                showLastSeason = !showLastSeason;
+                leagueTableScroll = Vector2.zero;
+            }
+            if (GUI.Button(new Rect(x + width - size, footerY, size, buttonHeight),
+                    second ? "VIEW DIVISION 1" : "VIEW DIVISION 2", HubTheme.Tab(font, true)))
+            {
+                showOtherDivision = !showOtherDivision;
+                leagueTableScroll = Vector2.zero;
+            }
         }
 
         private void DrawCupCampaign(Rect panel)
