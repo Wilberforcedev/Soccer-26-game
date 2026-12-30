@@ -60,7 +60,36 @@ namespace FC2026.Core
             for (int i = 1; i < lineup.Length; i++)
                 if (lineup[i] == null)
                     lineup[i] = Array.Find(ranked, p => p.Position != PlayerPosition.Goalkeeper && !lineup.Contains(p));
+
+            // A twelve-player squad can have three keepers and only nine
+            // outfielders. The best unused reserve covers an empty slot.
+            if (ranked.Length >= lineup.Length)
+                for (int i = 0; i < lineup.Length; i++)
+                    if (lineup[i] == null)
+                        lineup[i] = Array.Find(ranked, p => !lineup.Contains(p));
             return lineup;
+        }
+
+        internal static int[] MatchNumbers(WorldPlayer[] lineup)
+        {
+            var numbers = new int[lineup.Length];
+            var used = new HashSet<int>();
+            for (var i = 0; i < lineup.Length; i++)
+            {
+                var number = lineup[i]?.ShirtNumber ?? 0;
+                if (number >= 1 && number <= 99 && used.Add(number))
+                    numbers[i] = number;
+            }
+
+            // Keep generated replacements from taking another starter's career number.
+            var next = 1;
+            for (var i = 0; i < numbers.Length; i++)
+            {
+                if (numbers[i] != 0) continue;
+                while (used.Contains(next)) next++;
+                numbers[i] = next++;
+            }
+            return numbers;
         }
 
         public static PlayerPosition RoleForIndex(int index, string formation)

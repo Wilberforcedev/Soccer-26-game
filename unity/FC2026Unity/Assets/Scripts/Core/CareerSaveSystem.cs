@@ -75,6 +75,19 @@ namespace FC2026.Core
             }
         }
 
+        // Apply only to a freshly loaded copy. A rejected fixture or failed
+        // write leaves the hub, both tables and pending cup tie untouched.
+        internal static bool TrySimulate(CareerClubSimulation preview, out CareerSaveData updated)
+        {
+            updated = null;
+            if (preview == null) return false;
+            var candidate = Load();
+            var report = preview.Simulate(candidate);
+            if (report == null || !report.TryApply(candidate) || !Save(candidate)) return false;
+            updated = candidate;
+            return true;
+        }
+
         public static CareerSaveData Load()
         {
             var data = ReadSave(SaveKey, out var needsPersist, out var hasFutureSchema);

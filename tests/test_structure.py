@@ -49,7 +49,8 @@ class ProjectLinks(unittest.TestCase):
                          'Core/CareerLineup.cs', 'Core/CareerFacilitySystem.cs',
                          'Core/CareerFitnessSystem.cs', 'Core/CareerAgeSystem.cs',
                          'Core/CareerNationalSelection.cs', 'Core/CareerNationsCup.cs',
-                         'Core/CareerNationalMatch.cs', 'Core/CareerDivisions.cs'):
+                         'Core/CareerNationalMatch.cs', 'Core/CareerDivisions.cs',
+                         'Core/CareerClubSimulation.cs'):
             self.assertIn(MATCH / 'Assets/Scripts' / relative, sources)
         for source in sources:
             self.assertTrue(source.is_file(), source)

@@ -1818,8 +1818,8 @@ namespace FC2026.Core
             var awayLineup = nationalMatch?.AwayXI ?? CareerLineup.Select(
                 CareerTransferSystem.GetSquad(careerSave, awayClub?.Id), formationId);
 
-            var homeNumbers = MatchNumbers(homeLineup);
-            var awayNumbers = MatchNumbers(awayLineup);
+            var homeNumbers = CareerLineup.MatchNumbers(homeLineup);
+            var awayNumbers = CareerLineup.MatchNumbers(awayLineup);
             for (var i = 0; i < homeFormation.Length; i++)
             {
                 var player = homeLineup[i];
@@ -1884,28 +1884,6 @@ namespace FC2026.Core
                 leftFooted: player != null && player.LeftFooted,
                 shirtNumber: shirtNumber,
                 hairStyle: player != null ? player.HairStyle : -1);
-        }
-
-        private static int[] MatchNumbers(WorldPlayer[] lineup)
-        {
-            var numbers = new int[lineup.Length];
-            var used = new HashSet<int>();
-            for (var i = 0; i < lineup.Length; i++)
-            {
-                var number = lineup[i]?.ShirtNumber ?? 0;
-                if (number >= 1 && number <= 99 && used.Add(number))
-                    numbers[i] = number;
-            }
-
-            // Keep generated replacements from taking another starter's career number.
-            var next = 1;
-            for (var i = 0; i < numbers.Length; i++)
-            {
-                if (numbers[i] != 0) continue;
-                while (used.Contains(next)) next++;
-                numbers[i] = next++;
-            }
-            return numbers;
         }
 
         private static PlayerRole RoleForIndex(int index, string formation)

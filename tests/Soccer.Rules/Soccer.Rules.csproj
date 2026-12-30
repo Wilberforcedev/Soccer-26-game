@@ -7,6 +7,7 @@
   <!-- Compile the engine-independent rules with Unity's opt-in nullable context. -->
   <ItemGroup>
     <InternalsVisibleTo Include="WorldDeterminism.Tests" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerClubSimulation.cs" Link="Core/CareerClubSimulation.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerCupSystem.cs" Link="Core/CareerCupSystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationalSelection.cs" Link="Core/CareerNationalSelection.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationsCup.cs" Link="Core/CareerNationsCup.cs" />

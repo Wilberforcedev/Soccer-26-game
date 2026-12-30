@@ -17,6 +17,8 @@ namespace FC2026.Core
         public int season, matchweek, cupRound;
         public string managedClubId, opponentClubId;
         public bool userIsHome;
+        // Missing on older saves, whose club results were all played in 3D.
+        public bool simulated;
         public int userGoals, opponentGoals, userPenalties, opponentPenalties;
         public int possession, userShots, opponentShots, userOnTarget, opponentOnTarget;
         public int userTackles, opponentTackles;
