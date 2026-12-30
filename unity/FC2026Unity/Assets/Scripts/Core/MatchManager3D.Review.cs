@@ -162,7 +162,9 @@ namespace FC2026.Core
                 review.Label(layout.Action(1), $"{cupShootout.UserScore} — {cupShootout.OpponentScore}",
                     font * 1.65f, HubTheme.TextColor);
                 var winner = cupShootout.UserWon ? homeTeamName : awayTeamName;
-                review.Label(layout.Action(2), winner + " advance", font, HubTheme.TextColor);
+                bool final = nationalMatch?.Round == CareerNationsCup.Rounds ||
+                    nextFixture?.Round == CareerCupSystem.Rounds;
+                review.Label(layout.Action(2), winner + (final ? " win the cup" : " advance"), font, HubTheme.TextColor);
             }
             else
             {
@@ -170,7 +172,8 @@ namespace FC2026.Core
                 review.Label(layout.Action(1), result, font * 1.6f, HubTheme.GoldTextColor);
                 review.Label(layout.Action(2), homeTeamName, font, HubTheme.TextColor);
             }
-            var returnLabel = careerSave == null ? "RETURN TO MENU" : "SAVE RESULT & RETURN";
+            var returnLabel = nationalMatch != null ? "SAVE CUP RESULT"
+                : careerSave == null ? "RETURN TO MENU" : "SAVE RESULT & RETURN";
             if (GUI.Button(layout.Action(4), returnLabel, review.Primary))
                 CompleteCareerMatch();
         }

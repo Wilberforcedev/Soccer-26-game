@@ -74,7 +74,8 @@ Use SM27 as a product benchmark, not as a source of copied assets or claims. The
 - [x] **Youth academy** with four seasonal prospects, age-based potential, promotion, first-team registration and an optional guaranteed start in the next fixture.
 - [x] **Club facilities** with three paid upgrades per facility, budget confirmation, immediate training gains and intake bonuses starting next season.
 - [x] **Squad training** with a player-by-player preview, shared individual and team limits, progress carryover and one save for the entire squad.
-- [ ] **National teams:** selection pools, international windows, call-ups and tournament fixtures, kept separate from club squad ownership.
+- [x] Manage the national team of any of the 128 club countries. Call up a starting XI and play or simulate a seasonal eight-country Nations Cup with separate scores and titles.
+- [ ] Verify international kick-off, national team selection and the return to club play in Unity and on a physical Android device.
 - [ ] **League depth:** add promotion/relegation and multiple tiers selectively after the single-division career loop is stable.
 - [ ] **Match engine quality:** improve movement, animation blending, ball response, goalkeeper decisions and tactical shape using repeatable scenarios and device profiling.
 
@@ -85,7 +86,7 @@ The current world database is generated and fictional. Do not describe clubs, pl
 1. Finish career/save/contract regression coverage and obtain a clean Unity test/build baseline.
 2. Implement player development and youth intake as deterministic, testable career systems.
 3. Validate facility investment and squad training on a device using the [Unity smoke tests](UNITY_SMOKE_TEST.md).
-4. Add international management and multi-tier leagues as separate, isolated systems.
+4. Validate the Nations Cup in a live build before extending the league pyramid.
 5. Polish 3D match motion only against profiler evidence and repeatable gameplay scenarios.
 
 ## Phase 4 — UX and visual quality (P2)

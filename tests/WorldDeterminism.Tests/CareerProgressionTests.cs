@@ -50,6 +50,38 @@ public sealed class CareerProgressionTests
         JsonSerializer.Serialize(prospects, ProspectFields);
 
     [Fact]
+    public void TwoSeasonsOfInternationalDutyLeaveTheEntireClubCareerUnchanged()
+    {
+        var club = NewCareer();
+        var dual = Reload(club);
+        int clubMatches = 0;
+        while (club.season <= 2)
+        {
+            if (CareerNationsCup.Ready(dual))
+            {
+                var match = CareerNationalMatch.Prepare(dual);
+                var ids = match.HomeXI.Select(player => player.Id).ToArray();
+                Assert.True(CareerNationsCup.SaveStarters(dual, ids, _ => true));
+                Assert.True(match.SaveResult(dual, 2, 1, false, _ => true));
+                dual = Reload(dual);
+                Assert.True(CareerNationsCup.Valid(dual));
+            }
+            Play(club);
+            Play(dual);
+            club = Reload(club);
+            dual = Reload(dual);
+            Assert.True(++clubMatches <= 68);
+            // Compare every saved field except the separate international record.
+            var copy = Reload(dual);
+            copy.nations = new NationalCampaign();
+            Assert.Equal(Snapshot(club), Snapshot(copy));
+        }
+        Assert.Equal(68, clubMatches);
+        Assert.Equal(2, dual.nations.titles);
+        Assert.Equal(0, club.nations.titles);
+    }
+
+    [Fact]
     public void AcademyIntakeIsStableAcrossReloadsAndSpecificToTheClub()
     {
         var save = NewCareer();

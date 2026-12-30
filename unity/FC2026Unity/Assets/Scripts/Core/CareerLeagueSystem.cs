@@ -319,6 +319,7 @@ namespace FC2026.Core
                 save.lastSeasonSummary += $" {retired} retired and replaced.";
 
             save.season++;
+            CareerNationsCup.NewSeason(save);
             save.matchweek = 1;
             CareerTransferSystem.RefreshRegistrations(save);
             save.transferBudget += SeasonBudgetReward;

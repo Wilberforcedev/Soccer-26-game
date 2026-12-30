@@ -8,6 +8,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="WorldDeterminism.Tests" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerCupSystem.cs" Link="Core/CareerCupSystem.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationalSelection.cs" Link="Core/CareerNationalSelection.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationsCup.cs" Link="Core/CareerNationsCup.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationalMatch.cs" Link="Core/CareerNationalMatch.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/AcademyProspect.cs" Link="Core/AcademyProspect.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerAcademySystem.cs" Link="Core/CareerAcademySystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerDevelopmentSystem.cs" Link="Core/CareerDevelopmentSystem.cs" />

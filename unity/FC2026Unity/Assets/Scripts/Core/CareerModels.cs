@@ -4,7 +4,7 @@ namespace FC2026.Core
 {
     public static class CareerSchema
     {
-        public const int Version = 12;
+        public const int Version = 13;
     }
 
     public enum CareerFixtureKind
@@ -100,6 +100,9 @@ namespace FC2026.Core
 
         // Played fixtures, newest first. The archive spans season changes.
         public CareerMatchReport[] matchReports = Array.Empty<CareerMatchReport>();
+
+        // Optional international competition, independent of the club calendar.
+        public NationalCampaign nations = new();
 
         // National cup. Round 1 is the round of 16; 0 means the user is out or
         // the run is finished. Opponent ids double as the "round played" marker.

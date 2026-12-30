@@ -159,6 +159,9 @@ namespace FC2026.Core
             data.schemaVersion = CurrentSchemaVersion;
             data.worldSeed = data.worldSeed == 0 ? WorldDatabase.DefaultWorldSeed : data.worldSeed;
 
+            if (previousVersion < 13)
+                data.nations = new NationalCampaign();
+
             if (previousVersion < 12)
                 data.ageBaselineSeason = Math.Max(1, data.season);
 
@@ -256,7 +259,8 @@ namespace FC2026.Core
                 || !CareerFacilitySystem.DataIsValid(data)
                 || !CupDataIsValid(data)
                 || !CareerTransferSystem.DataIsValid(data)
-                || !CareerDevelopmentSystem.DataIsValid(data))
+                || !CareerDevelopmentSystem.DataIsValid(data)
+                || !CareerNationsCup.Valid(data))
             {
                 return false;
             }

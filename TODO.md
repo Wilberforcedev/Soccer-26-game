@@ -88,7 +88,9 @@
 - [x] Add training ground and youth academy investment, with budget checks, permanent levels and save recovery.
 - [x] Preview and train eligible players together using their saved focus and keep surplus training points.
 - [x] Add training intensity, rest, match fitness, weekly recovery, age-related decline and retirement.
-- [ ] Run the career development Edit Mode suite in a licensed Unity runner.
+- [x] Add national call-ups, three international rounds and 3D or simulated Nations Cup fixtures without changing the club schedule.
+- [x] Compare two full club seasons with and without international results, including reloads.
+- [ ] Run career Edit Mode tests and the Nations Cup Play Mode test in a licensed Unity runner.
 
 ## Dependency and build health
 

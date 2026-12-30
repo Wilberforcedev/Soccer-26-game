@@ -32,6 +32,15 @@ namespace FC2026.World
             return new WorldScoreline(SamplePoisson(homeExpected, random), SamplePoisson(awayExpected, random));
         }
 
+        // Both teams have the same baseline at a neutral tournament venue.
+        internal static WorldScoreline Neutral(int first, int second, uint seed)
+        {
+            float difference = (first - second) * 0.045f;
+            var random = new DeterministicRandom(seed);
+            return new WorldScoreline(SamplePoisson(Clamp(1.25f + difference, .15f, 4.2f), random),
+                SamplePoisson(Clamp(1.25f - difference, .15f, 4.2f), random));
+        }
+
         private static int SamplePoisson(float lambda, DeterministicRandom random)
         {
             var limit = Math.Exp(-lambda);

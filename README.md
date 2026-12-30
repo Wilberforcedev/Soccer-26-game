@@ -51,7 +51,7 @@ The current 3D build includes:
 - The broadcast camera follows the intended receiver and adjusts for high crosses. It widens to include both posts near goal on landscape screens and prioritises the ball in portrait.
 - Goal celebrations show the scorer, shirt number, minute and assist. The match review tracks goals and statistics across both halves.
 - generated fictional clubs, players, and kits
-- a deterministic career world with 128 national top divisions, 2,048 fictional clubs, 51,200 players, league seasons, a national cup, transfers, cross-border scouting, AI transfer windows, contracts, and career saves
+- a deterministic career world with 128 national top divisions, 2,048 fictional clubs, 51,200 players, league seasons, a domestic cup, the Nations Cup, transfers, cross-border scouting, AI transfer windows, contracts, and career saves
 
 The match AI and physics are still being improved. Current work is focused on more deliberate attacking choices, better defensive shape, and less rigid ball control.
 
@@ -141,11 +141,29 @@ A shot aimed on target stays with the shooter through a deflection. An off-targe
 
 ### Career results
 
-At full time, choose **Save Result & Return**. Open **Career → Results** or **Tournaments → Match Reports** to review your last 34 saved fixtures. Select a match on the right to see the teams, venue, goals and statistics. Use the right-hand **Older** and **Newer** buttons to move through matches. The buttons under the goal list move through the goals in that match.
+At full time, choose **Save Result & Return**. Open **Career → Results** or **Tournaments → Match Reports** to review your last 34 saved club fixtures. Select a match on the right to see the teams, venue, goals and statistics. Use the right-hand **Older** and **Newer** buttons to move through matches. The buttons under the goal list move through the goals in that match.
 
 The score always shows your team first, even away from home. The win or loss marker includes the outcome of a shootout. Penalty kicks appear separately below the score. Reports keep the original scorers, shirt numbers and assists through transfers and season changes.
 
 Saves from before version 9 retain their career progress and start with an empty report list. Quick matches without a career and abandoned matches stay out of the list. If saving fails, the full-time screen stays open for a retry. Leaving without saving requires confirmation.
+
+### Nations Cup
+
+Open **Tournaments → Nations Cup** to manage the country where your club plays. For example, choose a Ugandan club to manage Uganda. Each season brings a new eight-country draw. **View Draw** shows all seven ties, including the results of the other teams.
+
+| Round | Opens in club week |
+| --- | ---: |
+| Quarter-final | 1 |
+| Semi-final | 11 |
+| Final | 21 |
+
+The tournament is optional. Win to advance. An unlocked tie stays available until the club season ends, so you can catch up if you start late. After a loss you can follow the remaining rounds in **View Draw**.
+
+1. Open **Call-Ups**. Select a starter on the left, then a replacement in the same position on the right. **My Club Only** shows eligible teammates. Players from the original national division keep their nationality after a transfer or release. Promoted academy players are eligible too.
+2. Choose **Save XI** to keep your 4-3-3 lineup for this season. To let the game pick the highest-rated available players by position, choose **Auto XI** and save. **Back** discards unconfirmed changes.
+3. Choose **Kick Off** to play in 3D or **Simulate** to confirm an instant result. A draw goes to a simulated penalty shootout. In 3D, choose **Save Cup Result** at full time. Abandoning a game leaves the tie open.
+
+Your international players start each game with full stamina. Club fitness, the club calendar, standings, match reports and any **Start Next** pick stay unchanged. The tournament keeps its own scores and title count. New seasons reset call-ups and the bracket while retaining past titles. Older saves start with an empty campaign in the current season.
 
 ### Youth academy
 
@@ -234,7 +252,7 @@ python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
-The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training and fitness limits, ageing and retirement, facility costs, seasonal intake bonuses, academy registrations and starting lineups in all four formations. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training and fitness limits, ageing and retirement, facility costs, seasonal intake bonuses, academy registrations, starting lineups in all four formations and the Nations Cup draw. A two-season comparison checks that international results leave the club career unchanged. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
 
 Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
 

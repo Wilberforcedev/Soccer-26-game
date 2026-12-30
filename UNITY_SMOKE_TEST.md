@@ -73,6 +73,16 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] If migration fixtures are available, load each supported legacy schema and verify the migrated career.
 - [ ] If recovery fixtures are available, verify invalid-primary/valid-backup recovery and future-schema protection.
 
+## Nations Cup
+
+- [ ] Load a version 12 career after week 11. Confirm club progress and fitness survive. Open Tournaments → Nations Cup. Check the user country matches the club's country and View Draw contains eight different countries.
+- [ ] On a narrow phone and tablet, scroll both Call-Ups lists to the bottom. Choose a goalkeeper, switch My Club Only on and off, and replace a forward. Check that Back discards the draft. Retry with Save XI, reload and compare the players and shirt numbers. Try Auto XI.
+- [ ] Call up a promoted graduate, transfer the player abroad and reload. Confirm the player stays eligible and shows the current club. Check the new owner's roster and the original club's roster.
+- [ ] Nominate a tired player for club and country. In a 3D international, check the saved team, 4-3-3 positions and full stamina. Abandon and replay. Check that a draw gives the same penalty tally on the results screen and the draw after a reload.
+- [ ] Confirm the return to the tournament, then play the pending club match. Check formation, stamina, starting pick, league table and match reports. Compare with a career that skipped the tournament.
+- [ ] Cancel a simulation. Then confirm and verify one result only. Check a loss ends the campaign. In a winning campaign check the semi-final and final unlock at weeks 11 and 21. Force a save failure on a final, retry and confirm a single title.
+- [ ] Cross the season boundary and check that the title count remains, the draw changes and the XI returns to automatic selection.
+
 ## Android device checks
 
 - [ ] Install and cold-launch the APK.

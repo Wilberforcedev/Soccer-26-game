@@ -263,6 +263,11 @@ namespace FC2026.Core
             var random = new DeterministicRandom(
                 TieSeed(save, round, tie.HomeClubId, tie.AwayClubId) ^ 0x5F3759DFu);
 
+            return ResolveShootout(random, userClub, opponentClub);
+        }
+
+        internal static CareerShootout ResolveShootout(DeterministicRandom random, WorldClub userClub, WorldClub opponentClub)
+        {
             var userScore = 0;
             var opponentScore = 0;
             for (var kick = 0; kick < 5; kick++)

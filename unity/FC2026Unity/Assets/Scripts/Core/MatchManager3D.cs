@@ -112,6 +112,7 @@ namespace FC2026.Core
         private WorldClub homeClub;
         private WorldClub awayClub;
         private CareerSaveData careerSave;
+        private CareerNationalMatch nationalMatch;
         private CareerNextFixture nextFixture;
         private bool cupTie;
         private MatchTacticPreset selectedTactic = MatchTacticPreset.Balanced;
@@ -242,9 +243,10 @@ namespace FC2026.Core
 
             var career = CareerSaveSystem.Load();
             careerSave = career;
-            formationId = career != null ? career.formationId : "4-3-3";
-            homeFormation = CareerFormationSystem.GetPositions(career != null ? career.formationId : null,
-                career != null ? career.tacticalStyle : null);
+            nationalMatch = GetComponent<CareerHubManager>()?.TakeNationalKickoff();
+            formationId = nationalMatch != null ? CareerNationalSelection.Formation : career?.formationId ?? "4-3-3";
+            homeFormation = CareerFormationSystem.GetPositions(formationId,
+                nationalMatch != null ? "Balanced" : career?.tacticalStyle);
             ResolveTeamNames(career);
 
             BuildWorld();
@@ -282,6 +284,16 @@ namespace FC2026.Core
 
         private void ResolveTeamNames(CareerSaveData career)
         {
+            if (nationalMatch != null)
+            {
+                cupTie = true;
+                matchLabel = "NATIONS " + (nationalMatch.Round == 1 ? "QF" : nationalMatch.Round == 2 ? "SF" : "FINAL");
+                homeClub = nationalMatch.Home;
+                awayClub = nationalMatch.Away;
+                homeTeamName = homeClub.Name;
+                awayTeamName = awayClub.Name;
+                return;
+            }
             if (career == null)
                 return;
 
@@ -789,14 +801,18 @@ namespace FC2026.Core
             commentary = "Full time! The referee brings the match to an end.";
             goalBannerUntil = 0f;
 
-            if (!cupTie || homeScore != awayScore || careerSave == null)
+            if (!cupTie || homeScore != awayScore)
                 return;
 
-            var tie = CareerCupSystem.GetUserTie(careerSave);
-            if (tie == null)
-                return;
-
-            cupShootout = CareerCupSystem.SimulateShootout(careerSave, tie, tie.Round);
+            if (nationalMatch != null)
+                cupShootout = nationalMatch.Penalties;
+            else
+            {
+                if (careerSave == null) return;
+                var tie = CareerCupSystem.GetUserTie(careerSave);
+                if (tie == null) return;
+                cupShootout = CareerCupSystem.SimulateShootout(careerSave, tie, tie.Round);
+            }
             cupShootoutPending = true;
             commentary = cupShootout.UserWon
                 ? $"Penalties! {homeTeamName} win the shootout {cupShootout.UserScore}-{cupShootout.OpponentScore}."
@@ -1797,9 +1813,9 @@ namespace FC2026.Core
             var awayShorts = CreateMaterial(awaySecondary, 0.35f);
 
             stadiumAssets.AddRange(new[] { homeShirt, awayShirt, homeKeeper, awayKeeper, homeShorts, awayShorts });
-            var homeLineup = CareerLineup.Select(
+            var homeLineup = nationalMatch?.HomeXI ?? CareerLineup.Select(
                 CareerTransferSystem.GetSquad(careerSave, homeClub?.Id), formationId, careerSave?.nextStarterId);
-            var awayLineup = CareerLineup.Select(
+            var awayLineup = nationalMatch?.AwayXI ?? CareerLineup.Select(
                 CareerTransferSystem.GetSquad(careerSave, awayClub?.Id), formationId);
 
             var homeNumbers = MatchNumbers(homeLineup);
@@ -1820,7 +1836,7 @@ namespace FC2026.Core
                     1,
                     role,
                     profile,
-                    CareerFitnessSystem.StaminaPercent(careerSave, player?.Id));
+                    nationalMatch != null ? 100 : CareerFitnessSystem.StaminaPercent(careerSave, player?.Id));
                 if (isUser)
                     userPlayer = created.GetComponent<FootballPlayerController>();
             }
@@ -2527,6 +2543,13 @@ namespace FC2026.Core
             // Reload for each attempt. A failed write must not advance the next
             // retry, or apply a result to a different fixture or a new club.
             var save = CareerSaveSystem.Load();
+            if (nationalMatch != null)
+            {
+                if (nationalMatch.SaveResult(save, homeScore, awayScore, false, CareerSaveSystem.Save))
+                    return true;
+                resultSaveError = "Could not save this Nations Cup result. Check the fixture and storage space.";
+                return false;
+            }
             var report = CareerMatchReport.Capture(careerSave, nextFixture, Goals, HomePossessionPercent,
                 homeShots, awayShots, homeShotsOnTarget, awayShotsOnTarget, homeTacklesWon, awayTacklesWon);
             if (save == null || report == null || !report.TryApply(save))
@@ -2542,7 +2565,7 @@ namespace FC2026.Core
         private void CompleteCareerMatch(bool saveResult = true)
         {
             if (leavingMatch) return;
-            bool record = saveResult && careerSave != null;
+            bool record = saveResult && (nationalMatch != null || careerSave != null);
             if (record && !TrySaveResult()) return;
             leavingMatch = true;
 
@@ -2582,6 +2605,7 @@ namespace FC2026.Core
             if (hub != null)
             {
                 hub.RefreshCareer(record);
+                if (nationalMatch != null) hub.ReturnToNationsCup(record);
                 hub.enabled = true;
             }
 

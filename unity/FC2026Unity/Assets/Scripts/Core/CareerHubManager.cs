@@ -152,6 +152,11 @@ namespace FC2026.Core
 
             InitStyles();
             HubTheme.DrawScreenBackground();
+            if (nationalDraw != null && save != null)
+            {
+                DrawNationsCup();
+                return;
+            }
             if (showReports && save != null)
             {
                 DrawMatchReports();
@@ -1379,7 +1384,7 @@ namespace FC2026.Core
             var viewHeight = Mathf.Max(40f, footerY - headerY - 6f);
             var rowHeight = Mathf.Clamp(panel.height * 0.115f, 52f, 82f);
             competitionScroll = GUI.BeginScrollView(new Rect(x, headerY, width, viewHeight), competitionScroll,
-                new Rect(0f, 0f, width - 18f, 4f * (rowHeight + gap)));
+                new Rect(0f, 0f, width - 18f, 5f * (rowHeight + gap)));
             DrawCompetitionRow(new Rect(0f, 0f, width - 18f, rowHeight), "R",
                 "MATCH REPORTS", "Review results, goals and match stats", OpenMatchReports);
             DrawCompetitionRow(new Rect(0f, rowHeight + gap, width - 18f, rowHeight), "L",
@@ -1390,7 +1395,11 @@ namespace FC2026.Core
                 CareerCupSystem.CompetitionName(save),
                 save.cupRound > 0 ? CareerCupSystem.RoundName(save.cupRound) : "Season cup campaign",
                 () => showCupCampaign = true);
-            DrawCompetitionRow(new Rect(0f, (rowHeight + gap) * 3f, width - 18f, rowHeight), "H",
+            var country = WorldDatabase.GetCountry(CareerNationsCup.CountryId(save));
+            DrawCompetitionRow(new Rect(0f, (rowHeight + gap) * 3f, width - 18f, rowHeight), "N",
+                $"NATIONS CUP   •   {country.Name.ToUpperInvariant()}",
+                NationalStatus(), OpenNationsCup);
+            DrawCompetitionRow(new Rect(0f, (rowHeight + gap) * 4f, width - 18f, rowHeight), "H",
                 $"CLUB HONOURS  •  {(save.honours == null ? 0 : save.honours.Length)} TROPHIES",
                 "Review titles won in this save",
                 () =>
@@ -2678,6 +2687,7 @@ namespace FC2026.Core
             trainingFocusPlayerId = string.Empty;
             showHomeScreen = true;
             showReports = false;
+            CloseNationsCup();
             showFacilities = false;
             squadTraining = null;
             academy = null;
