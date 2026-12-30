@@ -17,10 +17,17 @@ namespace FC2026.Core
 
             // Eligibility follows the original roster slot through transfers and
             // retirement. Project private copies before assigning current clubs.
-            var players = new Dictionary<string, WorldPlayer>(StringComparer.Ordinal);
-            foreach (var club in WorldDatabase.GetLeagueClubs(league.Id))
-                foreach (var source in WorldDatabase.GetSquad(club.Id))
-                    players[source.Id] = CareerAgeSystem.Current(save, source);
+            int count = WorldDatabase.ClubsPerLeague * WorldDatabase.PlayersPerClub;
+            var players = new Dictionary<string, WorldPlayer>(save.twoDivisions ? 2 * count : count,
+                StringComparer.Ordinal);
+            void AddDivision(WorldLeague division)
+            {
+                foreach (var club in WorldDatabase.GetLeagueClubs(division.Id))
+                    foreach (var source in WorldDatabase.GetSquad(club.Id))
+                        players[source.Id] = CareerAgeSystem.Current(save, source);
+            }
+            AddDivision(league);
+            if (save.twoDivisions) AddDivision(WorldDatabase.GetSecondLeagueForCountry(countryId));
 
             bool homeAcademy = CareerLeagueSystem.GetManagedClub(save)?.CountryId == countryId;
             foreach (var move in save.playerMoves ?? Array.Empty<CareerPlayerMove>())

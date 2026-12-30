@@ -18,8 +18,8 @@ namespace FC2026.Core
         public const int MaxSquadSize = 26;
         public const int MinimumSquadSize = 12;
         public const int ContractYears = 3;
-        // Allow room for graduates on top of the 51,200 generated players.
-        public const int MaxStoredMoves = 65536;
+        // Allow room for graduates on top of both tiers' 102,400 generated players.
+        public const int MaxStoredMoves = 131072;
         public const int MaxAiMovesPerWindow = 24;
         public const int MaxTransferSummaryLength = 200;
         private const int DomesticPremiumPercent = 15;
@@ -38,6 +38,15 @@ namespace FC2026.Core
             CachedSave = null;
         }
 
+        // LeagueId on a generated club identifies its original division, even
+        // after promotion. Single-division careers only use the original top tier.
+        private static bool Available(CareerSaveData save, string clubId)
+        {
+            var club = WorldDatabase.GetClub(clubId);
+            return club != null && (save == null || save.twoDivisions ||
+                club.LeagueId == WorldDatabase.GetLeagueForCountry(club.CountryId)?.Id);
+        }
+
         public static WorldPlayer[] GetSquad(CareerSaveData save, string clubId)
         {
             // A new career can use the same club IDs as the previous one. Do not
@@ -53,6 +62,8 @@ namespace FC2026.Core
                 return Array.Empty<WorldPlayer>();
             if (SquadCache.TryGetValue(clubId, out var cached))
                 return cached;
+            if (!Available(save, clubId))
+                return Array.Empty<WorldPlayer>();
 
             var origin = WorldDatabase.GetSquad(clubId);
             var resolved = new List<WorldPlayer>(origin.Length + 4);
@@ -104,7 +115,8 @@ namespace FC2026.Core
         private static WorldPlayer Occupant(CareerSaveData save, string id, CareerPlayerMove move = null)
         {
             var source = WorldDatabase.GetPlayer(CareerAgeSystem.SourceId(id));
-            if (source != null) return CareerAgeSystem.Current(save, source);
+            if (source != null)
+                return Available(save, source.ClubId) ? CareerAgeSystem.Current(save, source) : null;
             return AcademyProspect.FromRegistration(save, move ?? LatestMove(save, id))?.Player;
         }
 
@@ -189,7 +201,7 @@ namespace FC2026.Core
 
         /// <summary>
         /// Domestic signings pay the 15% selling premium. Players owned by a
-        /// club in another division add a scouting premium scaled by that
+        /// club in another country add a scouting premium scaled by that
         /// country's strength (25% at strength 1 up to 45% at strength 5).
         /// </summary>
         public static int PremiumPercent(CareerSaveData save, string playerId) =>
@@ -198,7 +210,7 @@ namespace FC2026.Core
         internal static int ClubPremium(CareerSaveData save, WorldClub club)
         {
             if (club == null) return 0;
-            if (save == null || club.LeagueId == save.leagueId)
+            if (!IsForeign(save, club.CountryId))
                 return DomesticPremiumPercent;
 
             var country = WorldDatabase.GetCountry(club.CountryId);
@@ -206,10 +218,13 @@ namespace FC2026.Core
             return ForeignBasePremiumPercent + strength * ForeignPremiumPerStrength;
         }
 
+        private static bool IsForeign(CareerSaveData save, string countryId) =>
+            save != null && countryId != CareerLeagueSystem.GetManagedLeague(save)?.CountryId;
+
         public static bool IsForeignPlayer(CareerSaveData save, string playerId)
         {
             var club = WorldDatabase.GetClub(ClubOf(save, playerId));
-            return save != null && club != null && club.LeagueId != save.leagueId;
+            return club != null && IsForeign(save, club.CountryId);
         }
 
         public static int WageBill(CareerSaveData save)
@@ -358,7 +373,7 @@ namespace FC2026.Core
             if (save == null)
                 return Array.Empty<TransferTarget>();
 
-            var clubs = WorldDatabase.GetLeagueClubs(save.leagueId);
+            var clubs = CareerLeagueSystem.GetClubs(save);
             foreach (var club in clubs)
             {
                 if (club.Id == save.managedClubId)
@@ -402,9 +417,8 @@ namespace FC2026.Core
         }
 
         /// <summary>
-        /// Cross-border scouting: the current squad of any club outside the
-        /// managed one, priced with the foreign premium so the hub can offer
-        /// signings from other divisions and continents.
+        /// Scout any other club in the career. Cross-border deals include the
+        /// foreign premium, even for players born in the managed country.
         /// </summary>
         public static TransferTarget[] GetScoutSquad(CareerSaveData save, string clubId)
         {
@@ -492,7 +506,7 @@ namespace FC2026.Core
             if (save == null)
                 return;
 
-            var clubs = WorldDatabase.GetLeagueClubs(save.leagueId)
+            var clubs = CareerLeagueSystem.GetClubs(save)
                 .Where(club => club.Id != save.managedClubId)
                 .ToArray();
 
@@ -613,17 +627,24 @@ namespace FC2026.Core
             return false;
         }
 
+        private static WorldClub[] ForeignClubs(CareerSaveData save, WorldCountry country, bool secondDivision)
+        {
+            if (country == null || !IsForeign(save, country.Id))
+                return Array.Empty<WorldClub>();
+
+            var league = secondDivision ? WorldDatabase.GetSecondLeagueForCountry(country.Id)
+                : WorldDatabase.GetLeagueForCountry(country.Id);
+            return WorldDatabase.GetLeagueClubs(league?.Id);
+        }
+
         private static WorldClub PickForeignClub(CareerSaveData save, DeterministicRandom random)
         {
             var countries = WorldDatabase.GetCountries();
             for (var attempt = 0; attempt < 6; attempt++)
             {
                 var country = countries[random.Range(0, countries.Count)];
-                var league = country == null ? null : WorldDatabase.GetLeagueForCountry(country.Id);
-                if (league == null || league.Id == save.leagueId)
-                    continue;
-
-                var clubs = WorldDatabase.GetLeagueClubs(league.Id);
+                // Preserve the existing random sequence in single-division careers.
+                var clubs = ForeignClubs(save, country, save.twoDivisions && random.Range(0, 2) == 1);
                 if (clubs.Length > 0)
                     return clubs[random.Range(0, clubs.Length)];
             }
@@ -706,7 +727,7 @@ namespace FC2026.Core
                     return false;
                 if (ResolveMove(save, move) == null)
                     return false;
-                if (!string.IsNullOrEmpty(move.clubId) && WorldDatabase.GetClub(move.clubId) == null)
+                if (!string.IsNullOrEmpty(move.clubId) && !Available(save, move.clubId))
                     return false;
             }
 
@@ -777,7 +798,7 @@ namespace FC2026.Core
 
         private static WorldClub PickDomesticBuyer(CareerSaveData save, string seed, string excludedClubId)
         {
-            var buyers = WorldDatabase.GetLeagueClubs(save.leagueId)
+            var buyers = CareerLeagueSystem.GetClubs(save)
                 .Where(club => club.Id != save.managedClubId
                                && club.Id != excludedClubId
                                && GetSquad(save, club.Id).Length < MaxSquadSize)
@@ -791,11 +812,8 @@ namespace FC2026.Core
             for (var attempt = 0; attempt < 8; attempt++)
             {
                 var country = countries[WorldHash.Index(seed + "|country|" + attempt, countries.Count)];
-                var league = country == null ? null : WorldDatabase.GetLeagueForCountry(country.Id);
-                if (league == null || league.Id == save.leagueId)
-                    continue;
-
-                var clubs = WorldDatabase.GetLeagueClubs(league.Id);
+                var clubs = ForeignClubs(save, country, save.twoDivisions &&
+                    WorldHash.Index(seed + "|division|" + attempt, 100) < 50);
                 if (clubs.Length == 0)
                     continue;
 

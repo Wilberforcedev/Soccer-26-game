@@ -17,6 +17,7 @@
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerFacilitySystem.cs" Link="Core/CareerFacilitySystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerFitnessSystem.cs" Link="Core/CareerFitnessSystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerAgeSystem.cs" Link="Core/CareerAgeSystem.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerDivisions.cs" Link="Core/CareerDivisions.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerLeagueSystem.cs" Link="Core/CareerLeagueSystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerLineup.cs" Link="Core/CareerLineup.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerMatchReport.cs" Link="Core/CareerMatchReport.cs" />

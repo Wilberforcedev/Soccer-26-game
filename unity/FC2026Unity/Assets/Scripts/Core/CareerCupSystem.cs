@@ -98,7 +98,10 @@ namespace FC2026.Core
         {
             var league = save == null ? null : WorldDatabase.GetLeague(save.leagueId);
             var country = league == null ? null : WorldDatabase.GetCountry(league.CountryId);
-            return (country != null ? country.Name : "National") + " Cup";
+            var name = country != null ? country.Name : "National";
+            if (save?.twoDivisions == true)
+                return name + (CareerDivisions.IsSecond(league) ? " D2 Cup" : " D1 Cup");
+            return name + " Cup";
         }
 
         public static bool UserIsInCup(CareerSaveData save)
@@ -124,7 +127,7 @@ namespace FC2026.Core
         /// <summary>Deterministic seeded draw used for the whole season.</summary>
         public static string[] BracketOrder(CareerSaveData save)
         {
-            var clubs = WorldDatabase.GetLeagueClubs(save.leagueId);
+            var clubs = CareerLeagueSystem.GetClubs(save);
             var order = new string[clubs.Length];
             for (var i = 0; i < clubs.Length; i++)
                 order[i] = clubs[i].Id;

@@ -130,6 +130,10 @@ namespace FC2026.Core
                     return null;
                 }
 
+                if (data.schemaVersion == CurrentSchemaVersion && data.twoDivisions &&
+                    !CareerDivisions.Valid(data))
+                    return null;
+
                 needsPersist = data.schemaVersion != CurrentSchemaVersion;
                 if (data.schemaVersion < CurrentSchemaVersion)
                     Migrate(data);
@@ -158,6 +162,12 @@ namespace FC2026.Core
             var previousVersion = data.schemaVersion;
             data.schemaVersion = CurrentSchemaVersion;
             data.worldSeed = data.worldSeed == 0 ? WorldDatabase.DefaultWorldSeed : data.worldSeed;
+
+            if (previousVersion < 14)
+            {
+                data.twoDivisions = false;
+                data.otherStandings = Array.Empty<CareerClubStanding>();
+            }
 
             if (previousVersion < 13)
                 data.nations = new NationalCampaign();
@@ -206,6 +216,7 @@ namespace FC2026.Core
             data.worldSeed = data.worldSeed == 0 ? WorldDatabase.DefaultWorldSeed : data.worldSeed;
             data.season = Math.Max(1, data.season);
             data.transferBudget = Math.Max(0, data.transferBudget);
+            data.otherStandings ??= Array.Empty<CareerClubStanding>();
             data.academyUpgradeSeasons ??= Array.Empty<int>();
             data.played = Math.Max(0, data.played);
             data.wins = Math.Max(0, data.wins);
@@ -214,18 +225,16 @@ namespace FC2026.Core
             data.formationId = CareerFormationSystem.NormalizeFormation(data.formationId);
             data.tacticalStyle = CareerFormationSystem.NormalizeTacticalStyle(data.tacticalStyle);
             CareerLeagueSystem.EnsureStandings(data);
+            CareerDivisions.NormalizeHistory(data);
             CareerCupSystem.Normalize(data);
             CareerTransferSystem.Normalize(data);
             CareerDevelopmentSystem.Normalize(data);
             CareerMatchReport.Normalize(data);
         }
 
-        private static bool StandingIsValid(CareerClubStanding standing, string leagueId)
+        private static bool StandingIsValid(CareerClubStanding standing)
         {
-            var club = standing == null ? null : WorldDatabase.GetClub(standing.clubId);
             return standing != null
-                && club != null
-                && club.LeagueId == leagueId
                 && standing.played >= 0
                 && standing.wins >= 0
                 && standing.draws >= 0
@@ -254,8 +263,9 @@ namespace FC2026.Core
                 || !CareerFormationSystem.IsValidTacticalStyle(data.tacticalStyle)
                 || data.standings == null
                 || data.standings.Length != WorldDatabase.ClubsPerLeague
-                || !CareerLeagueSystem.IsClubInLeague(data.leagueId, data.managedClubId)
-                || data.standings.Any(item => !StandingIsValid(item, data.leagueId))
+                || !CareerLeagueSystem.IsClubInLeague(data, data.managedClubId)
+                || !CareerDivisions.Valid(data)
+                || (!data.twoDivisions && !data.standings.All(StandingIsValid))
                 || !CareerFacilitySystem.DataIsValid(data)
                 || !CupDataIsValid(data)
                 || !CareerTransferSystem.DataIsValid(data)
@@ -304,12 +314,12 @@ namespace FC2026.Core
                 var opponentId = data.cupOpponentIds[i];
                 if (string.IsNullOrEmpty(opponentId))
                     continue;
-                if (!CareerLeagueSystem.IsClubInLeague(data.leagueId, opponentId))
+                if (!CareerLeagueSystem.IsClubInLeague(data, opponentId))
                     return false;
             }
 
             if (!string.IsNullOrEmpty(data.cupChampionId) &&
-                !CareerLeagueSystem.IsClubInLeague(data.leagueId, data.cupChampionId))
+                !CareerLeagueSystem.IsClubInLeague(data, data.cupChampionId))
             {
                 return false;
             }

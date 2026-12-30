@@ -153,11 +153,20 @@ namespace FC2026.Core
                 .Take(MaxReports).ToArray();
         }
 
+        private bool OpponentIsValid(CareerSaveData save)
+        {
+            // Either club could have moved divisions since an archived match.
+            if (save.twoDivisions && season < save.season)
+                return WorldDatabase.GetClub(opponentClubId)?.CountryId ==
+                       CareerLeagueSystem.GetManagedLeague(save)?.CountryId;
+            return CareerLeagueSystem.IsClubInLeague(save, opponentClubId);
+        }
+
         private bool IsValid(CareerSaveData save)
         {
             if (season < 1 || season > save.season || matchweek < 1 || matchweek > WorldDatabase.MatchweeksPerSeason ||
                 managedClubId != save.managedClubId || opponentClubId == managedClubId ||
-                !CareerLeagueSystem.IsClubInLeague(save.leagueId, opponentClubId) ||
+                !OpponentIsValid(save) ||
                 (cupRound != 0 && CareerCupSystem.WeekForRound(cupRound) != matchweek) ||
                 possession < 0 || possession > 100 || userTackles < 0 || opponentTackles < 0 ||
                 userOnTarget < 0 || userOnTarget > userShots || opponentOnTarget < 0 || opponentOnTarget > opponentShots ||

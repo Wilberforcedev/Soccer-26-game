@@ -5,9 +5,8 @@ using FC2026.World;
 namespace FC2026.Core
 {
     /// <summary>
-    /// League rules for the worldwide career. Standings only cover the managed
-    /// league; other fixtures in that league are simulated deterministically so
-    /// every club plays once per matchweek.
+    /// Each active division plays once per league week. The cup can delay
+    /// the calendar, but never adds a second round of league results.
     /// </summary>
     public static class CareerLeagueSystem
     {
@@ -51,9 +50,44 @@ namespace FC2026.Core
 
         public static WorldFixture GetUserFixture(CareerSaveData save)
         {
-            if (save == null)
+            if (save == null || save.matchweek < 1 || save.matchweek > WorldDatabase.MatchweeksPerSeason)
                 return default;
-            return WorldDatabase.GetFixtureForClub(save.leagueId, save.managedClubId, save.matchweek);
+            if (!save.twoDivisions)
+                return WorldDatabase.GetFixtureForClub(save.leagueId, save.managedClubId, save.matchweek);
+
+            EnsureStandings(save);
+            var table = save.standings;
+            if (table?.Length != WorldDatabase.ClubsPerLeague) return default;
+            for (int pair = 0; pair < WorldDatabase.ClubsPerLeague / 2; pair++)
+            {
+                var (home, away) = WorldDatabase.FixtureSlots(save.matchweek, pair);
+                if (table[home]?.clubId == save.managedClubId || table[away]?.clubId == save.managedClubId)
+                    return new WorldFixture(save.matchweek, table[home]?.clubId, table[away]?.clubId);
+            }
+            return default;
+        }
+
+        public static WorldClub[] GetClubs(CareerSaveData save, bool otherDivision = false)
+        {
+            if (save == null || (otherDivision && !save.twoDivisions)) return Array.Empty<WorldClub>();
+            if (!save.twoDivisions) return WorldDatabase.GetLeagueClubs(save.leagueId);
+            EnsureStandings(save);
+            var table = otherDivision ? save.otherStandings : save.standings;
+            if (table?.Length != WorldDatabase.ClubsPerLeague) return Array.Empty<WorldClub>();
+            var clubs = new WorldClub[table.Length];
+            for (int i = 0; i < clubs.Length; i++)
+            {
+                clubs[i] = WorldDatabase.GetClub(table[i]?.clubId);
+                if (clubs[i] == null) return Array.Empty<WorldClub>();
+            }
+            return clubs;
+        }
+
+        public static bool IsClubInLeague(CareerSaveData save, string clubId)
+        {
+            if (save == null || string.IsNullOrEmpty(clubId)) return false;
+            return save.twoDivisions ? FindStanding(save.standings, clubId) != null
+                : IsClubInLeague(save.leagueId, clubId);
         }
 
         public static bool IsClubInLeague(string leagueId, string clubId)
@@ -66,6 +100,12 @@ namespace FC2026.Core
         {
             if (save == null)
                 return;
+
+            if (save.twoDivisions)
+            {
+                CareerDivisions.Initialize(save);
+                return;
+            }
 
             var league = WorldDatabase.GetLeague(save.leagueId);
             if (league == null)
@@ -115,14 +155,34 @@ namespace FC2026.Core
             if (save == null || homeGoals < 0 || awayGoals < 0 || homeClubId == awayClubId)
                 return false;
 
-            var homeClub = WorldDatabase.GetClub(homeClubId);
-            var awayClub = WorldDatabase.GetClub(awayClubId);
-            if (homeClub == null || awayClub == null ||
-                homeClub.LeagueId != save.leagueId || awayClub.LeagueId != save.leagueId)
-                return false;
-
+            if (GetManagedLeague(save) == null) return false;
             EnsureStandings(save);
-            return TryApplyResult(save, homeClubId, awayClubId, homeGoals, awayGoals);
+            var home = FindStanding(save.standings, homeClubId);
+            var away = FindStanding(save.standings, awayClubId);
+            if (home == null || away == null) return false;
+            RecordScore(home, away, homeGoals, awayGoals);
+            return true;
+        }
+
+        private static void PlayRound(CareerSaveData save, CareerClubStanding[] table,
+            int seed, bool managed, int userGoals, int opponentGoals)
+        {
+            for (int pair = 0; pair < WorldDatabase.ClubsPerLeague / 2; pair++)
+            {
+                var (home, away) = WorldDatabase.FixtureSlots(save.matchweek, pair);
+                var host = table[home];
+                var visitor = table[away];
+                if (managed && host.clubId == save.managedClubId)
+                    RecordScore(host, visitor, userGoals, opponentGoals);
+                else if (managed && visitor.clubId == save.managedClubId)
+                    RecordScore(host, visitor, opponentGoals, userGoals);
+                else
+                {
+                    var score = WorldSimulation.Simulate(WorldDatabase.GetClub(host.clubId),
+                        WorldDatabase.GetClub(visitor.clubId), seed);
+                    RecordScore(host, visitor, score.HomeGoals, score.AwayGoals);
+                }
+            }
         }
 
         /// <summary>
@@ -132,52 +192,18 @@ namespace FC2026.Core
         /// </summary>
         public static bool CompleteMatchweek(CareerSaveData save, int userGoals, int opponentGoals)
         {
-            if (save == null || userGoals < 0 || opponentGoals < 0)
-                return false;
-
-            var league = WorldDatabase.GetLeague(save.leagueId);
-            if (league == null)
+            if (save == null || save.cupPending || userGoals < 0 || opponentGoals < 0 ||
+                GetManagedLeague(save) == null)
                 return false;
 
             EnsureStandings(save);
-            var userFixture = GetUserFixture(save);
-            if (!userFixture.IsValid)
+            if (!CareerDivisions.Valid(save) || !GetUserFixture(save).IsValid)
                 return false;
 
-            var userIsHome = userFixture.HomeClubId == save.managedClubId;
-            var fixtureHomeGoals = userIsHome ? userGoals : opponentGoals;
-            var fixtureAwayGoals = userIsHome ? opponentGoals : userGoals;
-
-            var fixtures = WorldDatabase.GetFixtures(league.Id);
-            var perWeek = WorldDatabase.ClubsPerLeague / 2;
-            var start = (save.matchweek - 1) * perWeek;
             var seed = unchecked(save.worldSeed * 397 ^ save.season * 7919 ^ save.matchweek * 104729);
-
-            for (var i = start; i < start + perWeek && i < fixtures.Length; i++)
-            {
-                var fixture = fixtures[i];
-                var isUserFixture = fixture.HomeClubId == userFixture.HomeClubId &&
-                                    fixture.AwayClubId == userFixture.AwayClubId;
-                int homeGoals;
-                int awayGoals;
-                if (isUserFixture)
-                {
-                    homeGoals = fixtureHomeGoals;
-                    awayGoals = fixtureAwayGoals;
-                }
-                else
-                {
-                    var simulated = WorldSimulation.Simulate(
-                        WorldDatabase.GetClub(fixture.HomeClubId),
-                        WorldDatabase.GetClub(fixture.AwayClubId),
-                        seed);
-                    homeGoals = simulated.HomeGoals;
-                    awayGoals = simulated.AwayGoals;
-                }
-
-                if (!TryApplyResult(save, fixture.HomeClubId, fixture.AwayClubId, homeGoals, awayGoals))
-                    return false;
-            }
+            PlayRound(save, save.standings, seed, true, userGoals, opponentGoals);
+            if (save.twoDivisions)
+                PlayRound(save, save.otherStandings, seed, false, 0, 0);
 
             CareerFitnessSystem.CompleteFixture(save);
             save.nextStarterId = string.Empty;
@@ -250,7 +276,8 @@ namespace FC2026.Core
 
             if (save.cupPending)
             {
-                if (!CareerCupSystem.RecordUserResult(save, userGoals, opponentGoals))
+                if (!CareerDivisions.Valid(save) ||
+                    !CareerCupSystem.RecordUserResult(save, userGoals, opponentGoals))
                     return false;
                 AdvanceCalendar(save);
                 return true;
@@ -318,6 +345,7 @@ namespace FC2026.Core
             if (retired > 0)
                 save.lastSeasonSummary += $" {retired} retired and replaced.";
 
+            CareerDivisions.ExchangeClubs(save);
             save.season++;
             CareerNationsCup.NewSeason(save);
             save.matchweek = 1;
@@ -349,18 +377,21 @@ namespace FC2026.Core
             return position + suffix;
         }
 
-        public static CareerClubStanding[] GetRankedStandings(CareerSaveData save)
+        public static CareerClubStanding[] GetRankedStandings(CareerSaveData save, bool otherDivision = false)
         {
             EnsureStandings(save);
-            if (save == null || save.standings == null)
-                return Array.Empty<CareerClubStanding>();
+            return Rank(otherDivision ? save?.otherStandings : save?.standings);
+        }
 
-            return save.standings
+        internal static CareerClubStanding[] Rank(CareerClubStanding[] table)
+        {
+            return (table ?? Array.Empty<CareerClubStanding>())
                 .Where(item => item != null)
                 .OrderByDescending(item => item.Points)
                 .ThenByDescending(item => item.GoalDifference)
                 .ThenByDescending(item => item.goalsFor)
                 .ThenBy(item => GetClubName(item.clubId), StringComparer.Ordinal)
+                .ThenBy(item => item.clubId, StringComparer.Ordinal)
                 .ToArray();
         }
 
@@ -372,16 +403,14 @@ namespace FC2026.Core
 
             foreach (var standing in save.standings)
                 standing?.Reset();
+            if (save.twoDivisions)
+                foreach (var standing in save.otherStandings)
+                    standing?.Reset();
         }
 
-        private static bool TryApplyResult(CareerSaveData save, string homeClubId, string awayClubId,
+        private static void RecordScore(CareerClubStanding home, CareerClubStanding away,
             int homeGoals, int awayGoals)
         {
-            var home = FindStanding(save, homeClubId);
-            var away = FindStanding(save, awayClubId);
-            if (home == null || away == null)
-                return false;
-
             home.played++;
             away.played++;
             home.goalsFor += homeGoals;
@@ -404,17 +433,14 @@ namespace FC2026.Core
                 home.draws++;
                 away.draws++;
             }
-
-            return true;
         }
 
-        private static CareerClubStanding FindStanding(CareerSaveData save, string clubId)
+        private static CareerClubStanding FindStanding(CareerClubStanding[] table, string clubId)
         {
-            if (save.standings == null)
-                return null;
-            for (var i = 0; i < save.standings.Length; i++)
+            if (table == null) return null;
+            for (var i = 0; i < table.Length; i++)
             {
-                var standing = save.standings[i];
+                var standing = table[i];
                 if (standing != null && standing.clubId == clubId)
                     return standing;
             }

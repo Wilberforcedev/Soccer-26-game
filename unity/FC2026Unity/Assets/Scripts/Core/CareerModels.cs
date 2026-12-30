@@ -4,7 +4,7 @@ namespace FC2026.Core
 {
     public static class CareerSchema
     {
-        public const int Version = 13;
+        public const int Version = 14;
     }
 
     public enum CareerFixtureKind
@@ -81,6 +81,12 @@ namespace FC2026.Core
         public string leagueId = string.Empty;
         public string managedClubId = string.Empty;
         public CareerClubStanding[] standings = Array.Empty<CareerClubStanding>();
+        // In two-division careers the order of each table is the fixture slot order.
+        public bool twoDivisions;
+        public CareerClubStanding[] otherStandings = Array.Empty<CareerClubStanding>();
+        // Only the most recent pair of final tables is kept.
+        public CareerClubStanding[] lastDivision1 = Array.Empty<CareerClubStanding>();
+        public CareerClubStanding[] lastDivision2 = Array.Empty<CareerClubStanding>();
         public int season = 1;
         public int matchweek = 1;
         // Older careers start ageing at the season in which they were upgraded.
