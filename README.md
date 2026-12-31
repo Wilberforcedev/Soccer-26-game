@@ -132,7 +132,9 @@ Start a drag on the joystick and steer in the direction you want to move on scre
 - Tap **Run** to send a teammate forward or **Follow** to run after your own pass. Hold **Shield** to protect possession.
 - Use **Tackle** to challenge for the ball, **Press** to call a teammate and **Jockey** to face the carrier as you move.
 - At corners, position the attacker, hold **Avoid** to slip through opponents or **Shield** to stand your ground, then tap **Deliver** to control the taker.
-- Pausing clears charged actions. Use the pause menu to change tactics, opponent difficulty and teammate difficulty independently.
+- A mobile interruption pauses live play and clears charged actions. Tap **Resume** when you return. During corner setup, press the controls again to continue positioning the attacker.
+- Tap buttons dim if you slide off them. Release inside the button to confirm the tap. You can keep holding a sprint or charging a shot beyond the button edge.
+- Use the pause menu to change tactics, opponent difficulty and teammate difficulty independently.
 
 ### Reviewing a match
 

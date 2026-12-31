@@ -133,7 +133,7 @@ namespace FC2026.Core
             {
                 var pauseRect = MatchTouchControls.PauseButton(safeArea);
                 if (Application.isMobilePlatform)
-                    GUI.Box(pauseRect, "II", pauseIconStyle);
+                    DrawTouchButton(MatchControl.Pause, pauseRect, "II", pauseIconStyle);
                 else if (GUI.Button(pauseRect, "II", pauseIconStyle))
                     PauseMatch();
             }
@@ -429,10 +429,16 @@ namespace FC2026.Core
                     continue;
                 bool primary = action == MatchControl.Shoot || action == MatchControl.Deliver;
                 var style = primary ? actionPrimaryStyle : actionSecondaryStyle;
-                bool pressed = touches.Held(action);
-                var caption = ActionCaption(action);
-                style.Draw(rect, caption, pressed, pressed, false, false);
+                DrawTouchButton(action, rect, ActionCaption(action), style);
             }
+        }
+
+        private void DrawTouchButton(MatchControl action, Rect rect, string caption, GUIStyle style)
+        {
+            if (Event.current.type != EventType.Repaint)
+                return;
+            bool pressed = touches.Highlighted(action);
+            style.Draw(rect, caption, pressed, pressed, false, false);
         }
 
         private string ActionCaption(MatchControl action)

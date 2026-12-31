@@ -40,7 +40,9 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Finish a tied cup match. Verify shootout kicks appear separately and the winning team advances after saving.
 - [ ] Test a goal kick, corner and throw-in restart.
 - [ ] Pause and resume during live play; confirm no stuck movement/action input.
-- [ ] Change focus or background/resume on Android; confirm controls recover.
+- [ ] Open a phone overlay while charging a pass, then return. Confirm the live match stays paused until you tap Resume and the pass does not fire.
+- [ ] Drag off a tap button and release. Check the highlight disappears and the action is cancelled. Repeat with Sprint and confirm it remains active until release.
+- [ ] Interrupt a joystick drag, then start a fresh drag in the opposite direction. Confirm the first new touch works and a second thumb cannot steal a continuing drag.
 - [ ] Complete a half or full match and confirm the result screen/exit path works.
 
 ## Career and persistence

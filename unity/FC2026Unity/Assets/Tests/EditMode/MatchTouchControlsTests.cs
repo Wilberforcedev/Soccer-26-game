@@ -66,6 +66,45 @@ public sealed class MatchTouchControlsTests
         Assert.That(controls.Held(Shoot) || controls.Tapped(Shoot), Is.False);
     }
 
+    [TestCase(3)]
+    [TestCase(9)]
+    public void FreshPressAfterAMissedReleaseStartsANewCharge(int nextFinger)
+    {
+        var pass = controls.Area(Pass).center;
+        Frame(TouchContext.Carrying, (3, Began, pass));
+        Frame(TouchContext.Carrying, (nextFinger, Began, pass));
+
+        Assert.That(controls.Canceled(Pass), Is.True, "Discard the interrupted charge");
+        Assert.That(controls.Held(Pass), Is.True, "Keep the new press even when the finger ID was reused");
+        Assert.That(controls.Tapped(Pass), Is.False);
+        Frame(TouchContext.Carrying, (nextFinger, Stationary, pass));
+        Assert.That(controls.Canceled(Pass), Is.False);
+        Assert.That(controls.Held(Pass), Is.True);
+        Frame(TouchContext.Carrying, (nextFinger, Ended, pass));
+        Assert.That(controls.Tapped(Pass), Is.True);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void OnlyAnInterruptedStickCanBeClaimedByAnotherThumb(bool secondThumbFirst)
+    {
+        var left = controls.StickCenter + Vector2.left * Radius;
+        var right = controls.StickCenter + Vector2.right * Radius;
+        Frame(TouchContext.Carrying, (1, Began, left));
+        if (secondThumbFirst)
+            Frame(TouchContext.Carrying, (2, Began, right), (1, Stationary, left));
+        else
+            Frame(TouchContext.Carrying, (1, Stationary, left), (2, Began, right));
+        Assert.That(controls.Move, Is.EqualTo(Vector2.left));
+        Assert.That(controls.Canceled(Stick), Is.False);
+
+        Frame(TouchContext.Carrying, (2, Stationary, right), (4, Began, right));
+        Assert.That(controls.Canceled(Stick), Is.True);
+        Assert.That(controls.Move, Is.EqualTo(Vector2.right));
+        Frame(TouchContext.Carrying, (2, Stationary, right), (4, Ended, right));
+        Assert.That(controls.Move, Is.EqualTo(Vector2.zero));
+    }
+
     [Test]
     public void ResetPreventsOldTouchesFromResumingMovementOrReleasingAPass()
     {
@@ -121,6 +160,24 @@ public sealed class MatchTouchControlsTests
         Assert.That(controls.Held(Shoot), Is.False);
         Frame(TouchContext.Carrying, (8, Ended, shot));
         Assert.That(controls.Tapped(Tackle) || controls.Tapped(Shoot), Is.False);
+    }
+
+    [TestCase(Tackle, false)]
+    [TestCase(Pause, false)]
+    [TestCase(Pass, true)]
+    [TestCase(Sprint, true)]
+    public void DraggingOutsideOnlyDimsButtonsThatNeedAReleaseInside(MatchControl action, bool staysLit)
+    {
+        var button = controls.Area(action).center;
+        Frame(TouchContext.Carrying, (2, Began, button));
+        Assert.That(controls.Highlighted(action), Is.True);
+        Frame(TouchContext.Carrying, (2, Moved, safe.center));
+        Assert.That(controls.Held(action), Is.True);
+        Assert.That(controls.Highlighted(action), Is.EqualTo(staysLit));
+        Frame(TouchContext.Carrying, (2, Moved, button));
+        Assert.That(controls.Highlighted(action), Is.True);
+        Frame(TouchContext.Carrying, (2, Ended, button));
+        Assert.That(controls.Highlighted(action), Is.False);
     }
 
     [TestCase(TouchContext.Carrying)]

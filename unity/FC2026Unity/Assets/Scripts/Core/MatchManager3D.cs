@@ -195,9 +195,19 @@ namespace FC2026.Core
 
         private void OnApplicationPause(bool isPaused)
         {
-            // Keep active matches paused after a phone call or app switch.
-            if (!isPaused)
-                return;
+            if (isPaused)
+                InterruptMatch();
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            // A mobile system overlay can take touch focus without suspending the app.
+            if (!hasFocus && Application.isMobilePlatform)
+                InterruptMatch();
+        }
+
+        private void InterruptMatch()
+        {
             if (live)
                 PauseMatch();
             else if (cornerPrepActive)

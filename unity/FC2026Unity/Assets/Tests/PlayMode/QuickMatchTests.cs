@@ -72,20 +72,24 @@ public sealed partial class QuickMatchTests
             taker.SetMobilePassHeld(true);
             yield return new WaitForSeconds(.32f);
             Assert.That(taker.LobReady, Is.True);
-            match.SendMessage("PauseMatch");
-            try
-            {
-                Assert.That(match.Live, Is.False);
-                Assert.That(taker.PassHold01, Is.Zero);
-            }
-            finally
-            {
-                match.SendMessage("ResumeMatch");
-            }
-            yield return null;
-            yield return new WaitForFixedUpdate();
-            Assert.That(ball.Owner, Is.SameAs(taker), "Pause must cancel the charge without passing");
         }
+        try
+        {
+            match.SendMessage("OnApplicationFocus", false);
+            Assert.That(match.Live, Is.EqualTo(!Application.isMobilePlatform));
+            match.SendMessage("OnApplicationPause", true);
+            match.SendMessage("OnApplicationPause", false);
+            match.SendMessage("OnApplicationFocus", true);
+            Assert.That(match.Live, Is.False, "Returning to the app must wait for Resume");
+            Assert.That(taker.PassHold01, Is.Zero);
+        }
+        finally
+        {
+            match.SendMessage("ResumeMatch");
+        }
+        yield return null;
+        yield return new WaitForFixedUpdate();
+        Assert.That(ball.Owner, Is.SameAs(taker), "Pause must cancel the charge without passing");
         var origin = ball.Body.position;
         var expectedReceiver = taker.PreviewPassTarget(false);
         Assert.That(expectedReceiver, Is.Not.Null);

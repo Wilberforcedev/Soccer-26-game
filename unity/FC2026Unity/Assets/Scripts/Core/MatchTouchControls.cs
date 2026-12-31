@@ -18,7 +18,8 @@ namespace FC2026.Core
         {
             public Rect Area;
             public int? Finger;
-            public bool Seen;
+            public int? PreviousFinger;
+            public bool Inside;
             public bool Tapped;
             public bool Canceled;
         }
@@ -33,6 +34,21 @@ namespace FC2026.Core
         public bool Held(MatchControl control) => contacts[(int)control].Finger.HasValue;
         public bool Tapped(MatchControl control) => contacts[(int)control].Tapped;
         public bool Canceled(MatchControl control) => contacts[(int)control].Canceled;
+
+        // A tap only fires if released inside its button. Holds and charges
+        // remain active while the thumb drifts outside.
+        public bool Highlighted(MatchControl control)
+        {
+            if (!Held(control))
+                return false;
+            return control switch
+            {
+                MatchControl.Radar or MatchControl.Pause or MatchControl.Tackle or MatchControl.Through or
+                MatchControl.Switch or MatchControl.Chip or MatchControl.Finesse or MatchControl.Low or
+                MatchControl.Run or MatchControl.Follow or MatchControl.Deliver => contacts[(int)control].Inside,
+                _ => true
+            };
+        }
 
         // The camera looks north in both halves. Only drawing uses downward-positive Y.
         public Vector2 Move => radius > 0f ? new Vector2(StickOffset.x, -StickOffset.y) / radius : Vector2.zero;
@@ -64,7 +80,7 @@ namespace FC2026.Core
             {
                 if (i == (int)MatchControl.Sprint)
                     continue;
-                contacts[i].Finger = null;
+                contacts[i].Finger = contacts[i].PreviousFinger = null;
                 contacts[i].Tapped = false;
             }
         }
@@ -77,10 +93,7 @@ namespace FC2026.Core
             StickCenter = new Vector2(safe.x + radius + 28f, safe.yMax - radius - 30f);
             StickOffset = Vector2.zero;
             for (int i = 0; i < contacts.Length; i++)
-            {
-                contacts[i].Area = Rect.zero;
-                contacts[i].Seen = contacts[i].Tapped = contacts[i].Canceled = false;
-            }
+                contacts[i] = new Contact { PreviousFinger = contacts[i].Finger };
 
             contacts[(int)MatchControl.Radar].Area = radarButton;
             var pause = PauseButton(safe);
@@ -157,41 +170,45 @@ namespace FC2026.Core
                     }
                     else if (!contact.Area.Contains(point))
                         continue;
-                    contact.Finger = finger;
                 }
+                else if (contact.PreviousFinger == finger)
+                    contact.PreviousFinger = null;
                 else if (contact.Finger != finger)
                     continue;
 
-                contact.Seen = true;
-                if (phase == TouchPhase.Canceled || (!stick && contact.Area.width <= 0f))
+                bool canceled = phase == TouchPhase.Canceled || (!stick && contact.Area.width <= 0f);
+                if (canceled || phase == TouchPhase.Ended)
                 {
-                    contact.Canceled = true;
-                    contact.Finger = null;
+                    contact.Canceled = canceled;
+                    contact.Tapped = !canceled && !stick && contact.Area.Contains(point);
+                    if (contact.Finger == finger)
+                        contact.Finger = null;
+                    return;
                 }
-                else if (phase == TouchPhase.Ended)
-                {
-                    contact.Tapped = !stick && contact.Area.Contains(point);
-                    contact.Finger = null;
-                }
-                else if (stick)
+
+                // A continuing hold wins even if Unity listed a new press first.
+                contact.Finger = finger;
+                if (stick)
                 {
                     var offset = Vector2.ClampMagnitude(point - StickCenter, radius);
                     StickOffset = offset.sqrMagnitude < radius * radius * .0064f ? Vector2.zero : offset;
                 }
+                else
+                    contact.Inside = contact.Area.Contains(point);
                 return;
             }
         }
 
         public void EndFrame()
         {
-            // Android may drop a contact without sending Ended on interruptions.
+            // A dropped finger can be replaced immediately, even with the same ID.
+            // Cancel its charge without discarding the new press.
             for (int i = 0; i < contacts.Length; i++)
-            {
-                if (!contacts[i].Finger.HasValue || contacts[i].Seen)
-                    continue;
-                contacts[i].Finger = null;
-                contacts[i].Canceled = true;
-            }
+                if (contacts[i].PreviousFinger.HasValue)
+                    contacts[i].Canceled = true;
+
+            if (!Held(MatchControl.Stick))
+                StickOffset = Vector2.zero;
         }
     }
 }
