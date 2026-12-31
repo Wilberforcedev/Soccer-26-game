@@ -6,160 +6,68 @@ namespace FC2026.Core
 {
     public sealed partial class CareerHubManager
     {
+        private const string DonationUrl = "https://t.me/willinh023";
+        private static readonly GUIContent Donate = new GUIContent("DONATE", "Contact @willinh023 on Telegram");
+
         private void DrawHomeScreen(Rect panel)
         {
-            if (panel.height < 470f || panel.width < 600f)
-            {
-                DrawCompactHome(panel);
-                return;
-            }
-
-            var x = panel.x + 20f;
-            var width = panel.width - 40f;
             var club = save == null ? null : CareerLeagueSystem.GetManagedClub(save);
-            var league = save == null ? null : CareerLeagueSystem.GetManagedLeague(save);
-            var country = league == null ? null : WorldDatabase.GetCountry(league.CountryId);
+            var next = club == null ? null : CareerLeagueSystem.GetNextFixture(save);
+            var view = new HomeLayout(panel, next != null && next.IsValid);
+            string season = save == null ? "NEW CAREER" : $"SEASON {save.season}  •  WEEK {save.matchweek}";
+            string subtitle = view.ShowCards || club == null ? "YOUR CLUB. YOUR STORY." : $"{club.Name}  •  {season}";
+            FittedLabel(view.Title, "SOCCER 27", titleStyle);
+            FittedLabel(view.Subtitle, subtitle, tileCaptionStyle);
+            HubTheme.Divider(view.Divider, new Color32(0x1B, 0x4D, 0x70, 0xFF));
 
-            GUI.Label(new Rect(x, panel.y + 14f, width * 0.62f, 46f), "SOCCER 27", titleStyle);
-            GUI.Label(new Rect(x, panel.y + 58f, width * 0.62f, 20f), "YOUR CLUB. YOUR STORY.", tileCaptionStyle);
-
-            var chipFont = HubTheme.ResponsiveFontSize(62f, 10, 14);
-            var moneyChipWidth = Mathf.Clamp(width * 0.17f, 120f, 150f);
-            var seasonChipWidth = Mathf.Clamp(width * 0.25f, 152f, 208f);
-            var chipHeight = 32f;
-            var chipY = panel.y + 26f;
-            if (save != null)
+            if (view.ShowCards)
             {
-                HubTheme.Chip(new Rect(x + width - moneyChipWidth - seasonChipWidth - 10f, chipY,
-                    moneyChipWidth, chipHeight),
-                    CareerTransferSystem.FormatMoney(save.transferBudget), HubTheme.GoldTextColor, chipFont);
-                HubTheme.Chip(new Rect(x + width - seasonChipWidth, chipY, seasonChipWidth, chipHeight),
-                    $"SEASON {save.season}  •  WEEK {save.matchweek}", HubTheme.AccentTextColor, chipFont);
-            }
-            else
-            {
-                HubTheme.Chip(new Rect(x + width - seasonChipWidth, chipY, seasonChipWidth, chipHeight),
-                    "NEW CAREER", HubTheme.AccentTextColor, chipFont);
+                var league = club == null ? null : CareerLeagueSystem.GetManagedLeague(save);
+                var country = league == null ? null : WorldDatabase.GetCountry(league.CountryId);
+                int font = HubTheme.ResponsiveFontSize(62f, 10, 14);
+                if (save != null)
+                    HubTheme.Chip(view.Budget, CareerTransferSystem.FormatMoney(save.transferBudget),
+                        HubTheme.GoldTextColor, font);
+                HubTheme.Chip(view.Season, season, HubTheme.AccentTextColor, font);
+                DrawHomeClubCard(view.Club, club, league, country);
+                if (view.Fixture.height > 0f)
+                    DrawNextFixtureCard(view.Fixture, next);
             }
 
-            HubTheme.Divider(new Rect(x, panel.y + 92f, width, 1f), new Color32(0x1B, 0x4D, 0x70, 0xFF));
+            bool Tile(Rect bounds, string glyph, string text, GUIStyle compactStyle, bool play = false) =>
+                view.ShowCards
+                    ? DrawMenuTile(bounds, glyph, text, play)
+                    : FittedButton(bounds, text, compactStyle);
 
-            var railWidth = Mathf.Clamp(width * 0.52f, 300f, 420f);
-            var railX = x;
-            var y = panel.y + 108f;
-            var heroHeight = Mathf.Clamp(panel.height * 0.115f, 64f, 88f);
-            if (DrawMenuTile(new Rect(railX, y, railWidth, heroHeight), "P", "PLAY MATCH", null, true, true))
+            if (Tile(view.Play, "P", "PLAY MATCH", primaryButtonStyle, true))
                 OpenMatchPreview();
 
-            y += heroHeight + 10f;
-            var careerHeight = Mathf.Clamp(panel.height * 0.095f, 52f, 72f);
-            if (DrawMenuTile(new Rect(railX, y, railWidth, careerHeight), "C", "CAREER  •  BUILD YOUR CLUB", null, false))
+            string career = view.Career.width < 290f ? "CAREER" : "CAREER  •  BUILD YOUR CLUB";
+            if (Tile(view.Career, "C", career, accentButtonStyle))
             {
                 showHomeScreen = false;
-                if (save == null)
-                    showClubBrowser = true;
+                showClubBrowser = save == null;
             }
-
-            y += careerHeight + 8f;
-            var halfWidth = (railWidth - 8f) * 0.5f;
-            var tileHeight = Mathf.Clamp(panel.height * 0.075f, 44f, 60f);
-            if (DrawMenuTile(new Rect(railX, y, halfWidth, tileHeight), "S", "SQUAD", null, false))
+            if (Tile(view.Shortcut(0), "S", "SQUAD", buttonStyle))
                 OpenCareerPage(() => showSquadManagement = true, "squad management");
-            if (DrawMenuTile(new Rect(railX + halfWidth + 8f, y, halfWidth, tileHeight), "T", "TOURNAMENTS", null, false))
+            if (Tile(view.Shortcut(1), "T", "TOURNAMENTS", buttonStyle))
                 OpenCareerPage(() => showTournamentHub = true, "tournaments");
-
-            y += tileHeight + 8f;
-            if (DrawMenuTile(new Rect(railX, y, halfWidth, tileHeight), "K", "KIT ROOM", null, false))
+            if (Tile(view.Shortcut(2), "K", "KIT ROOM", buttonStyle))
             {
                 selectedKitSlot = 0;
                 OpenCareerPage(() => showKitRoom = true, "the kit room");
             }
-            if (DrawMenuTile(new Rect(railX + halfWidth + 8f, y, halfWidth, tileHeight), "M", "PLAYER MARKET", null, false))
+            if (Tile(view.Shortcut(3), "M", "PLAYER MARKET", buttonStyle))
                 OpenCareerPage(OpenTransfers, "the player market");
 
-            var settingsHeight = Mathf.Clamp(panel.height * 0.06f, 38f, 50f);
-            var settingsY = panel.yMax - settingsHeight - 18f;
-            DrawHomeActions(new Rect(railX, settingsY, railWidth, settingsHeight));
-
-            var rightX = x + railWidth + 14f;
-            var rightWidth = width - railWidth - 14f;
-            var rightTop = panel.y + 108f;
-            var rightBottom = panel.yMax - 18f;
-            var next = save == null ? null : CareerLeagueSystem.GetNextFixture(save);
-            var hasFixture = next != null && next.IsValid;
-            var heroCardHeight = hasFixture
-                ? (rightBottom - rightTop) * 0.60f
-                : rightBottom - rightTop;
-            DrawHomeClubCard(new Rect(rightX, rightTop, rightWidth, heroCardHeight), club, league, country);
-            if (hasFixture)
-            {
-                DrawNextFixtureCard(new Rect(rightX, rightTop + heroCardHeight + 10f, rightWidth,
-                    rightBottom - rightTop - heroCardHeight - 10f), next);
-            }
-        }
-
-        private void DrawCompactHome(Rect panel)
-        {
-            var x = panel.x + 24f;
-            var width = panel.width - 48f;
-            var compact = panel.height < 440f;
-            var brandY = panel.y + (compact ? 12f : 24f);
-            var brandHeight = compact ? 40f : 54f;
-            GUI.Label(new Rect(x, brandY, width, brandHeight), "SOCCER 27", titleStyle);
-            GUI.Label(new Rect(x, brandY + brandHeight, width, 22f), "YOUR CLUB. YOUR STORY.", tileCaptionStyle);
-
-            var gap = compact ? 7f : 9f;
-            var y = panel.y + (compact ? 80f : 110f);
-            var heroHeight = compact ? 42f : 58f;
-            if (GUI.Button(new Rect(x, y, width, heroHeight), "PLAY MATCH", primaryButtonStyle))
-                OpenMatchPreview();
-
-            y += heroHeight + gap;
-            if (GUI.Button(new Rect(x, y, width, heroHeight), "CAREER  •  BUILD YOUR CLUB", accentButtonStyle))
-            {
-                showHomeScreen = false;
-                if (save == null)
-                    showClubBrowser = true;
-            }
-
-            y += heroHeight + gap + 2f;
-            var cardGap = 7f;
-            var cardWidth = (width - cardGap) * 0.5f;
-            var cardHeight = compact ? 36f : 46f;
-            if (GUI.Button(new Rect(x, y, cardWidth, cardHeight), "SQUAD", buttonStyle))
-                OpenCareerPage(() => showSquadManagement = true, "squad management");
-            if (GUI.Button(new Rect(x + cardWidth + cardGap, y, cardWidth, cardHeight), "TOURNAMENTS", buttonStyle))
-                OpenCareerPage(() => showTournamentHub = true, "tournaments");
-
-            y += cardHeight + cardGap;
-            if (GUI.Button(new Rect(x, y, cardWidth, cardHeight), "KIT ROOM", buttonStyle))
-            {
-                selectedKitSlot = 0;
-                OpenCareerPage(() => showKitRoom = true, "the kit room");
-            }
-            if (GUI.Button(new Rect(x + cardWidth + cardGap, y, cardWidth, cardHeight), "PLAYER MARKET", buttonStyle))
-                OpenCareerPage(OpenTransfers, "the player market");
-
-            var settingsHeight = compact ? 32f : 40f;
-            var settingsY = panel.yMax - settingsHeight - (compact ? 12f : 18f);
-            DrawHomeActions(new Rect(x, settingsY, width, settingsHeight));
-        }
-
-        private const string DonationUrl = "https://t.me/willinh023";
-
-        private void DrawHomeActions(Rect row)
-        {
-            var width = (row.width - 8f) * 0.5f;
-            var settings = new Rect(row.x, row.y, width, row.height);
-            var donate = new Rect(settings.xMax + 8f, row.y, width, row.height);
-            if (GUI.Button(donate, new GUIContent("DONATE", "Contact @willinh023 on Telegram"), accentButtonStyle))
-                Application.OpenURL(DonationUrl);
-
-            if (GUI.Button(settings, "SETTINGS", buttonStyle))
+            if (FittedButton(view.Shortcut(4), "SETTINGS", buttonStyle))
             {
                 showHomeScreen = false;
                 showSettingsScreen = true;
+                settingsPage = 0;
             }
+            if (GUI.Button(view.Shortcut(5), Donate, accentButtonStyle))
+                Application.OpenURL(DonationUrl);
         }
 
         private void DrawHomeClubCard(Rect card, WorldClub club, WorldLeague league, WorldCountry country)
@@ -183,11 +91,11 @@ namespace FC2026.Core
             var textX = crestRect.xMax + 12f;
             var textWidth = Mathf.Max(20f, card.xMax - pad - textX);
             var name = club != null ? club.Name : "START A CAREER";
-            GUI.Label(new Rect(textX, card.y + pad, textWidth, 34f), name, cardValueStyle);
+            FittedLabel(new Rect(textX, card.y + pad, textWidth, 32f), name, cardValueStyle);
             var subtitle = club == null
                 ? $"Choose a club in any of {WorldDatabase.GetCountries().Count} countries"
                 : $"{league?.Name ?? string.Empty}  •  {country?.Name ?? club.CountryId}";
-            GUI.Label(new Rect(textX, card.y + pad + 32f, textWidth, 22f), subtitle, cardCaptionStyle);
+            FittedLabel(new Rect(textX, card.y + pad + 32f, textWidth, 22f), subtitle, cardCaptionStyle);
 
             var statsY = card.y + pad + crestSize + 12f;
             HubTheme.Divider(new Rect(card.x + pad, statsY, card.width - pad * 2f, 1f),
@@ -196,22 +104,22 @@ namespace FC2026.Core
 
             var squad = club == null ? Array.Empty<WorldPlayer>() : CareerTransferSystem.GetSquad(save, club.Id);
             var rating = SquadRating(squad);
-            GUI.Label(new Rect(card.x + pad, statsY, card.width * 0.45f, 20f), "SQUAD RATING", cardTitleStyle);
-            GUI.Label(new Rect(card.x + pad, statsY + 18f, card.width * 0.45f, 52f),
+            FittedLabel(new Rect(card.x + pad, statsY, card.width * 0.45f, 18f), "SQUAD RATING", cardTitleStyle);
+            FittedLabel(new Rect(card.x + pad, statsY + 18f, card.width * 0.45f, 52f),
                 rating.ToString(), ovrStyle);
 
             var record = save == null
                 ? $"SQUAD {squad.Length}/{CareerTransferSystem.MaxSquadSize}"
                 : $"W {save.wins}   D {save.draws}   L {save.losses}";
-            GUI.Label(new Rect(card.x + pad + card.width * 0.45f, statsY, card.width * 0.55f - pad, 20f),
+            FittedLabel(new Rect(card.x + pad + card.width * 0.45f, statsY, card.width * 0.55f - pad * 2f, 18f),
                 "CAREER RECORD", cardTitleStyle);
-            GUI.Label(new Rect(card.x + pad + card.width * 0.45f, statsY + 18f,
-                card.width * 0.55f - pad, 26f), record, tileLabelStyle);
+            FittedLabel(new Rect(card.x + pad + card.width * 0.45f, statsY + 18f,
+                card.width * 0.55f - pad * 2f, 26f), record, tileLabelStyle);
             var detail = save == null
                 ? "Browse the world to begin."
                 : $"Budget {CareerTransferSystem.FormatMoney(save.transferBudget)}";
-            GUI.Label(new Rect(card.x + pad + card.width * 0.45f, statsY + 44f,
-                card.width * 0.55f - pad, 22f), detail, cardCaptionStyle);
+            FittedLabel(new Rect(card.x + pad + card.width * 0.45f, statsY + 44f,
+                card.width * 0.55f - pad * 2f, 22f), detail, cardCaptionStyle);
         }
 
         private void DrawNextFixtureCard(Rect card, CareerNextFixture next)
@@ -222,7 +130,7 @@ namespace FC2026.Core
             var competition = next.Kind == CareerFixtureKind.Cup
                 ? CareerCupSystem.CompetitionName(save)
                 : CareerLeagueSystem.GetManagedLeague(save)?.Name ?? "League";
-            GUI.Label(new Rect(card.x + pad, card.y + pad, card.width - pad * 2f, 20f),
+            FittedLabel(new Rect(card.x + pad, card.y + pad, card.width - pad * 2f, 20f),
                 "NEXT MATCH", cardTitleStyle);
 
             var crestSize = Mathf.Clamp(card.height * 0.34f, 26f, 42f);
@@ -235,56 +143,17 @@ namespace FC2026.Core
 
             var textX = crestRect.xMax + 10f;
             var textWidth = Mathf.Max(20f, card.xMax - pad - textX);
-            GUI.Label(new Rect(textX, card.y + pad + 24f, textWidth, 24f),
+            FittedLabel(new Rect(textX, card.y + pad + 24f, textWidth, 24f),
                 $"{(next.UserIsHome ? "vs" : "at")} {opponent?.Name ?? "TBC"}", tileLabelStyle);
-            GUI.Label(new Rect(textX, card.y + pad + 48f, textWidth, 18f),
+            FittedLabel(new Rect(textX, card.y + pad + 48f, textWidth, 18f),
                 $"{competition}  •  WEEK {Mathf.Clamp(save.matchweek, 1, WorldDatabase.MatchweeksPerSeason)}",
                 cardCaptionStyle);
 
-            var buttonHeight = Mathf.Clamp(card.height * 0.24f, 30f, 42f);
+            var buttonHeight = Mathf.Clamp(card.height * 0.24f, 40f, 46f);
             var playLabel = next.Kind == CareerFixtureKind.Cup ? "PLAY CUP TIE" : "PLAY NEXT MATCH";
-            if (GUI.Button(new Rect(card.x + pad, card.yMax - buttonHeight - pad,
+            if (FittedButton(new Rect(card.x + pad, card.yMax - buttonHeight - pad,
                 card.width - pad * 2f, buttonHeight), playLabel, primaryButtonStyle))
                 OpenMatchPreview();
-        }
-
-        private void DrawSettingsScreen(Rect panel)
-        {
-            var x = panel.x + 18f;
-            var width = panel.width - 36f;
-            var y = DrawHeader(panel, "SETTINGS", null, true, () =>
-            {
-                showSettingsScreen = false;
-                showHomeScreen = true;
-            });
-
-            var rowHeight = Mathf.Clamp(panel.height * 0.12f, 40f, 70f);
-            var gap = 8f;
-            var settings = new[]
-            {
-                "MATCH CONTROLS",
-                "Mobile: left stick to move, right buttons to pass, shoot, tackle and sprint.",
-                "Desktop: WASD or arrows to move; Shift to sprint; Space to shoot; E to pass; X to tackle.",
-                "MATCH DISPLAY",
-                "The match automatically uses landscape orientation on supported mobile devices."
-            };
-            for (var i = 0; i < settings.Length; i++)
-            {
-                var emphasis = i == 0 || i == 3;
-                var height = emphasis ? rowHeight * 0.72f : Mathf.Max(38f, rowHeight - 10f);
-                var rect = new Rect(x, y, width, height);
-                GUI.Box(rect, GUIContent.none, emphasis ? heroCardStyle : cardStyle);
-                GUI.Label(new Rect(rect.x + 14f, rect.y, rect.width - 28f, rect.height), settings[i],
-                    emphasis ? tileLabelStyle : bodyStyle);
-                y += height + gap;
-            }
-
-            var footerY = panel.yMax - 54f;
-            if (GUI.Button(new Rect(x, footerY, width, 44f), "BACK TO SOCCER 27", primaryButtonStyle))
-            {
-                showSettingsScreen = false;
-                showHomeScreen = true;
-            }
         }
     }
 }

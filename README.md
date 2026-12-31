@@ -76,6 +76,8 @@ See [UNITY_3D.md](UNITY_3D.md) for Android builds and the project details.
 
 ## Controls
 
+Open **Settings** from the home screen for the touch and keyboard controls. On smaller screens, use the arrows to page through the guide. During a match, long team names switch to club codes when space is tight.
+
 ### Windows and Unity Editor
 
 - **WASD / Arrow keys** — move

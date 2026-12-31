@@ -1,0 +1,73 @@
+using UnityEngine;
+
+namespace FC2026.Core
+{
+    internal readonly struct HomeLayout
+    {
+        internal readonly Rect Title, Subtitle, Budget, Season, Divider, Club, Fixture;
+        internal readonly Rect Play, Career;
+        internal readonly bool ShowCards;
+        private readonly Rect shortcuts;
+        private readonly int columns;
+        private readonly float gap;
+
+        internal HomeLayout(Rect panel, bool hasFixture)
+        {
+            ShowCards = panel.width >= 680f && panel.height >= 500f;
+            bool shortScreen = panel.height < 340f;
+            float pad = ShowCards ? 20f : shortScreen ? 6f : 12f;
+            gap = shortScreen ? 5f : 8f;
+            float x = panel.x + pad;
+            float y = panel.y + pad;
+            float width = panel.width - 2f * pad;
+            float titleHeight = shortScreen ? 30f : ShowCards ? 42f : 36f;
+            float titleWidth = shortScreen ? width * .45f : width;
+            Budget = Season = Club = Fixture = Rect.zero;
+            if (ShowCards)
+            {
+                Season = new Rect(panel.xMax - pad - 188f, y + 6f, 188f, 32f);
+                Budget = new Rect(Season.x - 140f, Season.y, 132f, Season.height);
+                titleWidth = Budget.x - x - gap;
+            }
+            Title = new Rect(x, y, titleWidth, titleHeight);
+            Subtitle = shortScreen
+                ? new Rect(Title.xMax + gap, y, width - titleWidth - gap, titleHeight)
+                : new Rect(x, Title.yMax, width, 22f);
+            Divider = new Rect(x, Subtitle.yMax + (shortScreen ? 2f : 10f), width, 1f);
+
+            float top = Divider.yMax + (ShowCards ? 14f : gap);
+            float height = panel.yMax - pad - top;
+            float menuWidth = width;
+            if (ShowCards)
+            {
+                menuWidth = width * .51f;
+                float clubHeight = hasFixture ? (height - 10f) * .59f : height;
+                Club = new Rect(x + menuWidth + 14f, top, width - menuWidth - 14f, clubHeight);
+                if (hasFixture)
+                    Fixture = new Rect(Club.x, Club.yMax + 10f, Club.width, height - clubHeight - 10f);
+            }
+
+            // On the shortest landscape screens, trading a row for an extra
+            // column keeps the last two buttons clear of the kit and market.
+            columns = height < 182f && menuWidth >= 360f ? 3 : 2;
+            if (shortScreen && menuWidth >= 360f)
+            {
+                int rows = 1 + 6 / columns;
+                float rowHeight = (height - gap * (rows - 1)) / rows;
+                var first = new Rect(x, top, menuWidth, rowHeight);
+                Play = HubLayout.Cell(first, 0, 2, 1, gap);
+                Career = HubLayout.Cell(first, 1, 2, 1, gap);
+            }
+            else
+            {
+                float unit = (height - 4f * gap) / 5.5f;
+                Play = new Rect(x, top, menuWidth, unit * 1.35f);
+                Career = new Rect(x, Play.yMax + gap, menuWidth, unit * 1.15f);
+            }
+            float shortcutsY = Career.yMax + gap;
+            shortcuts = new Rect(x, shortcutsY, menuWidth, panel.yMax - pad - shortcutsY);
+        }
+
+        internal Rect Shortcut(int index) => HubLayout.Cell(shortcuts, index, columns, 6 / columns, gap);
+    }
+}

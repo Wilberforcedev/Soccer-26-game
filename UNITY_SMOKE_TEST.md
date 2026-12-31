@@ -21,10 +21,19 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Confirm the bootstrap completes and the home/career entry screen is responsive.
 - [ ] Exit Play Mode, reopen it, and confirm the second boot behaves the same.
 
+## Home and career navigation
+
+- [ ] Try 568 × 320, 320 × 568 and 1280 × 720 in the Game view, then check a phone with a screen cutout. Check all eight home actions with and without a saved career. Settings and Donate should stay clear of Kit Room and Player Market.
+- [ ] In Settings, page through the touch, keyboard and display instructions. Resize the window on the last page and check the text and Back button remain visible.
+- [ ] Browse all six confederations and scroll to the last country and club. Check both division tabs and Single League. Cancel a replacement and check your original career still opens.
+- [ ] Open Career on a short screen. Tap the fixture and each of the eight shortcuts, returning to the dashboard between taps. Check the club name, budget and position are readable.
+
 ## Match loop
 
 - [ ] Start a match from a valid fixture.
 - [ ] Confirm both teams, the ball, goals, camera and HUD appear.
+- [ ] With long team names, check that names or club codes stay clear of the score, clock and Pause. Check both halves and a corner with the radar open.
+- [ ] In the Editor, check the keyboard hints change when the other team wins the ball and during corner setup.
 - [ ] Move the controlled player in all four directions and diagonally.
 - [ ] Sprint, release sprint, and confirm movement returns to normal.
 - [ ] Hold Pass or E while aiming left and right. Check the green ring and the shirt number on the player strip agree. Check that the meter fills as the label changes to LOB, and yellow follows the actual receiver after release.

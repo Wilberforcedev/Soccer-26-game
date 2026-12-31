@@ -112,7 +112,6 @@ namespace FC2026.Core
         private Vector2 leagueTableScroll;
         private Vector2 substitutesScroll;
         private Vector2 honoursScroll;
-        private Vector2 dashboardScroll;
         private Vector2 playerStatsScroll;
         private Vector2 competitionScroll;
         private int styleScreenWidth = -1;
@@ -330,16 +329,15 @@ namespace FC2026.Core
             tableHighlightTexture ??= HubTheme.SolidTexture(HubTheme.HighlightColor);
         }
 
-        /// <summary>Card-styled menu entry with an icon tile; returns true when clicked.</summary>
-        private bool DrawMenuTile(Rect rect, string glyph, string label, string caption, bool hero, bool playIcon = false)
+        private bool DrawMenuTile(Rect rect, string glyph, string label, bool play = false)
         {
-            GUI.Box(rect, GUIContent.none, hero ? heroCardStyle : cardStyle);
-            var pad = Mathf.Clamp(rect.height * 0.16f, 7f, 14f);
-            var iconSize = Mathf.Clamp(rect.height - pad * 2f, 22f, 52f);
+            GUI.Box(rect, GUIContent.none, play ? heroCardStyle : cardStyle);
+            var pad = Mathf.Clamp(Mathf.Min(rect.height * .16f, rect.width * .055f), 7f, 14f);
+            var iconSize = Mathf.Clamp(Mathf.Min(rect.height - pad * 2f, rect.width * .22f), 22f, 52f);
             var iconRect = new Rect(rect.x + pad, rect.y + (rect.height - iconSize) * 0.5f, iconSize, iconSize);
             GUI.Box(iconRect, GUIContent.none, iconStyle);
 
-            if (playIcon)
+            if (play)
             {
                 var previous = GUI.color;
                 GUI.color = Color.white;
@@ -354,44 +352,31 @@ namespace FC2026.Core
 
             var textX = iconRect.xMax + pad;
             var textWidth = Mathf.Max(10f, rect.xMax - textX - pad);
-            var labelHeight = Mathf.Clamp(rect.height * 0.44f, 16f, 26f);
-            var captionHeight = Mathf.Clamp(rect.height * 0.3f, 10f, 18f);
-            var hasCaption = !string.IsNullOrEmpty(caption);
-            var stackHeight = labelHeight + (hasCaption ? captionHeight + 2f : 0f);
-            var textY = rect.y + (rect.height - stackHeight) * 0.5f;
-            GUI.Label(new Rect(textX, textY, textWidth, labelHeight), label,
-                hero ? cardValueStyle : tileLabelStyle);
-            if (hasCaption)
-                GUI.Label(new Rect(textX, textY + labelHeight + 2f, textWidth, captionHeight), caption, tileCaptionStyle);
+            FittedLabel(new Rect(textX, rect.y, textWidth, rect.height), label,
+                play ? cardValueStyle : tileLabelStyle);
             return GUI.Button(rect, GUIContent.none, hitboxStyle);
         }
 
-        /// <summary>Top bar used by every career screen; returns the first free y below it.</summary>
+        private static bool FittedButton(Rect rect, string label, GUIStyle style) =>
+            HubTheme.FittedButton(rect, label, style);
+
+        private static void FittedLabel(Rect rect, string label, GUIStyle style) =>
+            HubTheme.FittedLabel(rect, label, style);
+
         private float DrawHeader(Rect panel, string title, string subtitle, bool showBack, Action back,
             float rightReserve = 0f, GUIStyle subtitleStyle = null)
         {
-            var pad = 16f;
-            var top = panel.y + 12f;
-            var backSize = Mathf.Clamp(panel.height * 0.075f, 34f, 46f);
-            var textX = panel.x + pad;
-            if (showBack)
-            {
-                if (GUI.Button(new Rect(panel.x + pad, top, backSize, backSize), "‹", backStyle) && back != null)
-                    back();
-                textX += backSize + 10f;
-            }
+            bool hasSubtitle = !string.IsNullOrEmpty(subtitle);
+            var header = new HubHeaderLayout(panel, showBack, hasSubtitle, rightReserve);
+            if (showBack && GUI.Button(header.Back, "‹", backStyle))
+                back?.Invoke();
 
-            var titleHeight = Mathf.Clamp(panel.height * 0.055f, 24f, 36f);
-            var textWidth = Mathf.Max(20f, panel.width - (textX - panel.x) - pad - rightReserve);
-            GUI.Label(new Rect(textX, top - 2f, textWidth, titleHeight), title, headingStyle);
-            if (!string.IsNullOrEmpty(subtitle))
-                GUI.Label(new Rect(textX, top + titleHeight - 5f, textWidth, 20f), subtitle,
-                    subtitleStyle ?? cardCaptionStyle);
+            FittedLabel(header.Title, title, headingStyle);
+            if (hasSubtitle)
+                FittedLabel(header.Subtitle, subtitle, subtitleStyle ?? cardCaptionStyle);
 
-            var lineY = top + Mathf.Max(backSize, titleHeight + (string.IsNullOrEmpty(subtitle) ? 0f : 18f)) + 6f;
-            HubTheme.Divider(new Rect(panel.x + pad, lineY, panel.width - pad * 2f, 1f),
-                new Color32(0x1B, 0x4D, 0x70, 0xFF));
-            return lineY + 10f;
+            HubTheme.Divider(header.Divider, new Color32(0x1B, 0x4D, 0x70, 0xFF));
+            return header.BodyTop;
         }
 
         private static int SquadRating(WorldPlayer[] squad)

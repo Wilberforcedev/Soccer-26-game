@@ -106,6 +106,49 @@ namespace FC2026.Core
             };
         }
 
+        private static readonly GUIContent measuredText = new GUIContent();
+
+        internal static bool FittedButton(Rect rect, string label, GUIStyle style) =>
+            DrawFittedText(rect, label, style, true);
+
+        internal static void FittedLabel(Rect rect, string label, GUIStyle style) =>
+            DrawFittedText(rect, label, style, false);
+
+        // These styles are shared across pages. Measure explicit lines, then
+        // restore the original settings before the next control is drawn.
+        private static bool DrawFittedText(Rect rect, string label, GUIStyle style, bool button)
+        {
+            int font = style.fontSize;
+            bool wrap = style.wordWrap;
+            var clipping = style.clipping;
+            try
+            {
+                measuredText.text = label;
+                style.wordWrap = false;
+                style.clipping = TextClipping.Ellipsis;
+                var size = style.CalcSize(measuredText);
+                if (size.x > rect.width || size.y > rect.height)
+                {
+                    var pad = style.padding;
+                    float horizontal = (rect.width - pad.horizontal) / Mathf.Max(1f, size.x - pad.horizontal);
+                    float vertical = (rect.height - pad.vertical) / Mathf.Max(1f, size.y - pad.vertical);
+                    int fitted = Mathf.FloorToInt(font * Mathf.Min(horizontal, vertical));
+                    style.fontSize = Mathf.Clamp(fitted, Mathf.Min(10, font), font);
+                }
+                if (button)
+                    return GUI.Button(rect, measuredText, style);
+
+                GUI.Label(rect, measuredText, style);
+                return false;
+            }
+            finally
+            {
+                style.fontSize = font;
+                style.wordWrap = wrap;
+                style.clipping = clipping;
+            }
+        }
+
         public static Rect CenteredPanel(float maxWidth, float maxHeight, float margin = 16f)
         {
             var safe = Screen.safeArea;

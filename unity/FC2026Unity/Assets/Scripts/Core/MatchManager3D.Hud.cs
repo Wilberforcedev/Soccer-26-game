@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FC2026.Gameplay;
+using FC2026.World;
 using UnityEngine;
 using static FC2026.Core.MatchReviewView;
 
@@ -7,6 +8,8 @@ namespace FC2026.Core
 {
     public sealed partial class MatchManager3D
     {
+        private readonly GUIContent teamCaption = new();
+
         private void OnGUI()
         {
             PrepareHudStyles();
@@ -20,7 +23,7 @@ namespace FC2026.Core
             }
 
             var boardRect = MatchTouchControls.Scoreboard(safeArea);
-            DrawScoreboard(boardRect);
+            DrawScoreboard(new ScoreboardLayout(boardRect, MatchTouchControls.PauseButton(safeArea)));
             if (Time.time < goalCardUntil && goalLog.Latest != null)
             {
                 DrawGoalCard(safeArea, goalLog.Latest);
@@ -31,24 +34,17 @@ namespace FC2026.Core
             var map = DrawLiveControls(safeArea, boardRect);
 
             if (!Application.isMobilePlatform)
-            {
-                var desktopSafeArea = Screen.safeArea;
-                var safeBottom = Screen.height - desktopSafeArea.yMin;
-                GUI.Label(new Rect(desktopSafeArea.xMin + 18f, safeBottom - 48f,
-                    Mathf.Max(0f, desktopSafeArea.width - 36f), 36f),
-                    "WASD / arrows: move   •   Shift: sprint   •   Space: shoot   •   E: pass/hold lob   •   " +
-                    "R: lob   •   Q: through ball   •   F: cross   •   G: teammate run / E+G: pass & follow   •   " +
-                    "Corner: Enter to deliver   •   Hold Z: avoid, hold V: shield   •   X: tackle   •   C: call pressure   •   " +
-                    "V: shield   •   B: low shot   •   Tab: switch   •   M: map   •   " +
-                    "P / Esc: pause",
-                    helpStyle);
-            }
+                DrawKeyboardHelp(safeArea);
 
-            if (cornerPrepActive)
-                GUI.Label(new Rect(0, Screen.height * 0.33f, Screen.width, 100f),
-                    "CORNER SETUP  •  MOVE YOUR ATTACKER, THEN DELIVER", goalStyle);
-            else if (Time.time < goalBannerUntil && (broadcastCamera == null || !broadcastCamera.ShowingCelebration))
-                GUI.Label(new Rect(0, Screen.height * 0.33f, Screen.width, 100f), goalBanner, goalStyle);
+            if (cornerPrepActive || (Time.time < goalBannerUntil &&
+                (broadcastCamera == null || !broadcastCamera.ShowingCelebration)))
+            {
+                var banner = ScoreboardLayout.Banner(safeArea, meterBottom, map,
+                    Application.isMobilePlatform ? touches : null, JoystickRadius);
+                string instruction = cornerPrepActive ? "CORNER SETUP\nMove your attacker, then deliver" : goalBanner;
+                HubTheme.FittedLabel(banner, instruction, goalStyle);
+                return;
+            }
 
             // Leave room for the touch controls on small landscape displays.
             if (!Application.isMobilePlatform || safeArea.height > 480f)
@@ -68,60 +64,58 @@ namespace FC2026.Core
                 pauseIconStyle = pauseCloseStyle = actionPrimaryStyle = actionSecondaryStyle = null;
             }
 
-            scoreStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(30f, 18, 34), HubTheme.TextColor, TextAnchor.MiddleCenter, true);
-            helpStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(52f, 13, 24), HubTheme.SecondaryTextColor, TextAnchor.UpperLeft, true, true);
-            goalStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(12f, 38, 82), HubTheme.GoldTextColor, TextAnchor.MiddleCenter, true);
+            scoreStyle ??= HudLabel(HubTheme.ResponsiveFontSize(30f, 18, 34), HubTheme.TextColor);
+            helpStyle ??= HudLabel(HubTheme.ResponsiveFontSize(52f, 13, 16), HubTheme.TextColor);
+            goalStyle ??= HudLabel(HubTheme.ResponsiveFontSize(12f, 38, 82), HubTheme.GoldTextColor);
 
             var hudButtonFontSize = Mathf.Clamp(
                 Mathf.RoundToInt(Mathf.Clamp(Screen.height * 0.105f, 62f, 88f) / 6f), 10, 16);
             buttonStyle ??= HubTheme.SecondaryButton(hudButtonFontSize);
             panelStyle ??= HubTheme.Panel();
-            teamNameStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(56f, 11, 17), HubTheme.TextColor, TextAnchor.MiddleCenter, true);
-            teamNameStyle.clipping = TextClipping.Clip;
-            clockStyle ??= HubTheme.Label(
-                HubTheme.ResponsiveFontSize(62f, 10, 16), HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter, true);
-            clockStyle.clipping = TextClipping.Ellipsis;
+            teamNameStyle ??= HudLabel(HubTheme.ResponsiveFontSize(56f, 11, 17), HubTheme.TextColor);
+            teamNameStyle.wordWrap = true;
+            clockStyle ??= HudLabel(HubTheme.ResponsiveFontSize(62f, 11, 16), HubTheme.SecondaryTextColor);
             scoreboardStyle ??= HubTheme.Card();
             pauseIconStyle ??= HubTheme.CircleButton(HubTheme.ResponsiveFontSize(46f, 13, 20));
             pauseCloseStyle ??= HubTheme.CircleButton(HubTheme.ResponsiveFontSize(52f, 12, 18));
         }
 
-        private void DrawScoreboard(Rect boardRect)
+        private static GUIStyle HudLabel(int size, Color32 color)
         {
-            var boardWidth = boardRect.width;
-            var boardHeight = boardRect.height;
-            GUI.Box(boardRect, GUIContent.none, scoreboardStyle);
+            var style = HubTheme.Label(size, color, TextAnchor.MiddleCenter, true);
+            style.padding = new RectOffset();
+            style.clipping = TextClipping.Clip;
+            return style;
+        }
 
-            var boardPad = Mathf.Clamp(boardWidth * 0.02f, 8f, 14f);
-            var crestSize = Mathf.Clamp(boardHeight * 0.34f, 22f, 34f);
-            var crestY = boardRect.y + boardPad;
-            var crestFont = HubTheme.ResponsiveFontSize(78f, 7, 12);
-            HubTheme.Crest(new Rect(boardRect.x + boardPad, crestY, crestSize, crestSize),
-                ClubPrimary32(homeClub), ClubSecondary32(homeClub),
-                CrestInitials(homeClub, homeTeamName), crestFont);
-            var awayCrestX = boardRect.xMax - boardPad - crestSize;
-            HubTheme.Crest(new Rect(awayCrestX, crestY, crestSize, crestSize),
-                ClubPrimary32(awayClub), ClubSecondary32(awayClub),
-                CrestInitials(awayClub, awayTeamName), crestFont);
+        private void DrawScoreboard(ScoreboardLayout layout)
+        {
+            GUI.Box(layout.Panel, GUIContent.none, scoreboardStyle);
+            DrawScoreTeam(layout.HomeCrest, layout.HomeName, homeClub, homeTeamName);
+            DrawScoreTeam(layout.AwayCrest, layout.AwayName, awayClub, awayTeamName);
+            HubTheme.FittedLabel(layout.Score, $"{homeScore} – {awayScore}", scoreStyle);
 
-            var nameWidth = Mathf.Clamp(boardWidth * 0.27f, 60f, 168f);
-            GUI.Label(new Rect(boardRect.x + boardPad + crestSize + 6f, crestY, nameWidth, crestSize),
-                homeTeamName.ToUpperInvariant(), teamNameStyle);
-            GUI.Label(new Rect(awayCrestX - 6f - nameWidth, crestY, nameWidth, crestSize),
-                awayTeamName.ToUpperInvariant(), teamNameStyle);
-            GUI.Label(new Rect(boardRect.x + boardWidth * 0.3f, crestY - 3f, boardWidth * 0.4f, crestSize + 6f),
-                $"{homeScore}  —  {awayScore}", scoreStyle);
+            bool compact = layout.Panel.width < 400f;
+            string period = compact ? (half == 0 ? "1H" : "2H") : (half == 0 ? "1ST HALF" : "2ND HALF");
+            HubTheme.FittedLabel(layout.Clock, $"{period} {CurrentMinute():00}' • {matchLabel}", clockStyle);
+            int share = HomePossessionPercent;
+            string label = compact ? "POSS" : "POSSESSION";
+            HubTheme.FittedLabel(layout.Possession, $"{label}  {share}% – {100 - share}%", clockStyle);
+        }
 
-            var homePossessionPercent = HomePossessionPercent;
-            var minute = CurrentMinute();
-            GUI.Label(new Rect(boardRect.x + boardPad, boardRect.yMax - boardPad - 18f,
-                    boardRect.width - boardPad * 2f, 18f),
-                $"{matchLabel}   •   {(half == 0 ? "1ST HALF" : "2ND HALF")}  {minute:00}'   •   POSSESSION {homePossessionPercent}% - {100 - homePossessionPercent}%",
-                clockStyle);
+        private void DrawScoreTeam(Rect crest, Rect name, WorldClub club, string team)
+        {
+            string initials = CrestInitials(club, team);
+            teamCaption.text = team.ToUpperInvariant();
+            teamNameStyle.CalcMinMaxWidth(teamCaption, out float longestWord, out _);
+            bool useCode = longestWord > name.width || teamNameStyle.CalcHeight(teamCaption, name.width) > name.height;
+            int font = Mathf.Clamp(Mathf.FloorToInt(crest.width / 3.5f), 7, 12);
+            HubTheme.Crest(crest, ClubPrimary32(club), ClubSecondary32(club),
+                useCode ? string.Empty : initials, font);
+            if (useCode)
+                HubTheme.FittedLabel(name, initials, teamNameStyle);
+            else
+                GUI.Label(name, teamCaption, teamNameStyle);
         }
 
         private Rect DrawLiveControls(Rect safeArea, Rect boardRect)
@@ -147,6 +141,28 @@ namespace FC2026.Core
             return map;
         }
 
+        private void DrawKeyboardHelp(Rect safe)
+        {
+            bool narrow = safe.width < 720f;
+            string movement = narrow ? "WASD  Move   •   Shift  Sprint   •   Esc  Pause"
+                : "WASD / arrows  Move   •   Shift  Sprint   •   Tab  Switch   •   M  Map   •   P / Esc  Pause";
+            string actions;
+            if (cornerPrepActive)
+                actions = "Z  Avoid   •   V  Shield   •   Enter  Deliver";
+            else if (ball != null && ball.Owner != null && ball.Owner.TeamId != 1)
+                actions = "Tab  Switch   •   X  Tackle   •   Left Alt  Jockey   •   C  Press";
+            else if (narrow)
+                actions = "E  Pass   •   Q  Through   •   Space  Shoot   •   F  Cross";
+            else
+                actions = "E  Pass   •   R  Lob   •   Q  Through   •   F  Cross   •   G  Run   •   " +
+                    "E + G  Follow   •   Space  Shoot   •   B  Low   •   V  Shield";
+
+            float left = safe.x + 8f;
+            float width = safe.width - 16f;
+            HubTheme.FittedLabel(new Rect(left, safe.yMax - 48f, width, 21f), movement, helpStyle);
+            HubTheme.FittedLabel(new Rect(left, safe.yMax - 27f, width, 21f), actions, helpStyle);
+        }
+
         private void DrawCommentary(Rect safeArea, float meterBottom, Rect map)
         {
             commentaryStyle ??= HubTheme.Label(
@@ -159,6 +175,9 @@ namespace FC2026.Core
                 inset = Mathf.Max(inset, 18f + 2.1f * touches.ActionSize);
             var commentaryRect = new Rect(safeArea.xMin + inset, commentaryY,
                 safeArea.width - 2f * inset, 42f);
+            if (commentaryRect.width < 160f)
+                return;
+
             GUI.Box(commentaryRect, string.Empty, panelStyle);
             GUI.Label(commentaryRect, commentary, commentaryStyle);
         }
