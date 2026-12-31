@@ -16,22 +16,19 @@ class StadiumGlowPainter extends CustomPainter {
       ));
     canvas.drawRect(Offset.zero & size, glow);
 
+    final halo = Paint()..color = cyan.withValues(alpha: .05);
     final light = Paint()..color = const Color(0xFFE9F8FF);
     for (var i = 0; i < 8; i++) {
       final point = Offset(size.width * (i / 7), size.height * .045);
       canvas.drawCircle(point, 1.7, light);
-      canvas.drawCircle(
-        point,
-        size.width * .04,
-        Paint()..color = cyan.withValues(alpha: .05),
-      );
+      canvas.drawCircle(point, size.width * .04, halo);
     }
 
     final vignette = Paint()
-      ..shader = LinearGradient(
+      ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Colors.transparent, const Color(0x44040A13)],
+        colors: [Colors.transparent, Color(0x44040A13)],
       ).createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, vignette);
   }
@@ -63,13 +60,12 @@ class PitchPainter extends CustomPainter {
         Offset(size.width - 7, size.height / 2), markings);
     canvas.drawCircle(
         Offset(size.width / 2, size.height / 2), size.width * .15, markings);
-    canvas.drawCircle(
-        Offset(size.width / 2, size.height / 2),
-        2,
+    canvas.drawCircle(Offset(size.width / 2, size.height / 2), 2,
         Paint()..color = Colors.white70);
     final boxWidth = size.width * .42;
     canvas.drawRect(
-        Rect.fromLTWH((size.width - boxWidth) / 2, 6, boxWidth, size.height * .15),
+        Rect.fromLTWH(
+            (size.width - boxWidth) / 2, 6, boxWidth, size.height * .15),
         markings);
     canvas.drawRect(
         Rect.fromLTWH((size.width - boxWidth) / 2, size.height * .85 - 6,
@@ -126,25 +122,23 @@ class MatchPlayersPainter extends CustomPainter {
       ..strokeWidth = 2;
     final shadow = Paint()..color = Colors.black26;
 
-    for (var i = 0; i < home.length; i++) {
-      final point = i == 5 ? activePlayer : _toPoint(home[i], size);
+    void drawPlayer(Offset point, Paint kit) {
       canvas.drawOval(
         Rect.fromCenter(center: point.translate(0, 13), width: 17, height: 5),
         shadow,
       );
-      canvas.drawCircle(point, 8, homeKit);
-      if (i == 5) canvas.drawCircle(point, 15, activeRing);
+      canvas.drawCircle(point, 8, kit);
     }
 
-    for (final point in away) {
-      canvas.drawOval(
-        Rect.fromCenter(
-            center: _toPoint(point, size).translate(0, 13),
-            width: 17,
-            height: 5),
-        shadow,
-      );
-      canvas.drawCircle(_toPoint(point, size), 8, awayKit);
+    const controlledIndex = 5;
+    for (var i = 0; i < home.length; i++) {
+      final controlled = i == controlledIndex;
+      final point = _toPoint(controlled ? activePlayer : home[i], size);
+      drawPlayer(point, homeKit);
+      if (controlled) canvas.drawCircle(point, 15, activeRing);
+    }
+    for (final position in away) {
+      drawPlayer(_toPoint(position, size), awayKit);
     }
 
     final ballCenter = _toPoint(ballPosition, size);
@@ -177,7 +171,8 @@ class MiniMapPainter extends CustomPainter {
       ..color = Colors.white54
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    canvas.drawRect(Rect.fromLTWH(3, 3, size.width - 6, size.height - 6), markings);
+    canvas.drawRect(
+        Rect.fromLTWH(3, 3, size.width - 6, size.height - 6), markings);
     canvas.drawLine(Offset(size.width / 2, 3),
         Offset(size.width / 2, size.height - 3), markings);
     canvas.drawCircle(Offset(size.width / 2, size.height / 2), 9, markings);
@@ -213,19 +208,22 @@ class PlayerSilhouettePainter extends CustomPainter {
     final scale = size.shortestSide;
     final center = Offset(size.width / 2, size.height / 2);
     final jersey = Paint()..color = jerseyColor.withValues(alpha: opacity);
-    final dark = Paint()..color = const Color(0xFF081421).withValues(alpha: opacity);
-    final skin = Paint()..color = const Color(0xFFB77551).withValues(alpha: opacity);
+    final dark = Paint()
+      ..color = const Color(0xFF081421).withValues(alpha: opacity);
+    final skin = Paint()
+      ..color = const Color(0xFFB77551).withValues(alpha: opacity);
     final glow = Paint()
       ..color = jerseyColor.withValues(alpha: opacity * .17)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16);
 
-    canvas.drawCircle(Offset(center.dx, size.height * .17), scale * .07, glow);
-    canvas.drawCircle(Offset(center.dx, size.height * .17), scale * .055, skin);
+    final head = Offset(center.dx, size.height * .17);
+    canvas.drawCircle(head, scale * .07, glow);
+    canvas.drawCircle(head, scale * .055, skin);
 
     final torso = Path()
       ..moveTo(size.width * .40, size.height * .28)
-      ..quadraticBezierTo(size.width * .50, size.height * .24,
-          size.width * .60, size.height * .28)
+      ..quadraticBezierTo(size.width * .50, size.height * .24, size.width * .60,
+          size.height * .28)
       ..lineTo(size.width * .72, size.height * .55)
       ..lineTo(size.width * .61, size.height * .60)
       ..lineTo(size.width * .57, size.height * .48)
@@ -253,8 +251,8 @@ class PlayerSilhouettePainter extends CustomPainter {
     canvas.drawPath(armRight, skin);
 
     canvas.drawRect(
-      Rect.fromLTRB(size.width * .43, size.height * .65,
-          size.width * .57, size.height * .70),
+      Rect.fromLTRB(size.width * .43, size.height * .65, size.width * .57,
+          size.height * .70),
       dark,
     );
     final leftLeg = Path()
@@ -297,8 +295,8 @@ class JerseyPainter extends CustomPainter {
     final shirt = Path()
       ..moveTo(size.width * .35, size.height * .13)
       ..lineTo(size.width * .43, size.height * .08)
-      ..quadraticBezierTo(size.width * .50, size.height * .18,
-          size.width * .57, size.height * .08)
+      ..quadraticBezierTo(size.width * .50, size.height * .18, size.width * .57,
+          size.height * .08)
       ..lineTo(size.width * .65, size.height * .13)
       ..lineTo(size.width * .92, size.height * .32)
       ..lineTo(size.width * .81, size.height * .48)
@@ -324,8 +322,8 @@ class JerseyPainter extends CustomPainter {
       for (var i = 0; i < 4; i++) {
         final x = size.width * (.35 + i * .09);
         canvas.drawRect(
-            Rect.fromLTWH(x, size.height * .22, size.width * .045,
-                size.height * .64),
+            Rect.fromLTWH(
+                x, size.height * .22, size.width * .045, size.height * .64),
             stripe);
       }
     }
@@ -340,8 +338,11 @@ class JerseyPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    number.paint(canvas, Offset(size.width * .5 - number.width / 2,
-        size.height * .51 - number.height / 2));
+    number.paint(
+        canvas,
+        Offset(size.width * .5 - number.width / 2,
+            size.height * .51 - number.height / 2));
+    number.dispose();
   }
 
   @override

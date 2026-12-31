@@ -1,17 +1,31 @@
-# fc2026_squad
+# FC 2026 mobile interface
 
-A new Flutter project.
+The Flutter prototype lets you manage a squad, preview kits and play a short match. The main game and its Android build live in [the Unity project](../unity/FC2026Unity).
 
-## Getting Started
+## Run locally
 
-This project is a starting point for a Flutter application.
+From this directory, with Flutter installed and a device or emulator connected, run
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+flutter pub get
+flutter run
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Find a feature
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- [GameShell](lib/main.dart) holds the current screen, player selection, balances and match clock.
+- [Screen widgets](lib/screens) render each view and send actions back to GameShell. Shared [buttons](lib/widgets/game_buttons.dart) and [page layouts](lib/widgets/game_widgets.dart) keep tap targets and spacing consistent.
+- [ClubPlayer](lib/models/club_player.dart) holds the roster data.
+- [Game painters](lib/widgets/game_painters.dart) draw the pitch and players. Match coordinates are fractions of the available width and height.
+- [Segmented tabs](lib/widgets/segmented_tabs.dart) handle the shared page selectors.
+- [Widget tests](test/widget_test.dart) exercise the interface and check drawing positions.
+
+## Check a change
+
+```sh
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+```
+
+The Vercel site serves [public/index.html](public/index.html) directly. It runs independently of the Flutter app. Keep it in sync with [the root browser demo](../public/index.html).

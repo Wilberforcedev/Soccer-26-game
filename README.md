@@ -7,10 +7,11 @@ Soccer 27 is a mobile-first football game project. The active match build is the
 | Project | Role |
 | --- | --- |
 | [Unity 3D](unity/FC2026Unity) | Active football match, player movement, ball physics, match AI, camera, and Android build |
-| [Football World Unity project](unity_app) | Separate career, roster, and UI experiment; it uses a different Unity version |
-| [Flutter experiment](flutter_app) | Early mobile UI experiment; not used to build the active match game |
+| [Football World Unity project](unity_app) | Separate career and roster experiment for Unity 6000.0.1f1 |
+| [Flutter experiment](flutter_app) | Mobile interface and widget tests |
+| [Browser demo](public/index.html) | Standalone club hub and match demo with browser saves |
 
-The React/TypeScript browser prototype and its Capacitor APK route have been retired. Unity 3D is the current gameplay target.
+The Android build comes from Unity 3D. The browser demo runs directly from HTML, CSS and JavaScript.
 
 ## Unity match prototype
 
@@ -241,25 +242,29 @@ The Unity Editor provides **Soccer 27 > Build Android Debug APK**. Unity GitHub 
 
 The Unity career world uses generated fictional clubs, players, cities, stadiums, and kits. Generated portraits are not licensed athlete likenesses. Any release using real club names, badges, player likenesses, kits, or league branding needs the relevant rights.
 
-## Repository map
+## Finding the code
 
-```text
-unity/FC2026Unity/   Active 3D match and Android build
-unity_app/           Separate Football World Unity experiment
-flutter_app/         Early mobile UI experiment
-ui-previews/         Design reference captures
-UNITY_3D.md          Unity setup and Android build guide
-```
+Start in [Assets/Scripts](unity/FC2026Unity/Assets/Scripts) for the active game. Each large Unity component keeps its fields and lifecycle in the file named after the class. Companion files use the same partial class, so changing a screen or a player action does not require another component in the scene.
+
+| To change | Start here |
+| --- | --- |
+| Career navigation and screens | [CareerHubManager](unity/FC2026Unity/Assets/Scripts/Core/CareerHubManager.cs) selects the current page. Each page has its own file, including [the dashboard](unity/FC2026Unity/Assets/Scripts/Core/CareerHubManager.Dashboard.cs) and [scouting](unity/FC2026Unity/Assets/Scripts/Core/CareerHubManager.Scouting.cs). |
+| Transfer fees, wages and sorting | [CareerTransferSystem.Market](unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.Market.cs) supplies both the market and the scout screen. |
+| Simulated fixtures | [CareerClubSimulation](unity/FC2026Unity/Assets/Scripts/Core/CareerClubSimulation.cs) checks the preview, runs the match and records the result. Keep random draws in order so the same fixture remains reproducible. |
+| Live matches | [MatchManager3D](unity/FC2026Unity/Assets/Scripts/Core/MatchManager3D.cs) runs the match. Referee decisions, restarts, teams, stadium construction and the HUD live in companion files. |
+| Player and ball movement | [Gameplay](unity/FC2026Unity/Assets/Scripts/Gameplay) contains the player controller, AI, animation, ball flight and possession rules. |
+| Android packaging | [AndroidBuilder](unity/FC2026Unity/Assets/Editor/AndroidBuilder.cs) contains the build methods used by GitHub Actions. |
+
+The [browser demo](public/index.html) and its [second deployment entry](flutter_app/public/index.html) use the same standalone page. Both Vercel roots can deploy independently. After editing the first page, copy it to the second location and run the Python checks.
 
 ## License
 
-This repository is licensed under the MIT License; see [LICENSE](LICENSE). Third-party libraries, real-world club names, badges, player likenesses, and trademarks remain subject to their respective rights holders.
+This repository uses the [MIT License](LICENSE). Third-party libraries, real-world club names, badges, player likenesses, and trademarks remain subject to their respective rights holders.
 
 ## Development planning
 
 - [Technical Audit](TECHNICAL_AUDIT.md) — static review, risks and release gates.
 - [Development Roadmap](ROADMAP.md) — phased priorities and measurable exit criteria.
-
 
 ## Running checks
 
@@ -271,9 +276,13 @@ python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
-The Python checks cover project references and the separate Football World catalogue. The .NET 8 suite compiles the game rules through the Soccer.Rules project. It checks world generation, pitch boundaries, goal and assist attribution, the match clock, saved results across a season change, training and fitness limits, ageing and retirement, facility costs, seasonal intake bonuses, academy registrations, starting lineups in all four formations and the Nations Cup draw. The club simulation tests check player identities, tactics, fatigue, shootouts, repeated results and stale selections. Two-season tests check promotion and relegation, home and away opponents after a move, and that international results leave the club career unchanged. The match manager uses the first full-ball crossing to resolve goals, corners, goal kicks and throw-ins. It samples the ball once per frame, so a rebound between samples still needs a Unity playtest.
+The Python suite checks the project links, both web pages, Flutter image paths and catalogue validation. The catalogue command also checks the actual league, club, player and competition records in `unity_app`.
 
-Run the Flutter widget test with `flutter test` inside `flutter_app`. Run the career prototype's Editor tests in `unity_app` with Unity 6000.0.1f1. Use the active Unity project for match playtests and Android builds.
+The .NET 8 tests compile the engine-independent code in [Soccer.Rules](tests/Soccer.Rules/Soccer.Rules.csproj). Add a compile entry there when you split a rule across files. The suite covers world generation, scoring, pitch boundaries, transfers, player development and career progression. The simulation tests cover lineups, tactics, fatigue, shootouts, repeatability and stale previews.
+
+For the active build, run the Edit Mode and Play Mode suites in the Unity Test Runner. A fast rebound between two frames still needs an on-pitch check because the match manager samples the ball once per frame. Follow [the smoke test](UNITY_SMOKE_TEST.md) before an Android release.
+
+Use Unity 6000.0.1f1 for the separate `unity_app` Editor tests. The [Flutter instructions](flutter_app/README.md) cover the mobile interface.
 
 ## Support the developer
 

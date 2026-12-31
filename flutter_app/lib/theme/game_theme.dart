@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 const ink = Color(0xFF04101E);
+const dialogBackground = Color(0xFF081B2D);
 const panel = Color(0xE9081B2D);
 const cyan = Color(0xFF16D9FF);
 const muted = Color(0xFF91A9BE);

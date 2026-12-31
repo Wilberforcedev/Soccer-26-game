@@ -31,6 +31,15 @@ class ClubPlayer {
     this.preferredFoot = 'Right',
   });
 
+  bool get isGoalkeeper => role == 'GK';
+  String get roleAndRating => '$role  •  OVR $rating';
+
+  ClubPlayer trained() => copyWith(
+        rating: (rating + 1).clamp(1, 99).toInt(),
+        dribbling: (dribbling + 1).clamp(1, 99).toInt(),
+        fitness: 100,
+      );
+
   ClubPlayer copyWith({
     int? rating,
     int? pace,
