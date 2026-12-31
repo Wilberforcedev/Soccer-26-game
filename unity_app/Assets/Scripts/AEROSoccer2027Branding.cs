@@ -6,16 +6,19 @@ namespace FC2026
     /// <summary>Applies AERO Soccer 2027 branding to the runtime-generated mobile hub.</summary>
     public sealed class AEROSoccer2027Branding : MonoBehaviour
     {
+        private const string Brand = "AERO Soccer 2027";
+        private const string LegacyBrand = "FC 2026";
         private float nextRefresh;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AttachBranding()
         {
             var host = FindFirstObjectByType<FC2026MobileHub>();
-            if (host == null) host = new GameObject("AERO Soccer 2027").AddComponent<FC2026MobileHub>();
+            if (host == null)
+                host = new GameObject(Brand).AddComponent<FC2026MobileHub>();
             if (host.GetComponent<AEROSoccer2027Branding>() == null)
                 host.gameObject.AddComponent<AEROSoccer2027Branding>();
-            host.gameObject.name = "AERO Soccer 2027";
+            host.gameObject.name = Brand;
         }
 
         private void Awake()
@@ -26,17 +29,19 @@ namespace FC2026
 
         private void Update()
         {
-            if (Time.unscaledTime < nextRefresh) return;
+            if (Time.unscaledTime < nextRefresh)
+                return;
             nextRefresh = Time.unscaledTime + 0.5f;
             foreach (var label in FindObjectsByType<TMP_Text>(FindObjectsSortMode.None))
             {
-                if (label == null || string.IsNullOrEmpty(label.text)) continue;
-                if (label.text.Contains("FC 2026"))
-                    label.text = label.text.Replace("FC 2026", "AERO Soccer 2027");
+                if (label == null || string.IsNullOrEmpty(label.text))
+                    continue;
+                if (label.text.Contains(LegacyBrand))
+                    label.text = label.text.Replace(LegacyBrand, Brand);
             }
             foreach (var item in FindObjectsByType<Transform>(FindObjectsSortMode.None))
-                if (item != null && item.name.Contains("FC 2026"))
-                    item.name = item.name.Replace("FC 2026", "AERO Soccer 2027");
+                if (item != null && item.name.Contains(LegacyBrand))
+                    item.name = item.name.Replace(LegacyBrand, Brand);
         }
     }
 }

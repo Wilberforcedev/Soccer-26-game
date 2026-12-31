@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -13,8 +12,10 @@ namespace FC2026.Tests
         [TearDown]
         public void TearDown()
         {
-            if (managerObject != null) Object.DestroyImmediate(managerObject);
-            if (database != null) Object.DestroyImmediate(database);
+            if (managerObject != null)
+                Object.DestroyImmediate(managerObject);
+            if (database != null)
+                Object.DestroyImmediate(database);
         }
 
         [Test]
@@ -24,9 +25,32 @@ namespace FC2026.Tests
 
             Assert.That(manager.GenerateSeason("league-a", 3), Is.True);
             Assert.That(manager.Fixtures, Has.Count.EqualTo(12));
-            Assert.That(manager.Fixtures.Select(item => item.matchweek).Distinct(), Has.Count.EqualTo(6));
-            Assert.That(manager.Fixtures.Count(item => item.homeClubId == "club-a"), Is.EqualTo(6));
-            Assert.That(manager.Fixtures.Count(item => item.awayClubId == "club-a"), Is.EqualTo(6));
+            Assert.That(manager.Fixtures.Select(item => item.matchweek).Distinct().Count(), Is.EqualTo(6));
+            Assert.That(manager.Fixtures.Count(item => item.homeClubId == "club-a"), Is.EqualTo(3));
+            Assert.That(manager.Fixtures.Count(item => item.awayClubId == "club-a"), Is.EqualTo(3));
+        }
+
+        [TestCase(4)]
+        [TestCase(5)]
+        public void EveryReturnFixtureCanBePlayedExactlyOnce(int clubCount)
+        {
+            var manager = CreateManager(clubCount);
+            Assert.That(manager.GenerateSeason("league-a"), Is.True);
+            Assert.That(manager.Fixtures.Select(f => f.fixtureId), Is.Unique);
+            Assert.That(manager.Fixtures.Count, Is.EqualTo(clubCount * (clubCount - 1)));
+
+            foreach (var fixture in manager.Fixtures)
+            {
+                Assert.That(manager.NextFixture, Is.SameAs(fixture));
+                Assert.That(manager.RecordResult(fixture.fixtureId, 1, 0), Is.True);
+            }
+
+            Assert.That(manager.NextFixture, Is.Null);
+            foreach (var club in manager.Standings)
+            {
+                Assert.That(club.wins, Is.EqualTo(clubCount - 1));
+                Assert.That(club.losses, Is.EqualTo(clubCount - 1));
+            }
         }
 
         [Test]
@@ -62,20 +86,16 @@ namespace FC2026.Tests
         [Test]
         public void LeagueWithTooFewClubsIsRejected()
         {
-            database = ScriptableObject.CreateInstance<FootballWorldDatabase>();
-            database.ReplaceCatalogs(new WorldPlayerDefinition[0], new[] { Club("club-a") }, new[] { League("league-a", 1) }, new WorldCompetitionDefinition[0]);
-            managerObject = new GameObject("Season Calendar Test");
-            var manager = managerObject.AddComponent<SeasonCalendarManager>();
-            manager.Configure(database);
-
+            var manager = CreateManager(1);
             Assert.That(manager.GenerateSeason("league-a"), Is.False);
             Assert.That(manager.Fixtures, Is.Empty);
         }
 
-        private SeasonCalendarManager CreateManager()
+        private SeasonCalendarManager CreateManager(int clubCount = 4)
         {
+            var clubs = Enumerable.Range(0, clubCount).Select(index => Club($"club-{(char)('a' + index)}"));
             database = ScriptableObject.CreateInstance<FootballWorldDatabase>();
-            database.ReplaceCatalogs(new WorldPlayerDefinition[0], new[] { Club("club-a"), Club("club-b"), Club("club-c"), Club("club-d") }, new[] { League("league-a", 4) }, new WorldCompetitionDefinition[0]);
+            database.ReplaceCatalogs(null, clubs, new[] { League("league-a", clubCount) }, null);
             managerObject = new GameObject("Season Calendar Test");
             var manager = managerObject.AddComponent<SeasonCalendarManager>();
             manager.Configure(database);

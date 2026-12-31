@@ -12,7 +12,8 @@ namespace FC2026
 
         public override void OnNetworkSpawn()
         {
-            if (IsOwner) SetIdentityServerRpc($"Player {OwnerClientId + 1}", 0);
+            if (IsOwner)
+                SetIdentityServerRpc($"Player {OwnerClientId + 1}", 0);
         }
 
         [ServerRpc]

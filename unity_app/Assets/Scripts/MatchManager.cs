@@ -27,24 +27,36 @@ namespace FC2026
 
         public void TogglePause()
         {
-            if (State == MatchState.Playing) { SetState(MatchState.Paused); MatchPaused?.Invoke(); }
-            else if (State == MatchState.Paused) SetState(MatchState.Playing);
+            if (State == MatchState.Playing)
+            {
+                SetState(MatchState.Paused);
+                MatchPaused?.Invoke();
+            }
+            else if (State == MatchState.Paused)
+                SetState(MatchState.Playing);
         }
 
         public void RegisterGoal(bool homeTeam)
         {
-            if (State != MatchState.Playing) return;
-            if (homeTeam) HomeScore++; else AwayScore++;
+            if (State != MatchState.Playing)
+                return;
+            if (homeTeam)
+                HomeScore++;
+            else
+                AwayScore++;
             ScoreChanged?.Invoke(HomeScore, AwayScore);
         }
 
         private void Update()
         {
-            if (State != MatchState.Playing || Config == null) return;
+            if (State != MatchState.Playing || Config == null)
+                return;
             MatchSeconds += Time.deltaTime;
             var halfSeconds = Config.halfLengthMinutes * 60f;
-            if (MatchSeconds >= halfSeconds && MatchSeconds < halfSeconds + 1f) SetState(MatchState.HalfTime);
-            if (MatchSeconds >= halfSeconds * 2f) SetState(MatchState.FullTime);
+            if (MatchSeconds >= halfSeconds && MatchSeconds < halfSeconds + 1f)
+                SetState(MatchState.HalfTime);
+            if (MatchSeconds >= halfSeconds * 2f)
+                SetState(MatchState.FullTime);
         }
 
         private void SetState(MatchState next)

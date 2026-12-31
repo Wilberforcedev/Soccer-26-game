@@ -56,11 +56,16 @@ namespace FC2026
 
         public bool AssignScout(PlayerData player, ScoutRegion region, int weeks = 2)
         {
-            if (player == null || assignments.Any(item => item.playerId == player.id)) return false;
-            var cost = Mathf.Max(50000, weeklyScoutingBudget / Mathf.Max(1, networkLevel) * Mathf.Clamp(weeks, 1, 6));
-            if (career != null && !career.CanAfford(cost)) return false;
-            assignments.Add(new ScoutAssignment { assignmentId = $"scout-{player.id}-{DateTime.UtcNow.Ticks}", playerId = player.id, region = region, weeksRemaining = Mathf.Clamp(weeks, 1, 6), budgetCost = cost });
-            if (career != null) career.SpendTransferBudget(cost);
+            if (player == null || assignments.Any(item => item.playerId == player.id))
+                return false;
+            int duration = Mathf.Clamp(weeks, 1, 6);
+            int weeklyCost = weeklyScoutingBudget / Mathf.Max(1, networkLevel);
+            int cost = Mathf.Max(50_000, weeklyCost * duration);
+            if (career != null && !career.CanAfford(cost))
+                return false;
+            assignments.Add(new ScoutAssignment { assignmentId = $"scout-{player.id}-{DateTime.UtcNow.Ticks}", playerId = player.id, region = region, weeksRemaining = duration, budgetCost = cost });
+            if (career != null)
+                career.SpendTransferBudget(cost);
             NetworkChanged?.Invoke();
             return true;
         }
@@ -70,7 +75,8 @@ namespace FC2026
             foreach (var assignment in assignments.ToList())
             {
                 assignment.weeksRemaining--;
-                if (assignment.weeksRemaining > 0) continue;
+                if (assignment.weeksRemaining > 0)
+                    continue;
                 var report = BuildReport(assignment);
                 reports.RemoveAll(item => item.playerId == report.playerId);
                 reports.Add(report);
@@ -91,19 +97,16 @@ namespace FC2026
 
         private ScoutReport BuildReport(ScoutAssignment assignment)
         {
-            var player = database?.players.FirstOrDefault(item => item.id == assignment.playerId);
-            var seed = StableHash(assignment.playerId + assignment.region);
+            var player = database?.FindPlayer(assignment.playerId);
+            var seed = FootballWorldDatabase.StableHash(assignment.playerId + assignment.region, 17);
             var confidence = Mathf.Clamp(48 + networkLevel * 8 + assignment.region.GetHashCode() % 9, 35, 95);
             var potentialVariance = Mathf.Abs(seed % 8) - 3;
             var estimatedPotential = Mathf.Clamp((player?.overall ?? 70) + 8 + potentialVariance, 1, 99);
             var estimatedOverall = Mathf.Clamp((player?.overall ?? 70) + (seed % 5) - 2, 1, 99);
-            var recommendation = estimatedPotential >= 85 ? "HIGH UPSIDE  /  PRIORITY TARGET" : estimatedOverall >= 80 ? "FIRST-TEAM QUALITY  /  MONITOR" : "SQUAD DEPTH  /  SCOUT FURTHER";
+            string recommendation = estimatedPotential >= 85
+                ? "HIGH UPSIDE  /  PRIORITY TARGET"
+                : estimatedOverall >= 80 ? "FIRST-TEAM QUALITY  /  MONITOR" : "SQUAD DEPTH  /  SCOUT FURTHER";
             return new ScoutReport { playerId = assignment.playerId, region = assignment.region, confidence = confidence, estimatedOverall = estimatedOverall, estimatedPotential = estimatedPotential, estimatedFee = player?.marketValue ?? 0, recommendation = recommendation, isComplete = true };
-        }
-
-        private static int StableHash(string value)
-        {
-            unchecked { var hash = 17; foreach (var character in value ?? string.Empty) hash = hash * 31 + character; return hash; }
         }
     }
 }

@@ -35,9 +35,11 @@ namespace FC2026
 
         public PlayerProgressionRecord GetOrCreate(PlayerData player, int potential = 88)
         {
-            if (player == null) return null;
+            if (player == null)
+                return null;
             var record = records.FirstOrDefault(item => item.playerId == player.id);
-            if (record != null) return record;
+            if (record != null)
+                return record;
             record = new PlayerProgressionRecord { playerId = player.id, potential = Mathf.Clamp(potential, player.overall, 99) };
             records.Add(record);
             return record;
@@ -49,7 +51,8 @@ namespace FC2026
         public bool TrainPlayer(PlayerData player, TrainingFocus focus, int intensity = 2)
         {
             var record = GetOrCreate(player);
-            if (record == null || player.overall >= record.potential || record.fatigue >= 85) return false;
+            if (record == null || player.overall >= record.potential || record.fatigue >= 85)
+                return false;
             intensity = Mathf.Clamp(intensity, 1, 3);
             var xpGain = intensity * 10f + record.morale * .05f;
             record.trainingXp += xpGain;
@@ -57,12 +60,7 @@ namespace FC2026
             record.fatigue = Mathf.Clamp(record.fatigue + intensity * 10, 0, 100);
             record.form = Mathf.Clamp(record.form + intensity, 0, 100);
             record.morale = Mathf.Clamp(record.morale + (intensity == 3 ? -1 : 1), 0, 100);
-            while (record.trainingXp >= xpPerAttributePoint && player.overall < record.potential)
-            {
-                record.trainingXp -= xpPerAttributePoint;
-                IncreaseAttribute(player, focus);
-                player.overall = Mathf.Clamp(player.overall + 1, 1, record.potential);
-            }
+            ApplyEarnedPoints(player, record, focus);
             PlayerProgressed?.Invoke(player, record, focus);
             ProgressionChanged?.Invoke();
             return true;
@@ -70,7 +68,8 @@ namespace FC2026
 
         public void TrainSquad(IEnumerable<PlayerData> players, TrainingFocus focus, int intensity = 2)
         {
-            foreach (var player in players ?? Enumerable.Empty<PlayerData>()) TrainPlayer(player, focus, intensity);
+            foreach (var player in players ?? Enumerable.Empty<PlayerData>())
+                TrainPlayer(player, focus, intensity);
         }
 
         public void ApplyMatchResult(PlayerData player, bool started, bool won)
@@ -81,9 +80,11 @@ namespace FC2026
         public void ApplyMatchdayResult(PlayerData player, bool started, bool won, bool drawn)
         {
             var record = GetOrCreate(player);
-            if (record == null) return;
+            if (record == null)
+                return;
             record.matchesPlayed++;
-            if (started) record.matchesStarted++;
+            if (started)
+                record.matchesStarted++;
             if (won)
             {
                 record.matchesWon++;
@@ -106,20 +107,26 @@ namespace FC2026
             {
                 record.fatigue = Mathf.Clamp(record.fatigue + 15, 0, 100);
                 record.trainingXp += 8f;
-                while (record.trainingXp >= xpPerAttributePoint && player.overall < record.potential)
-                {
-                    record.trainingXp -= xpPerAttributePoint;
-                    IncreaseAttribute(player, TrainingFocus.Balanced);
-                    player.overall = Mathf.Clamp(player.overall + 1, 1, record.potential);
-                }
+                ApplyEarnedPoints(player, record, TrainingFocus.Balanced);
             }
             ProgressionChanged?.Invoke();
+        }
+
+        private void ApplyEarnedPoints(PlayerData player, PlayerProgressionRecord record, TrainingFocus focus)
+        {
+            while (record.trainingXp >= xpPerAttributePoint && player.overall < record.potential)
+            {
+                record.trainingXp -= xpPerAttributePoint;
+                IncreaseAttribute(player, focus);
+                player.overall = Mathf.Clamp(player.overall + 1, 1, record.potential);
+            }
         }
 
         public bool RecoverPlayer(PlayerData player)
         {
             var record = GetOrCreate(player);
-            if (record == null || record.fatigue == 0) return false;
+            if (record == null || record.fatigue == 0)
+                return false;
             record.fatigue = Mathf.Max(0, record.fatigue - 35);
             record.morale = Mathf.Clamp(record.morale + 2, 0, 100);
             record.recoverySessions++;
@@ -140,17 +147,31 @@ namespace FC2026
 
         private static void IncreaseAttribute(PlayerData player, TrainingFocus focus)
         {
+            static int Improve(int rating) => Mathf.Clamp(rating + 1, 1, 99);
+
             switch (focus)
             {
-                case TrainingFocus.Pace: player.pace = Mathf.Clamp(player.pace + 1, 1, 99); break;
-                case TrainingFocus.Shooting: player.shooting = Mathf.Clamp(player.shooting + 1, 1, 99); break;
-                case TrainingFocus.Passing: player.passing = Mathf.Clamp(player.passing + 1, 1, 99); break;
-                case TrainingFocus.Dribbling: player.dribbling = Mathf.Clamp(player.dribbling + 1, 1, 99); break;
-                case TrainingFocus.Defending: player.defending = Mathf.Clamp(player.defending + 1, 1, 99); break;
-                case TrainingFocus.Physicality: player.physicality = Mathf.Clamp(player.physicality + 1, 1, 99); break;
+                case TrainingFocus.Pace:
+                    player.pace = Improve(player.pace);
+                    break;
+                case TrainingFocus.Shooting:
+                    player.shooting = Improve(player.shooting);
+                    break;
+                case TrainingFocus.Passing:
+                    player.passing = Improve(player.passing);
+                    break;
+                case TrainingFocus.Dribbling:
+                    player.dribbling = Improve(player.dribbling);
+                    break;
+                case TrainingFocus.Defending:
+                    player.defending = Improve(player.defending);
+                    break;
+                case TrainingFocus.Physicality:
+                    player.physicality = Improve(player.physicality);
+                    break;
                 default:
-                    player.passing = Mathf.Clamp(player.passing + 1, 1, 99);
-                    player.dribbling = Mathf.Clamp(player.dribbling + 1, 1, 99);
+                    player.passing = Improve(player.passing);
+                    player.dribbling = Improve(player.dribbling);
                     break;
             }
         }

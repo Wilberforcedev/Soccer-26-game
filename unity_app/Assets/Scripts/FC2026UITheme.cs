@@ -40,9 +40,12 @@ namespace FC2026
 
         public Color CardTierColor(int overall)
         {
-            if (overall >= 90) return eliteCard;
-            if (overall >= 80) return goldCard;
-            if (overall >= 70) return silverCard;
+            if (overall >= 90)
+                return eliteCard;
+            if (overall >= 80)
+                return goldCard;
+            if (overall >= 70)
+                return silverCard;
             return bronzeCard;
         }
     }

@@ -20,7 +20,8 @@ namespace FC2026
             online = online != null ? online : FindFirstObjectByType<UnityServicesOnlineSession>();
             lanFallback = lanFallback != null ? lanFallback : FindFirstObjectByType<NetworkSessionManager>();
             matchState = matchState != null ? matchState : FindFirstObjectByType<NetworkMatchState>();
-            if (online != null) online.StatusChanged += HandleStatusChanged;
+            if (online != null)
+                online.StatusChanged += HandleStatusChanged;
         }
 
         private void OnDestroy() { if (online != null) online.StatusChanged -= HandleStatusChanged; }
@@ -35,20 +36,27 @@ namespace FC2026
             GUILayout.Space(4);
             GUILayout.Label("Internet match via Lobby + Relay");
             lobbyName = GUILayout.TextField(lobbyName);
-            if (GUILayout.Button("CREATE ONLINE LOBBY")) _ = CreateLobbyAsync();
+            if (GUILayout.Button("CREATE ONLINE LOBBY"))
+                _ = CreateLobbyAsync();
             GUILayout.Label("Invite code");
             lobbyCode = GUILayout.TextField(lobbyCode);
-            if (GUILayout.Button("JOIN ONLINE LOBBY")) _ = JoinLobbyAsync();
+            if (GUILayout.Button("JOIN ONLINE LOBBY"))
+                _ = JoinLobbyAsync();
             GUILayout.Space(8);
             GUILayout.Label("LAN fallback");
             address = GUILayout.TextField(address);
-            if (GUILayout.Button("HOST LAN")) lanFallback?.StartHost();
-            if (GUILayout.Button("JOIN LAN")) lanFallback?.StartClient(address);
+            if (GUILayout.Button("HOST LAN"))
+                lanFallback?.StartHost();
+            if (GUILayout.Button("JOIN LAN"))
+                lanFallback?.StartClient(address);
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient)
             {
-                if (GUILayout.Button("READY UP")) _ = online != null ? online.SetReadyAsync(true) : Task.CompletedTask;
-                if (GUILayout.Button("START MATCH")) matchState?.StartMatchServerRpc();
-                if (GUILayout.Button("LEAVE MATCH")) _ = online != null ? online.LeaveAsync() : Task.CompletedTask;
+                if (GUILayout.Button("READY UP") && online != null)
+                    _ = online.SetReadyAsync(true);
+                if (GUILayout.Button("START MATCH"))
+                    matchState?.StartMatchServerRpc();
+                if (GUILayout.Button("LEAVE MATCH") && online != null)
+                    _ = online.LeaveAsync();
                 GUILayout.Label($"Score  {matchState?.HomeScore.Value ?? 0} - {matchState?.AwayScore.Value ?? 0}");
             }
             GUILayout.EndArea();
@@ -56,14 +64,22 @@ namespace FC2026
 
         private async Task CreateLobbyAsync()
         {
-            if (online == null) { status = "Online session component missing"; return; }
+            if (online == null)
+            {
+                status = "Online session component missing";
+                return;
+            }
             await online.CreateLobbyAndHostAsync(lobbyName, 2);
             status = online.Status + (string.IsNullOrEmpty(online.RelayJoinCode) ? string.Empty : $"\nShare code: {online.RelayJoinCode}");
         }
 
         private async Task JoinLobbyAsync()
         {
-            if (online == null) { status = "Online session component missing"; return; }
+            if (online == null)
+            {
+                status = "Online session component missing";
+                return;
+            }
             await online.JoinLobbyAndClientAsync(lobbyCode);
             status = online.Status;
         }

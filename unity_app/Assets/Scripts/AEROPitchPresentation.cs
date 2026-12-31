@@ -27,9 +27,11 @@ namespace FC2026
 
         private void BuildPresentation()
         {
-            if (built) return;
+            if (built)
+                return;
             var pitch = GameObject.Find("Pitch");
-            if (pitch == null) return;
+            if (pitch == null)
+                return;
             built = true;
             var topY = pitch.transform.position.y + pitch.transform.localScale.y * 0.5f + 0.025f;
             var halfX = pitch.transform.localScale.x * 0.5f - 2.5f;
@@ -57,17 +59,23 @@ namespace FC2026
 
         private void BuildGoal(float x, float y, int side)
         {
-            var z = side * 0f;
+            const float depth = 2.2f;
             var root = new GameObject(side < 0 ? "West Goal" : "East Goal");
             root.transform.SetParent(transform, true);
-            var depthDirection = side < 0 ? -1f : 1f;
-            const float width = 7.32f, height = 2.44f, depth = 2.2f;
-            Post(root.transform, new Vector3(x, y + height * 0.5f, z - width * 0.5f), new Vector3(0.14f, height, 0.14f));
-            Post(root.transform, new Vector3(x, y + height * 0.5f, z + width * 0.5f), new Vector3(0.14f, height, 0.14f));
-            Post(root.transform, new Vector3(x, y + height, z), new Vector3(0.14f, 0.14f, width));
-            Post(root.transform, new Vector3(x + depthDirection * depth, y + height * 0.5f, z - width * 0.5f), new Vector3(0.08f, height, 0.08f));
-            Post(root.transform, new Vector3(x + depthDirection * depth, y + height * 0.5f, z + width * 0.5f), new Vector3(0.08f, height, 0.08f));
-            Post(root.transform, new Vector3(x + depthDirection * depth, y + height, z), new Vector3(0.08f, 0.08f, width));
+            BuildGoalFrame(root.transform, x, y, .14f);
+            BuildGoalFrame(root.transform, x + side * depth, y, .08f);
+        }
+
+        private void BuildGoalFrame(Transform parent, float x, float y, float thickness)
+        {
+            const float width = 7.32f;
+            const float height = 2.44f;
+            var upright = new Vector3(thickness, height, thickness);
+            var crossbar = new Vector3(thickness, thickness, width);
+            var material = Material(GoalColor);
+            Cube("Goal frame", new Vector3(x, y + height / 2, -width / 2), upright, material, parent);
+            Cube("Goal frame", new Vector3(x, y + height / 2, width / 2), upright, material, parent);
+            Cube("Goal frame", new Vector3(x, y + height, 0), crossbar, material, parent);
         }
 
         private void BuildStands(float halfX, float halfZ)
@@ -82,8 +90,6 @@ namespace FC2026
             }
         }
 
-        private void BuildGoalLinePlaceholder() { }
-
         private void Line(string name, Vector3 a, Vector3 b)
         {
             var go = new GameObject(name);
@@ -91,7 +97,8 @@ namespace FC2026
             var line = go.AddComponent<LineRenderer>();
             line.positionCount = 2;
             line.useWorldSpace = true;
-            line.SetPosition(0, a); line.SetPosition(1, b);
+            line.SetPosition(0, a);
+            line.SetPosition(1, b);
             line.startWidth = line.endWidth = 0.11f;
             line.material = Material(LineColor);
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -116,22 +123,11 @@ namespace FC2026
 
         private void Box(string name, Vector3 center, Vector3 scale) => Cube(name, center, scale, Material(LineColor));
 
-        private void Post(Transform parent, Vector3 position, Vector3 scale)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = "Goal frame";
-            go.transform.SetParent(parent, true);
-            go.transform.position = position;
-            go.transform.localScale = scale;
-            go.GetComponent<Renderer>().sharedMaterial = Material(GoalColor);
-            Destroy(go.GetComponent<Collider>());
-        }
-
-        private void Cube(string name, Vector3 position, Vector3 scale, Material material)
+        private void Cube(string name, Vector3 position, Vector3 scale, Material material, Transform parent = null)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
-            go.transform.SetParent(transform, true);
+            go.transform.SetParent(parent != null ? parent : transform, true);
             go.transform.position = position;
             go.transform.localScale = scale;
             go.GetComponent<Renderer>().sharedMaterial = material;

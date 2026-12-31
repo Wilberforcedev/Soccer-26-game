@@ -11,8 +11,10 @@ namespace FC2026.Tests
         [TearDown]
         public void TearDown()
         {
-            if (managerObject != null) Object.DestroyImmediate(managerObject);
-            if (worldDatabase != null) Object.DestroyImmediate(worldDatabase);
+            if (managerObject != null)
+                Object.DestroyImmediate(managerObject);
+            if (worldDatabase != null)
+                Object.DestroyImmediate(worldDatabase);
         }
 
         [Test]
@@ -23,7 +25,8 @@ namespace FC2026.Tests
             var player = new PlayerData { id = "p1", displayName = "Ari Vale", overall = 70, passing = 70 };
             var startingPassing = player.passing;
 
-            for (var i = 0; i < 6; i++) manager.TrainPlayer(player, TrainingFocus.Passing, 3);
+            for (var i = 0; i < 6; i++)
+                manager.TrainPlayer(player, TrainingFocus.Passing, 3);
 
             Assert.That(player.passing, Is.GreaterThan(startingPassing));
             Assert.That(manager.FormFor(player), Is.GreaterThan(50));
@@ -198,10 +201,19 @@ namespace FC2026.Tests
             career.Initialize(team, new[] { team });
             worldDatabase.players.Add(new WorldPlayerDefinition
             {
-                id = "target-1", displayName = "Sam Striker", clubId = "away",
-                position = "ST", overall = 80, pace = 82, shooting = 84,
-                passing = 65, dribbling = 78, defending = 30, physicality = 76,
-                age = 24, marketValue = 1000000
+                id = "target-1",
+                displayName = "Sam Striker",
+                clubId = "away",
+                position = "ST",
+                overall = 80,
+                pace = 82,
+                shooting = 84,
+                passing = 65,
+                dribbling = 78,
+                defending = 30,
+                physicality = 76,
+                age = 24,
+                marketValue = 1000000
             });
             var market = managerObject.AddComponent<TransferMarketManager>();
             market.Configure(worldDatabase, career, "home");
@@ -226,8 +238,13 @@ namespace FC2026.Tests
             career.Initialize(team, new[] { team });
             worldDatabase.players.Add(new WorldPlayerDefinition
             {
-                id = "target-2", displayName = "Expensive Midfielder", clubId = "away",
-                position = "CM", overall = 85, age = 25, marketValue = 20000000
+                id = "target-2",
+                displayName = "Expensive Midfielder",
+                clubId = "away",
+                position = "CM",
+                overall = 85,
+                age = 25,
+                marketValue = 20000000
             });
             var market = managerObject.AddComponent<TransferMarketManager>();
             market.Configure(worldDatabase, career, "home");
@@ -245,8 +262,13 @@ namespace FC2026.Tests
             worldDatabase = ScriptableObject.CreateInstance<FootballWorldDatabase>();
             worldDatabase.players.Add(new WorldPlayerDefinition
             {
-                id = "window-target", displayName = "Window Target", clubId = "away",
-                position = "CM", overall = 75, age = 25, marketValue = 500000
+                id = "window-target",
+                displayName = "Window Target",
+                clubId = "away",
+                position = "CM",
+                overall = 75,
+                age = 25,
+                marketValue = 500000
             });
             var career = managerObject.AddComponent<CareerManager>();
             var team = new TeamData { id = "home", players = new System.Collections.Generic.List<PlayerData>() };

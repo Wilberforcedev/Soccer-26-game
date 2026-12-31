@@ -5,6 +5,16 @@ namespace FC2026
 {
     public sealed class MatchArenaBootstrap : MonoBehaviour
     {
+        // Away players mirror this 4-3-3 across the halfway line.
+        private static readonly Vector3[] HomeSlots =
+        {
+            new(0f, .9f, -43f),
+            new(-25f, .9f, -29f), new(-8f, .9f, -31f), new(8f, .9f, -31f), new(25f, .9f, -29f),
+            new(-14f, .9f, -12f), new(0f, .9f, -10f), new(14f, .9f, -12f),
+            new(-20f, .9f, 12f), new(0f, .9f, 18f), new(20f, .9f, 12f)
+        };
+        private const int StrikerSlot = 9;
+
         [SerializeField] private Material pitchMaterial;
         [SerializeField] private Material homeMaterial;
         [SerializeField] private Material awayMaterial;
@@ -13,7 +23,8 @@ namespace FC2026
 
         private void Start()
         {
-            if (buildOnStart) BuildArena();
+            if (buildOnStart)
+                BuildArena();
         }
 
         [ContextMenu("Build Arena")]
@@ -38,33 +49,30 @@ namespace FC2026
             var input = new GameObject("Mobile Input").AddComponent<MobileInputController>();
             spawned.Add(input.gameObject);
             CreateCamera(ball);
-            CreateTeamFormation(ball, GameBootstrap.Instance.UserTeam, true, homeMaterial);
+            CreateTeamFormation(ball, GameBootstrap.Instance.UserTeam, true, homeMaterial, input);
             CreateTeamFormation(ball, GameBootstrap.Instance.OpponentTeam, false, awayMaterial);
         }
 
-        private void CreateTeamFormation(BallController ball, TeamData team, bool home, Material kit)
+        private void CreateTeamFormation(BallController ball, TeamData team, bool home, Material kit,
+            MobileInputController input = null)
         {
-            var slots = new[]
+            for (var i = 0; i < Mathf.Min(HomeSlots.Length, team.players.Count); i++)
             {
-                new Vector3(0f, 0.9f, home ? -43f : 43f), new Vector3(-25f, 0.9f, home ? -29f : 29f), new Vector3(-8f, 0.9f, home ? -31f : 31f),
-                new Vector3(8f, 0.9f, home ? -31f : 31f), new Vector3(25f, 0.9f, home ? -29f : 29f), new Vector3(-14f, 0.9f, home ? -12f : 12f),
-                new Vector3(0f, 0.9f, home ? -10f : 10f), new Vector3(14f, 0.9f, home ? -12f : 12f), new Vector3(-20f, 0.9f, home ? 12f : -12f),
-                new Vector3(0f, 0.9f, home ? 18f : -18f), new Vector3(20f, 0.9f, home ? 12f : -12f)
-            };
-            for (var i = 0; i < Mathf.Min(11, team.players.Count); i++)
-            {
+                var position = HomeSlots[i];
+                if (!home)
+                    position.z = -position.z;
                 var playerObject = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 playerObject.name = $"{team.players[i].displayName} ({team.players[i].position})";
-                playerObject.transform.position = slots[i];
+                playerObject.transform.position = position;
                 playerObject.transform.localScale = new Vector3(0.8f, 1.05f, 0.8f);
                 playerObject.GetComponent<Renderer>().sharedMaterial = kit != null ? kit : CreateMaterial(home ? new Color(0.1f, 0.55f, 0.9f) : new Color(0.85f, 0.08f, 0.08f));
                 playerObject.AddComponent<CharacterController>();
                 var controller = playerObject.AddComponent<FootballerController>();
-                controller.Initialize(team.players[i], home && i == 9 ? FindFirstObjectByType<MobileInputController>() : null);
-                if (!home || i != 9)
+                controller.Initialize(team.players[i], home && i == StrikerSlot ? input : null);
+                if (!controller.IsUserControlled)
                 {
                     var ai = playerObject.AddComponent<TacticalAI>();
-                    ai.Initialize(ball, slots[i]);
+                    ai.Initialize(ball, position);
                 }
                 spawned.Add(playerObject);
             }
@@ -90,7 +98,9 @@ namespace FC2026
 
         private void ClearArena()
         {
-            foreach (var item in spawned) if (item != null) Destroy(item);
+            foreach (var item in spawned)
+                if (item != null)
+                    Destroy(item);
             spawned.Clear();
         }
     }

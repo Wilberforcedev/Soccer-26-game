@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace FC2026
@@ -54,12 +53,14 @@ namespace FC2026
 
         private void UnbindEngine()
         {
-            if (matchEngine != null) matchEngine.MatchCompleted -= HandleMatchCompleted;
+            if (matchEngine != null)
+                matchEngine.MatchCompleted -= HandleMatchCompleted;
         }
 
         private void HandleMatchCompleted(SeasonFixture fixture)
         {
-            if (matchEngine == null) return;
+            if (matchEngine == null)
+                return;
             ProcessMatchdayResult(fixture, matchEngine.HomeScore, matchEngine.AwayScore);
         }
 
@@ -74,18 +75,18 @@ namespace FC2026
                 managedClubId = squad.CurrentTeam.id;
             var managedAtHome = fixture.homeClubId == managedClubId;
             var managedAway = fixture.awayClubId == managedClubId;
-            if (!managedAtHome && !managedAway) return false;
+            if (!managedAtHome && !managedAway)
+                return false;
 
             var managedGoals = managedAtHome ? homeGoals : awayGoals;
             var opponentGoals = managedAtHome ? awayGoals : homeGoals;
             var won = managedGoals > opponentGoals;
             var drawn = managedGoals == opponentGoals;
-            var starters = new HashSet<PlayerData>((squad.StartingEleven ?? new List<PlayerData>()).Where(player => player != null));
-
-            foreach (var player in squad.CurrentTeam.players.Where(player => player != null))
+            var starters = new HashSet<PlayerData>(squad.StartingEleven);
+            foreach (var player in squad.CurrentTeam.players)
             {
-                var started = starters.Contains(player);
-                if (!started) continue;
+                if (player == null || !starters.Contains(player))
+                    continue;
                 career.RecordPlayingTime(player, true);
                 progression.ApplyMatchdayResult(player, true, won, drawn);
             }

@@ -19,6 +19,9 @@ namespace FC2026
 
     public sealed class CareerMatchSimulationEngine : MonoBehaviour
     {
+        private const int HalfTime = 45;
+        private const int FullTime = HalfTime * 2;
+
         [SerializeField] private FootballWorldDatabase database;
         [SerializeField] private SeasonCalendarManager calendar;
         [SerializeField] private float gameMinutesPerSecond = 1f;
@@ -60,29 +63,31 @@ namespace FC2026
 
         private void Update()
         {
-            if (!isRunning || IsComplete) return;
+            if (!isRunning || IsComplete)
+                return;
             minuteAccumulator += Time.deltaTime * gameMinutesPerSecond * SimulationSpeed;
-            while (minuteAccumulator >= 1f && CurrentMinute < 90)
+            while (minuteAccumulator >= 1f && CurrentMinute < FullTime)
             {
                 minuteAccumulator -= 1f;
                 SimulateMinute(++CurrentMinute);
             }
-            if (CurrentMinute >= 90) FinishMatch();
+            if (CurrentMinute >= FullTime)
+                FinishMatch();
         }
 
         public bool StartNextMatch()
         {
-            if (calendar == null || database == null) return false;
-            var next = calendar.NextFixture;
-            if (next == null) return false;
-            return StartFixture(next);
+            if (calendar == null || database == null)
+                return false;
+            return StartFixture(calendar.NextFixture);
         }
 
         public bool StartFixture(SeasonFixture target)
         {
-            if (target == null || database?.FindClub(target.homeClubId) == null || database.FindClub(target.awayClubId) == null) return false;
+            if (target == null || database?.FindClub(target.homeClubId) == null || database.FindClub(target.awayClubId) == null)
+                return false;
             fixture = target;
-            random = new System.Random(StableHash(target.fixtureId));
+            random = new System.Random(FootballWorldDatabase.StableHash(target.fixtureId, 23));
             events.Clear();
             CurrentMinute = 0;
             homeScore = 0;
@@ -91,14 +96,15 @@ namespace FC2026
             SimulationSpeed = 1f;
             IsComplete = false;
             isRunning = true;
-            AddEvent(new CareerMatchEvent { minute = 0, type = CareerMatchEventType.Kickoff, message = $"Kick-off at {HomeClub.stadiumName}." });
+            AddEvent(0, CareerMatchEventType.Kickoff, $"Kick-off at {HomeClub.stadiumName}.");
             StateChanged?.Invoke();
             return true;
         }
 
         public void TogglePause()
         {
-            if (fixture == null || IsComplete) return;
+            if (fixture == null || IsComplete)
+                return;
             isRunning = !isRunning;
             StateChanged?.Invoke();
         }
@@ -111,8 +117,10 @@ namespace FC2026
 
         public void SkipToFullTime()
         {
-            if (fixture == null || IsComplete) return;
-            while (CurrentMinute < 90) SimulateMinute(++CurrentMinute);
+            if (fixture == null || IsComplete)
+                return;
+            while (CurrentMinute < FullTime)
+                SimulateMinute(++CurrentMinute);
             FinishMatch();
         }
 
@@ -121,36 +129,62 @@ namespace FC2026
             var homeRating = TeamRating(fixture.homeClubId);
             var awayRating = TeamRating(fixture.awayClubId);
             var totalRating = Mathf.Max(1f, homeRating + awayRating);
-            var homeChance = .012f + (homeRating / totalRating) * .018f;
-            var awayChance = .012f + (awayRating / totalRating) * .018f;
-            if (random.NextDouble() < homeChance) ScoreGoal(true, minute);
-            else if (random.NextDouble() < awayChance) ScoreGoal(false, minute);
-            else if (random.NextDouble() < .12) AddEvent(new CareerMatchEvent { minute = minute, type = CareerMatchEventType.Shot, homeTeam = random.NextDouble() < homeRating / totalRating, message = $"{minute}' A shot is saved by the goalkeeper." });
-            else if (random.NextDouble() < .035) AddEvent(new CareerMatchEvent { minute = minute, type = CareerMatchEventType.YellowCard, homeTeam = random.NextDouble() < .5, message = $"{minute}' The referee shows a yellow card." });
-            if (minute == 45) AddEvent(new CareerMatchEvent { minute = minute, type = CareerMatchEventType.HalfTime, message = "Half-time. The managers make their tactical adjustments." });
+            float homeShare = homeRating / totalRating;
+            float homeChance = .012f + homeShare * .018f;
+            float awayChance = .012f + (awayRating / totalRating) * .018f;
+
+            // Each branch consumes its own random draw. Their order determines the fixture replay.
+            if (random.NextDouble() < homeChance)
+                ScoreGoal(true, minute);
+            else if (random.NextDouble() < awayChance)
+                ScoreGoal(false, minute);
+            else if (random.NextDouble() < .12)
+                AddEvent(minute, CareerMatchEventType.Shot, $"{minute}' A shot is saved by the goalkeeper.",
+                    random.NextDouble() < homeShare);
+            else if (random.NextDouble() < .035)
+                AddEvent(minute, CareerMatchEventType.YellowCard, $"{minute}' The referee shows a yellow card.",
+                    random.NextDouble() < .5);
+
+            if (minute == HalfTime)
+                AddEvent(minute, CareerMatchEventType.HalfTime, "Half-time. The managers make their tactical adjustments.");
         }
 
         private void ScoreGoal(bool homeTeam, int minute)
         {
-            if (homeTeam) homeScore++; else awayScore++;
+            if (homeTeam)
+                homeScore++;
+            else
+                awayScore++;
             var scorer = Scorer(homeTeam);
-            AddEvent(new CareerMatchEvent { minute = minute, type = CareerMatchEventType.Goal, homeTeam = homeTeam, playerName = scorer, message = $"{minute}' GOAL! {scorer} finds the net for {(homeTeam ? HomeClub.displayName : AwayClub.displayName)}." });
+            var club = homeTeam ? HomeClub : AwayClub;
+            AddEvent(minute, CareerMatchEventType.Goal,
+                $"{minute}' GOAL! {scorer} finds the net for {club.displayName}.", homeTeam, scorer);
         }
 
         private void FinishMatch()
         {
             isRunning = false;
             IsComplete = true;
-            CurrentMinute = 90;
-            AddEvent(new CareerMatchEvent { minute = 90, type = CareerMatchEventType.FullTime, message = $"Full-time. {HomeClub.displayName} {homeScore}–{awayScore} {AwayClub.displayName}." });
+            CurrentMinute = FullTime;
+            AddEvent(FullTime, CareerMatchEventType.FullTime,
+                $"Full-time. {HomeClub.displayName} {homeScore}–{awayScore} {AwayClub.displayName}.");
             calendar?.RecordResult(fixture.fixtureId, homeScore, awayScore);
             MatchCompleted?.Invoke(fixture);
             StateChanged?.Invoke();
         }
 
-        private void AddEvent(CareerMatchEvent matchEvent)
+        private void AddEvent(int minute, CareerMatchEventType type, string message, bool homeTeam = false, string scorer = null)
         {
-            if (events.Count >= maxEvents) events.RemoveAt(0);
+            var matchEvent = new CareerMatchEvent
+            {
+                minute = minute,
+                type = type,
+                message = message,
+                homeTeam = homeTeam,
+                playerName = scorer
+            };
+            if (events.Count >= maxEvents)
+                events.RemoveAt(0);
             events.Add(matchEvent);
             EventAdded?.Invoke(matchEvent);
         }
@@ -158,7 +192,7 @@ namespace FC2026
         private int TeamRating(string clubId)
         {
             var players = database.PlayersForClub(clubId);
-            return players.Count == 0 ? 75 : Mathf.RoundToInt(players.Average(item => item.overall));
+            return players.Count == 0 ? 75 : Mathf.RoundToInt((float)players.Average(item => item.overall));
         }
 
         private string Scorer(bool homeTeam)
@@ -166,11 +200,6 @@ namespace FC2026
             var clubId = homeTeam ? fixture.homeClubId : fixture.awayClubId;
             var players = database.PlayersForClub(clubId).Where(item => item.position is "ST" or "LW" or "RW" or "CAM").ToList();
             return players.Count == 0 ? (homeTeam ? HomeClub.shortName : AwayClub.shortName) : players[random.Next(players.Count)].displayName;
-        }
-
-        private static int StableHash(string value)
-        {
-            unchecked { var hash = 23; foreach (var character in value ?? string.Empty) hash = hash * 31 + character; return hash; }
         }
     }
 }

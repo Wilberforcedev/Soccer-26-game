@@ -1,6 +1,8 @@
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
+using System.Text.RegularExpressions;
 
 namespace FC2026.Tests
 {
@@ -12,8 +14,10 @@ namespace FC2026.Tests
         [TearDown]
         public void TearDown()
         {
-            if (loaderObject != null) Object.DestroyImmediate(loaderObject);
-            if (database != null) Object.DestroyImmediate(database);
+            if (loaderObject != null)
+                Object.DestroyImmediate(loaderObject);
+            if (database != null)
+                Object.DestroyImmediate(database);
         }
 
         [Test]
@@ -89,8 +93,9 @@ namespace FC2026.Tests
             Assert.That(database.clubs, Is.Empty);
         }
 
-        [Test]
-        public void LoaderPreservesExistingDatabaseAfterInvalidLoad()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LoaderPreservesExistingDatabaseAfterInvalidLoad(bool brokenReference)
         {
             loaderObject = new GameObject("Catalog Loader Test");
             var loader = loaderObject.AddComponent<FootballWorldCatalogLoader>();
@@ -99,12 +104,29 @@ namespace FC2026.Tests
                 Asset("{\"clubs\":[{\"id\":\"c1\",\"leagueId\":\"l1\"}]}"),
                 Asset("{\"leagues\":[{\"id\":\"l1\",\"clubCount\":1}]}"),
                 Asset("{\"competitions\":[]}"));
-            var originalPlayerCount = database.players.Count;
+            Assert.That(loader.LastLoadSucceeded, Is.True);
+            var originalPlayer = database.players.Single();
 
-            loader.LoadIntoDatabase(null, Asset("{ malformed"), Asset("{}"), Asset("{\"competitions\":[]}"));
+            if (brokenReference)
+            {
+                LogAssert.Expect(LogType.Error, "[Football World] Player 'p2' references missing club 'missing'.");
+                loader.LoadIntoDatabase(
+                    Asset("{\"players\":[{\"id\":\"p2\",\"clubId\":\"missing\",\"overall\":80,\"age\":22,\"likenessProfileId\":\"original-p2\"}]}"),
+                    Asset("{\"clubs\":[]}"),
+                    Asset("{\"leagues\":[]}"),
+                    Asset("{\"competitions\":[]}"));
+            }
+            else
+            {
+                LogAssert.Expect(LogType.Error, "[Football World] Missing catalog: players.json");
+                LogAssert.Expect(LogType.Error, new Regex("Invalid JSON in clubs[.]json"));
+                loader.LoadIntoDatabase(null, Asset("{ malformed"), Asset("{}"), Asset("{\"competitions\":[]}"));
+            }
 
             Assert.That(loader.LastLoadSucceeded, Is.False);
-            Assert.That(database.players, Has.Count.EqualTo(originalPlayerCount));
+            Assert.That(database.players.Single(), Is.SameAs(originalPlayer));
+            Assert.That(database.FindClub("c1"), Is.Not.Null);
+            Assert.That(database.FindLeague("l1"), Is.Not.Null);
         }
 
         private static TextAsset Asset(string json) => new(json);

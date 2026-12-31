@@ -11,8 +11,12 @@ namespace FC2026
         private Vector3 homePosition;
         private Transform opponent;
 
+        public bool CanMove => ball != null && footballer != null && !footballer.IsUserControlled;
+
         public void Initialize(BallController matchBall, Vector3 formationPosition, Transform nearestOpponent = null)
         {
+            if (footballer == null)
+                footballer = GetComponent<FootballerController>();
             ball = matchBall;
             homePosition = formationPosition;
             opponent = nearestOpponent;
@@ -20,7 +24,8 @@ namespace FC2026
 
         private void Update()
         {
-            if (ball == null || footballer == null) return;
+            if (!CanMove)
+                return;
             var ballOffset = ball.transform.position - homePosition;
             ballOffset.y = 0f;
             var tacticalTarget = homePosition + Vector3.ClampMagnitude(ballOffset * 0.18f, 4.5f);
@@ -28,7 +33,8 @@ namespace FC2026
                 tacticalTarget = Vector3.Lerp(tacticalTarget, opponent.position, 0.22f);
             var direction = tacticalTarget - transform.position;
             direction.y = 0f;
-            if (direction.sqrMagnitude > 0.5f) transform.position = Vector3.MoveTowards(transform.position, tacticalTarget, positionResponse * Time.deltaTime);
+            if (direction.sqrMagnitude > 0.5f)
+                transform.position = Vector3.MoveTowards(transform.position, tacticalTarget, positionResponse * Time.deltaTime);
         }
     }
 }

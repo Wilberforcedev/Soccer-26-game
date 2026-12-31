@@ -52,9 +52,11 @@ namespace FC2026
 
         public bool GenerateSeason(string targetLeagueId, int targetSeason = 1)
         {
-            if (database == null) database = FindFirstObjectByType<FootballWorldCatalogLoader>()?.Database;
-            var clubs = database?.ClubsForLeague(targetLeagueId).ToList();
-            if (clubs == null || clubs.Count < 2) return false;
+            if (database == null)
+                database = FindFirstObjectByType<FootballWorldCatalogLoader>()?.Database;
+            var clubs = database?.ClubsForLeague(targetLeagueId);
+            if (clubs == null || clubs.Count < 2)
+                return false;
             leagueId = targetLeagueId;
             season = targetSeason;
             fixtures = GenerateDoubleRoundRobin(clubs, targetLeagueId, targetSeason);
@@ -70,75 +72,95 @@ namespace FC2026
         public bool RecordResult(string fixtureId, int homeGoals, int awayGoals)
         {
             var fixture = fixtures.FirstOrDefault(item => item.fixtureId == fixtureId);
-            if (fixture == null || fixture.isPlayed || homeGoals < 0 || awayGoals < 0) return false;
+            if (fixture == null || fixture.isPlayed || homeGoals < 0 || awayGoals < 0)
+                return false;
+            var home = StandingForClub(fixture.homeClubId);
+            var away = StandingForClub(fixture.awayClubId);
+            if (home == null || away == null)
+                return false;
+
             fixture.isPlayed = true;
             fixture.homeGoals = homeGoals;
             fixture.awayGoals = awayGoals;
-            var home = StandingForClub(fixture.homeClubId);
-            var away = StandingForClub(fixture.awayClubId);
-            if (home == null || away == null) return false;
-            home.played++; away.played++;
-            home.goalsFor += homeGoals; home.goalsAgainst += awayGoals;
-            away.goalsFor += awayGoals; away.goalsAgainst += homeGoals;
-            if (homeGoals > awayGoals) { home.wins++; home.points += 3; away.losses++; }
-            else if (awayGoals > homeGoals) { away.wins++; away.points += 3; home.losses++; }
-            else { home.draws++; away.draws++; home.points++; away.points++; }
+            ApplyScore(home, homeGoals, awayGoals);
+            ApplyScore(away, awayGoals, homeGoals);
             CalendarChanged?.Invoke();
             return true;
         }
 
+        private static void ApplyScore(ClubSeasonStanding club, int scored, int conceded)
+        {
+            club.played++;
+            club.goalsFor += scored;
+            club.goalsAgainst += conceded;
+            if (scored > conceded)
+            {
+                club.wins++;
+                club.points += 3;
+            }
+            else if (scored == conceded)
+            {
+                club.draws++;
+                club.points++;
+            }
+            else
+                club.losses++;
+        }
+
         public void ClearCalendar()
         {
-            fixtures.Clear(); standings.Clear(); CalendarChanged?.Invoke();
+            fixtures.Clear();
+            standings.Clear();
+            CalendarChanged?.Invoke();
         }
 
         private static List<SeasonFixture> GenerateDoubleRoundRobin(IReadOnlyList<WorldClubDefinition> sourceClubs, string targetLeagueId, int targetSeason)
         {
-            var clubs = sourceClubs.ToList();
-            if (clubs.Count % 2 != 0) clubs.Add(null);
-            var roundCount = clubs.Count - 1;
-            var halfRoundCount = clubs.Count / 2;
-            var firstLeg = new List<SeasonFixture>();
-            var rotation = clubs.ToList();
-            for (var round = 0; round < roundCount; round++)
+            var rotation = sourceClubs.ToList();
+            // A null opponent gives one club a bye in odd-sized leagues.
+            if (rotation.Count % 2 != 0)
+                rotation.Add(null);
+            int rounds = rotation.Count - 1;
+            var schedule = new List<SeasonFixture>();
+            for (int week = 1; week <= rounds; week++)
             {
-                for (var pair = 0; pair < halfRoundCount; pair++)
+                for (int pair = 0; pair < rotation.Count / 2; pair++)
                 {
                     var first = rotation[pair];
                     var second = rotation[rotation.Count - 1 - pair];
-                    if (first == null || second == null) continue;
-                    var home = (round + pair) % 2 == 0 ? first : second;
-                    var away = home == first ? second : first;
-                    firstLeg.Add(new SeasonFixture
-                    {
-                        fixtureId = $"s{targetSeason}-{targetLeagueId}-w{round + 1}-{pair + 1}-1",
-                        competitionId = $"{targetLeagueId}-league",
-                        leagueId = targetLeagueId,
-                        season = targetSeason,
-                        matchweek = round + 1,
-                        homeClubId = home.id,
-                        awayClubId = away.id
-                    });
-                }
-                rotation = Rotate(rotation);
-            }
-            var secondLeg = firstLeg.Select(fixture => new SeasonFixture
-            {
-                fixtureId = fixture.fixtureId.Replace("-1", "-2"), competitionId = fixture.competitionId, leagueId = fixture.leagueId, season = fixture.season,
-                matchweek = fixture.matchweek + roundCount, homeClubId = fixture.awayClubId, awayClubId = fixture.homeClubId
-            });
-            return firstLeg.Concat(secondLeg).OrderBy(item => item.matchweek).ThenBy(item => item.fixtureId).ToList();
-        }
+                    if (first == null || second == null)
+                        continue;
+                    bool firstAtHome = (week + pair) % 2 == 1;
+                    var home = firstAtHome ? first : second;
+                    var away = firstAtHome ? second : first;
 
-        private static List<WorldClubDefinition> Rotate(List<WorldClubDefinition> clubs)
-        {
-            var next = clubs.ToList();
-            var fixedClub = next[0];
-            var moving = next.Skip(1).ToList();
-            var last = moving[^1];
-            moving.RemoveAt(moving.Count - 1);
-            moving.Insert(0, last);
-            return new[] { fixedClub }.Concat(moving).ToList();
+                    // Keep the original week and pairing in both IDs. Only the leg suffix changes.
+                    string key = $"s{targetSeason}-{targetLeagueId}-w{week}-{pair + 1}";
+                    AddFixture(key + "-1", week, home, away);
+                    AddFixture(key + "-2", week + rounds, away, home);
+                }
+
+                // The first club stays put. Move the last club into the second slot.
+                var last = rotation[^1];
+                rotation.RemoveAt(rotation.Count - 1);
+                rotation.Insert(1, last);
+            }
+
+            return schedule.OrderBy(item => item.matchweek).ThenBy(item => item.fixtureId).ToList();
+
+            void AddFixture(string id, int week, WorldClubDefinition home, WorldClubDefinition away)
+            {
+                schedule.Add(new SeasonFixture
+                {
+                    fixtureId = id,
+                    competitionId = $"{targetLeagueId}-league",
+                    leagueId = targetLeagueId,
+                    season = targetSeason,
+                    matchweek = week,
+                    homeClubId = home.id,
+                    awayClubId = away.id
+                });
+            }
         }
     }
 }

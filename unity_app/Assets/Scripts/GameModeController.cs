@@ -18,7 +18,8 @@ namespace FC2026
 
         private void SetMode(GameMode next)
         {
-            if (CurrentMode == next) return;
+            if (CurrentMode == next)
+                return;
             CurrentMode = next;
             ModeChanged?.Invoke(next);
         }

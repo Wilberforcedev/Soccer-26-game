@@ -24,7 +24,8 @@ namespace FC2026
         public void Kick(Vector3 direction, float power, float lift = 0.08f, float curve = 0f)
         {
             direction.y = 0f;
-            if (direction.sqrMagnitude < 0.01f) direction = transform.forward;
+            if (direction.sqrMagnitude < 0.01f)
+                direction = transform.forward;
             direction.Normalize();
             var launch = direction * Mathf.Clamp(power, 0f, maxSpeed);
             launch.y = Mathf.Clamp(lift, 0f, 1f) * power;
@@ -46,8 +47,14 @@ namespace FC2026
 
         private void FixedUpdate()
         {
-            if (body == null || Mathf.Abs(body.linearVelocity.y) > 0.15f) return;
-            body.linearVelocity = new Vector3(body.linearVelocity.x * groundFriction, body.linearVelocity.y, body.linearVelocity.z * groundFriction);
+            if (body == null)
+                return;
+            var velocity = body.linearVelocity;
+            if (Mathf.Abs(velocity.y) > .15f)
+                return;
+            velocity.x *= groundFriction;
+            velocity.z *= groundFriction;
+            body.linearVelocity = velocity;
         }
     }
 }

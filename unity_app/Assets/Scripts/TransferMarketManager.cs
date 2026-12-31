@@ -58,8 +58,10 @@ namespace FC2026
 
         public IReadOnlyList<WorldPlayerDefinition> Scout(string searchTerm = "", string position = null, int minimumOverall = 1)
         {
-            if (database == null) return Array.Empty<WorldPlayerDefinition>();
-            var query = database.players.Where(IsAvailable).Where(x => x.overall >= Mathf.Clamp(minimumOverall, 1, 99));
+            if (database == null)
+                return Array.Empty<WorldPlayerDefinition>();
+            int minimum = Mathf.Clamp(minimumOverall, 1, 99);
+            var query = database.players.Where(IsAvailable).Where(player => player.overall >= minimum);
             if (!string.IsNullOrWhiteSpace(searchTerm))
                 query = query.Where(x => (x.displayName ?? "").IndexOf(searchTerm, StringComparison.OrdinalIgnoreCase) >= 0);
             if (!string.IsNullOrWhiteSpace(position))
@@ -70,15 +72,18 @@ namespace FC2026
         public TransferOffer MakeOffer(string playerId, int fee)
         {
             var target = database?.FindPlayer(playerId);
-            if (!IsTransferWindowOpen || target == null || !IsAvailable(target) || fee <= 0) return null;
+            if (!IsTransferWindowOpen || target == null || !IsAvailable(target) || fee <= 0)
+                return null;
+            int askingPrice = SuggestedAskingPrice(target);
+            bool accepted = fee >= askingPrice;
             var offer = new TransferOffer
             {
                 playerId = target.id,
                 playerName = target.displayName,
-                askingPrice = SuggestedAskingPrice(target),
+                askingPrice = askingPrice,
                 offeredFee = fee,
-                counterFee = fee >= SuggestedAskingPrice(target) ? 0 : Mathf.CeilToInt(SuggestedAskingPrice(target) * 1.1f),
-                status = fee >= SuggestedAskingPrice(target) ? TransferOfferStatus.Accepted : TransferOfferStatus.Countered
+                counterFee = accepted ? 0 : Mathf.CeilToInt(askingPrice * 1.1f),
+                status = accepted ? TransferOfferStatus.Accepted : TransferOfferStatus.Countered
             };
             offers.Add(offer);
             return offer;
@@ -96,11 +101,14 @@ namespace FC2026
         public bool CompleteSigning(TransferOffer offer, int weeklyWage)
         {
             if (!IsTransferWindowOpen || offer == null || !offers.Contains(offer) || offer.status != TransferOfferStatus.Accepted ||
-                career == null || weeklyWage <= 0 || !career.CanAfford(offer.offeredFee)) return false;
+                career == null || weeklyWage <= 0 || !career.CanAfford(offer.offeredFee))
+                return false;
             var definition = database?.FindPlayer(offer.playerId);
-            if (definition == null || !IsAvailable(definition)) return false;
+            if (definition == null || !IsAvailable(definition))
+                return false;
             var player = ToPlayerData(definition);
-            if (!career.SpendTransferBudget(offer.offeredFee)) return false;
+            if (!career.SpendTransferBudget(offer.offeredFee))
+                return false;
             if (!career.AddPlayerToSquad(player, weeklyWage))
             {
                 career.CreditTransferBudget(offer.offeredFee);
@@ -115,32 +123,39 @@ namespace FC2026
         public bool SellPlayer(PlayerData player, int saleFee)
         {
             if (!IsTransferWindowOpen || career?.ManagedTeam?.players == null || player == null || saleFee <= 0 ||
-                !career.ManagedTeam.players.Contains(player)) return false;
-            if (!career.RemovePlayerFromSquad(player)) return false;
+                !career.ManagedTeam.players.Contains(player))
+                return false;
+            if (!career.RemovePlayerFromSquad(player))
+                return false;
             career.CreditTransferBudget(saleFee);
             var definition = database?.FindPlayer(player.id);
-            if (definition != null) definition.clubId = "free-agent";
+            if (definition != null)
+                definition.clubId = "free-agent";
             return true;
         }
 
         public int SuggestedAskingPrice(WorldPlayerDefinition player)
         {
-            if (player == null) return 0;
+            if (player == null)
+                return 0;
             var ageFactor = player.age <= 23 ? 1.2f : player.age >= 32 ? .75f : 1f;
-            return Mathf.Max(1000, Mathf.RoundToInt(Mathf.Max(player.marketValue, player.overall * 10000) * ageFactor));
+            int basePrice = Mathf.Max(player.marketValue, player.overall * 10_000);
+            return Mathf.Max(1_000, Mathf.RoundToInt(basePrice * ageFactor));
         }
 
         private bool IsAvailable(WorldPlayerDefinition player)
         {
             if (player == null || string.IsNullOrWhiteSpace(player.id) || completedPlayerIds.Contains(player.id) ||
-                string.Equals(player.clubId, managedClubId, StringComparison.OrdinalIgnoreCase)) return false;
+                string.Equals(player.clubId, managedClubId, StringComparison.OrdinalIgnoreCase))
+                return false;
             return career?.ManagedTeam?.players?.All(x => x == null || x.id != player.id) ?? true;
         }
 
         private static PlayerData ToPlayerData(WorldPlayerDefinition source)
         {
             PlayerPosition position;
-            if (!Enum.TryParse(source.position, true, out position)) position = PlayerPosition.CM;
+            if (!Enum.TryParse(source.position, true, out position))
+                position = PlayerPosition.CM;
             return new PlayerData
             {
                 id = source.id,

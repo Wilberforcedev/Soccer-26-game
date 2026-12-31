@@ -13,9 +13,12 @@ namespace FC2026.Tests
         [TearDown]
         public void TearDown()
         {
-            if (engineObject != null) Object.DestroyImmediate(engineObject);
-            if (calendarObject != null) Object.DestroyImmediate(calendarObject);
-            if (database != null) Object.DestroyImmediate(database);
+            if (engineObject != null)
+                Object.DestroyImmediate(engineObject);
+            if (calendarObject != null)
+                Object.DestroyImmediate(calendarObject);
+            if (database != null)
+                Object.DestroyImmediate(database);
         }
 
         [Test]

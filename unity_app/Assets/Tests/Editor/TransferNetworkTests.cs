@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -12,9 +13,12 @@ namespace FC2026.Tests
         [TearDown]
         public void TearDown()
         {
-            if (managerObject != null) Object.DestroyImmediate(managerObject);
-            if (careerObject != null) Object.DestroyImmediate(careerObject);
-            if (database != null) Object.DestroyImmediate(database);
+            if (managerObject != null)
+                Object.DestroyImmediate(managerObject);
+            if (careerObject != null)
+                Object.DestroyImmediate(careerObject);
+            if (database != null)
+                Object.DestroyImmediate(database);
         }
 
         [Test]
@@ -32,6 +36,24 @@ namespace FC2026.Tests
             Assert.That(manager.SubmitOffer(1000000, 60000, 3), Is.EqualTo(NegotiationState.Accepted));
             Assert.That(manager.CompleteAcceptedTransfer(), Is.True);
             Assert.That(manager.State, Is.EqualTo(NegotiationState.Completed));
+        }
+
+        [Test]
+        public void StoreChargesOnlyOnceForTheSamePlayerId()
+        {
+            careerObject = new GameObject("Store");
+            var career = careerObject.AddComponent<CareerManager>();
+            var squad = careerObject.AddComponent<SquadManager>();
+            var first = Listing(1_000_000);
+            var duplicate = Listing(1_000_000);
+            int budget = career.TransferBudget;
+
+            Assert.That(squad.SignPlayer(first.player, first.fee, career), Is.EqualTo(SigningResult.SquadUnavailable));
+            squad.Initialize(new TeamData());
+            Assert.That(squad.SignPlayer(first.player, first.fee, career), Is.EqualTo(SigningResult.Signed));
+            Assert.That(squad.SignPlayer(duplicate.player, duplicate.fee, career), Is.EqualTo(SigningResult.AlreadyInSquad));
+            Assert.That(squad.CurrentTeam.players.Single(), Is.SameAs(first.player));
+            Assert.That(career.TransferBudget, Is.EqualTo(budget - first.fee));
         }
 
         [Test]

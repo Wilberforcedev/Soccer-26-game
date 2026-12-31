@@ -23,6 +23,8 @@ namespace FC2026
         public event Action<string> StatusChanged;
         public event Action<Lobby> LobbyChanged;
 
+        private const float HeartbeatIntervalSeconds = 15f;
+        private const float LobbyPollIntervalSeconds = 5f;
         private float heartbeatTimer;
         private float lobbyPollTimer;
 
@@ -129,17 +131,31 @@ namespace FC2026
 
         public async Task RefreshLobbyAsync()
         {
-            if (CurrentLobby == null || string.IsNullOrEmpty(CurrentLobby.Id)) return;
-            try { CurrentLobby = await LobbyService.Instance.GetLobbyAsync(CurrentLobby.Id); LobbyChanged?.Invoke(CurrentLobby); }
+            if (CurrentLobby == null || string.IsNullOrEmpty(CurrentLobby.Id))
+                return;
+            try
+            {
+                CurrentLobby = await LobbyService.Instance.GetLobbyAsync(CurrentLobby.Id);
+                LobbyChanged?.Invoke(CurrentLobby);
+            }
             catch (LobbyServiceException exception) { SetStatus($"Lobby refresh failed: {exception.Message}"); }
         }
 
         public async Task SetReadyAsync(bool ready)
         {
-            if (CurrentLobby == null || string.IsNullOrEmpty(AuthenticationService.Instance.PlayerId)) return;
+            if (CurrentLobby == null || string.IsNullOrEmpty(AuthenticationService.Instance.PlayerId))
+                return;
             try
             {
-                CurrentLobby = await LobbyService.Instance.UpdatePlayerAsync(CurrentLobby.Id, AuthenticationService.Instance.PlayerId, new UpdatePlayerOptions { Data = new Dictionary<string, PlayerDataObject> { { "ready", new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, ready ? "1" : "0") } } });
+                var options = new UpdatePlayerOptions
+                {
+                    Data = new Dictionary<string, PlayerDataObject>
+                    {
+                        ["ready"] = new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, ready ? "1" : "0")
+                    }
+                };
+                var playerId = AuthenticationService.Instance.PlayerId;
+                CurrentLobby = await LobbyService.Instance.UpdatePlayerAsync(CurrentLobby.Id, playerId, options);
                 IsReady = ready;
                 LobbyChanged?.Invoke(CurrentLobby);
             }
@@ -190,11 +206,20 @@ namespace FC2026
 
         private void Update()
         {
-            if (CurrentLobby == null || !AuthenticationService.Instance.IsSignedIn) return;
+            if (CurrentLobby == null || !AuthenticationService.Instance.IsSignedIn)
+                return;
             heartbeatTimer += Time.deltaTime;
             lobbyPollTimer += Time.deltaTime;
-            if (NetworkManager.Singleton.IsHost && heartbeatTimer >= 15f) { heartbeatTimer = 0f; _ = LobbyService.Instance.SendHeartbeatPingAsync(CurrentLobby.Id); }
-            if (lobbyPollTimer >= 5f) { lobbyPollTimer = 0f; _ = RefreshLobbyAsync(); }
+            if (NetworkManager.Singleton.IsHost && heartbeatTimer >= HeartbeatIntervalSeconds)
+            {
+                heartbeatTimer = 0f;
+                _ = LobbyService.Instance.SendHeartbeatPingAsync(CurrentLobby.Id);
+            }
+            if (lobbyPollTimer >= LobbyPollIntervalSeconds)
+            {
+                lobbyPollTimer = 0f;
+                _ = RefreshLobbyAsync();
+            }
         }
 
         private static void ConfigureHostRelay(Allocation allocation)
@@ -209,6 +234,10 @@ namespace FC2026
             transport.SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, "dtls"));
         }
 
-        private void SetStatus(string status) { Status = status; StatusChanged?.Invoke(status); }
+        private void SetStatus(string status)
+        {
+            Status = status;
+            StatusChanged?.Invoke(status);
+        }
     }
 }

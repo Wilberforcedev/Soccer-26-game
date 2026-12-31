@@ -18,6 +18,10 @@ namespace FC2026
         public void PressShoot() => ShootPressed?.Invoke();
         public void PressTackle() => TacklePressed?.Invoke();
         public void PressSwitchPlayer() => SwitchPlayerPressed?.Invoke();
-        public void ResetInput() { Move = Vector2.zero; SprintHeld = false; }
+        public void ResetInput()
+        {
+            Move = Vector2.zero;
+            SprintHeld = false;
+        }
     }
 }

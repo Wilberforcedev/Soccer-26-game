@@ -22,6 +22,14 @@ namespace FC2026
         public LeagueCatalogJson Leagues = new();
         public CompetitionCatalogJson Competitions = new();
         public FootballWorldValidationReport Report = new();
+
+        // Check references before changing a live database or an editor asset.
+        public FootballWorldValidationReport Validate()
+        {
+            if (!Report.IsValid)
+                return Report;
+            return FootballWorldDatabase.ValidateCatalogs(Players.players, Clubs.clubs, Leagues.leagues, Competitions.competitions);
+        }
     }
 
     public static class FootballWorldCatalogParser
@@ -29,21 +37,33 @@ namespace FC2026
         public static FootballWorldCatalogBundle Parse(TextAsset players, TextAsset clubs, TextAsset leagues, TextAsset competitions)
         {
             var bundle = new FootballWorldCatalogBundle();
-            bundle.Players = ParseFile(players, "players.json", bundle.Report, new PlayerCatalogJson());
-            bundle.Clubs = ParseFile(clubs, "clubs.json", bundle.Report, new ClubCatalogJson());
-            bundle.Leagues = ParseFile(leagues, "leagues.json", bundle.Report, new LeagueCatalogJson());
-            bundle.Competitions = ParseFile(competitions, "competitions.json", bundle.Report, new CompetitionCatalogJson());
+            bundle.Players = ParseFile(players, "players.json", bundle.Report, bundle.Players);
+            bundle.Clubs = ParseFile(clubs, "clubs.json", bundle.Report, bundle.Clubs);
+            bundle.Leagues = ParseFile(leagues, "leagues.json", bundle.Report, bundle.Leagues);
+            bundle.Competitions = ParseFile(competitions, "competitions.json", bundle.Report, bundle.Competitions);
             return bundle;
         }
 
         private static T ParseFile<T>(TextAsset asset, string fileName, FootballWorldValidationReport report, T empty) where T : class
         {
-            if (asset == null) { report.Error($"Missing catalog: {fileName}"); return empty; }
-            if (string.IsNullOrWhiteSpace(asset.text)) { report.Error($"Catalog is empty: {fileName}"); return empty; }
+            if (asset == null)
+            {
+                report.Error($"Missing catalog: {fileName}");
+                return empty;
+            }
+            if (string.IsNullOrWhiteSpace(asset.text))
+            {
+                report.Error($"Catalog is empty: {fileName}");
+                return empty;
+            }
             try
             {
                 var parsed = JsonUtility.FromJson<T>(asset.text);
-                if (parsed == null) { report.Error($"Catalog produced no data: {fileName}"); return empty; }
+                if (parsed == null)
+                {
+                    report.Error($"Catalog produced no data: {fileName}");
+                    return empty;
+                }
                 return parsed;
             }
             catch (Exception exception)

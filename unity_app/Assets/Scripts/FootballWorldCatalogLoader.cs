@@ -25,7 +25,8 @@ namespace FC2026
 
         private void Awake()
         {
-            if (playersJson != null || clubsJson != null || leaguesJson != null || competitionsJson != null) LoadIntoDatabase();
+            if (playersJson != null || clubsJson != null || leaguesJson != null || competitionsJson != null)
+                LoadIntoDatabase();
         }
 
         public FootballWorldDatabase LoadIntoDatabase() => LoadIntoDatabase(playersJson, clubsJson, leaguesJson, competitionsJson);
@@ -34,11 +35,10 @@ namespace FC2026
         {
             database ??= ScriptableObject.CreateInstance<FootballWorldDatabase>();
             var bundle = FootballWorldCatalogParser.Parse(players, clubs, leagues, competitions);
-            LastReport = bundle.Report;
+            LastReport = bundle.Validate();
             if (LastReport.IsValid)
             {
                 database.ReplaceCatalogs(bundle.Players.players, bundle.Clubs.clubs, bundle.Leagues.leagues, bundle.Competitions.competitions);
-                LastReport = database.Validate();
             }
             LastLoadSucceeded = LastReport.IsValid;
             LogReport(LastReport);
@@ -47,9 +47,12 @@ namespace FC2026
 
         private void LogReport(FootballWorldValidationReport report)
         {
-            foreach (var error in report.Errors) Debug.LogError($"[Football World] {error}", this);
-            if (!logValidationWarnings) return;
-            foreach (var warning in report.Warnings) Debug.LogWarning($"[Football World] {warning}", this);
+            foreach (var error in report.Errors)
+                Debug.LogError($"[Football World] {error}", this);
+            if (!logValidationWarnings)
+                return;
+            foreach (var warning in report.Warnings)
+                Debug.LogWarning($"[Football World] {warning}", this);
         }
     }
 }

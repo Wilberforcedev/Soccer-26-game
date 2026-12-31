@@ -28,19 +28,23 @@ namespace FC2026
 
         private void OnEnable()
         {
-            if (calendar != null) calendar.CalendarChanged += RefreshFromCalendar;
+            if (calendar != null)
+                calendar.CalendarChanged += RefreshFromCalendar;
         }
 
         private void OnDisable()
         {
-            if (calendar != null) calendar.CalendarChanged -= RefreshFromCalendar;
+            if (calendar != null)
+                calendar.CalendarChanged -= RefreshFromCalendar;
         }
 
         public void Configure(SeasonCalendarManager seasonCalendar)
         {
-            if (calendar != null) calendar.CalendarChanged -= RefreshFromCalendar;
+            if (calendar != null)
+                calendar.CalendarChanged -= RefreshFromCalendar;
             calendar = seasonCalendar;
-            if (isActiveAndEnabled && calendar != null) calendar.CalendarChanged += RefreshFromCalendar;
+            if (isActiveAndEnabled && calendar != null)
+                calendar.CalendarChanged += RefreshFromCalendar;
             RefreshFromCalendar();
         }
 
@@ -62,16 +66,13 @@ namespace FC2026
         public void RefreshFromCalendar()
         {
             var next = calendar?.NextFixture;
-            var nextWeek = next != null ? next.matchweek :
-                calendar != null && calendar.Fixtures.Count > 0
-                    ? calendar.Fixtures[calendar.Fixtures.Count - 1].matchweek + 1
-                    : 1;
-            if (CurrentMatchweek == nextWeek)
-            {
-                WindowStateChanged?.Invoke();
-                return;
-            }
-            CurrentMatchweek = Mathf.Max(1, nextWeek);
+            int week = 1;
+            if (next != null)
+                week = next.matchweek;
+            else if (calendar != null && calendar.Fixtures.Count > 0)
+                week = calendar.Fixtures[^1].matchweek + 1;
+
+            CurrentMatchweek = Mathf.Max(1, week);
             WindowStateChanged?.Invoke();
         }
 

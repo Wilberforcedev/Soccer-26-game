@@ -1,69 +1,90 @@
 #!/usr/bin/env python3
-"""Validate AERO Soccer 2027 football-world JSON catalogs (Python standard library only)."""
+"""Check the legacy Unity football catalogues without starting the editor."""
+
+from collections import Counter
 import json
-import sys
 from pathlib import Path
+import sys
 
-ROOT = Path(__file__).resolve().parents[1] / "Assets" / "Data" / "FootballWorld"
+CATALOGUE_DIR = Path(__file__).resolve().parents[1] / "Assets/Data/FootballWorld"
 
-def load(name, key):
-    with (ROOT / name).open(encoding="utf-8") as handle:
-        data = json.load(handle)
-    rows = data.get(key)
+
+def load_catalogue(directory, name):
+    """Index the catalogue by ID and identify bad records at their source."""
+    path = directory / f"{name}.json"
+    with path.open(encoding="utf-8") as stream:
+        data = json.load(stream)
+    rows = data.get(name) if isinstance(data, dict) else None
     if not isinstance(rows, list):
-        raise ValueError(f"{name}: expected array property '{key}'")
-    return rows
+        raise ValueError(f"{path.name} must contain an array called '{name}'")
 
-def require_unique(rows, label):
-    ids = [row.get("id") for row in rows]
-    if any(not value for value in ids):
-        raise ValueError(f"{label}: missing ID")
-    if len(ids) != len(set(ids)):
-        raise ValueError(f"{label}: duplicate IDs found")
+    records = {}
+    for number, row in enumerate(rows, start=1):
+        key = row.get("id") if isinstance(row, dict) else None
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError(f"{path.name} row {number} needs a non-empty string ID")
+        if key in records:
+            raise ValueError(f"{path.name} row {number} repeats ID '{key}'")
+        records[key] = row
+    return records
+
+
+def validate(leagues, clubs, players, competitions):
+    """Report independent errors together so they can be fixed in one pass."""
+    counts = Counter()
+    for key, club in clubs.items():
+        league = club.get("leagueId")
+        if not isinstance(league, str) or league not in leagues:
+            yield f"Club {key} references unknown league {league}"
+        else:
+            counts[league] += 1
+
+    for key, player in players.items():
+        club = player.get("clubId")
+        if not isinstance(club, str) or club not in clubs:
+            yield f"Player {key} references unknown club {club}"
+        rating = player.get("overall")
+        # The Unity field stores an integer. JSON booleans are also ints in Python.
+        if type(rating) is not int or not 1 <= rating <= 99:
+            yield f"Player {key} has invalid overall {rating}"
+
+    for key, competition in competitions.items():
+        eligible = competition.get("eligibleLeagueIds", [])
+        if not isinstance(eligible, list):
+            yield f"Competition {key} needs an array of eligible league IDs"
+            continue
+        for league in eligible:
+            if not isinstance(league, str) or league not in leagues:
+                yield f"Competition {key} references unknown league {league}"
+
+    for key, league in leagues.items():
+        declared = league.get("clubCount")
+        if type(declared) is not int or declared != counts[key]:
+            yield f"League {key} declares {declared} clubs but has {counts[key]}"
+
 
 def main():
-    leagues = load("leagues.json", "leagues")
-    clubs = load("clubs.json", "clubs")
-    players = load("players.json", "players")
-    competitions = load("competitions.json", "competitions")
-    require_unique(leagues, "league")
-    require_unique(clubs, "club")
-    require_unique(players, "player")
-    require_unique(competitions, "competition")
-    league_ids = {row["id"] for row in leagues}
-    club_ids = {row["id"] for row in clubs}
-    errors = []
-    for club in clubs:
-        if club.get("leagueId") not in league_ids:
-            errors.append(f"Club {club.get('id')} references unknown league {club.get('leagueId')}")
-    for player in players:
-        if player.get("clubId") not in club_ids:
-            errors.append(f"Player {player.get('id')} references unknown club {player.get('clubId')}")
-        overall = player.get("overall", 0)
-        if not 1 <= overall <= 99:
-            errors.append(f"Player {player.get('id')} has invalid overall {overall}")
-    for competition in competitions:
-        for league_id in competition.get("eligibleLeagueIds", []):
-            if league_id not in league_ids:
-                errors.append(f"Competition {competition.get('id')} references unknown league {league_id}")
-    for league in leagues:
-        actual = sum(1 for club in clubs if club.get("leagueId") == league["id"])
-        if actual != league.get("clubCount"):
-            errors.append(f"League {league['id']} declares {league.get('clubCount')} clubs; found {actual}")
-    print(f"Leagues: {len(leagues)}")
-    print(f"Clubs: {len(clubs)}")
-    print(f"Players: {len(players)}")
-    print(f"Competitions: {len(competitions)}")
+    try:
+        catalogues = {
+            name: load_catalogue(CATALOGUE_DIR, name)
+            for name in ("leagues", "clubs", "players", "competitions")
+        }
+    except (OSError, ValueError) as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        return 1
+
+    for name, records in catalogues.items():
+        print(f"{name.title()}: {len(records)}")
+
+    errors = list(validate(**catalogues))
     if errors:
         print(f"FAILED: {len(errors)} validation error(s)")
         print("\n".join(errors))
         return 1
-    print("PASS: unique IDs, league-club-player references, competition references, ratings, and league counts")
+
+    print("PASS: unique IDs, club and player references, competitions, ratings and club counts")
     return 0
 
+
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
-        print(f"FAILED: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+    sys.exit(main())

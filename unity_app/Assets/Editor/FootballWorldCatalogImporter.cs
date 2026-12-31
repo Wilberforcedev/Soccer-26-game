@@ -8,7 +8,7 @@ namespace FC2026.Editor
     public static class FootballWorldCatalogImporter
     {
         private const string DataRoot = "Assets/Data/FootballWorld";
-        private const string DatabasePath = "Assets/Data/FootballWorld/FootballWorldDatabase.asset";
+        private const string DatabasePath = DataRoot + "/FootballWorldDatabase.asset";
 
         [MenuItem("FC 2026/Import Football World V1")]
         public static void Import()
@@ -18,7 +18,12 @@ namespace FC2026.Editor
                 ReadTextAsset("clubs.json"),
                 ReadTextAsset("leagues.json"),
                 ReadTextAsset("competitions.json"));
-            if (!bundle.Report.IsValid) { LogAndAbort(bundle.Report); return; }
+            var validation = bundle.Validate();
+            if (!validation.IsValid)
+            {
+                LogAndAbort(validation);
+                return;
+            }
 
             var database = AssetDatabase.LoadAssetAtPath<FootballWorldDatabase>(DatabasePath);
             if (database == null)
@@ -29,12 +34,11 @@ namespace FC2026.Editor
             database.ReplaceCatalogs(bundle.Players.players, bundle.Clubs.clubs, bundle.Leagues.leagues, bundle.Competitions.competitions);
             database.databaseVersion = "world-v1";
             database.contentStatus = "Original fictional V1 content";
-            var validation = database.Validate();
-            if (!validation.IsValid) { LogAndAbort(validation); return; }
             EditorUtility.SetDirty(database);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            foreach (var warning in validation.Warnings) Debug.LogWarning($"[Football World] {warning}");
+            foreach (var warning in validation.Warnings)
+                Debug.LogWarning($"[Football World] {warning}");
             Debug.Log($"Imported Football World V1: {database.players.Count} players, {database.clubs.Count} clubs, {database.leagues.Count} leagues, {database.competitions.Count} competitions.");
         }
 
@@ -42,14 +46,17 @@ namespace FC2026.Editor
         {
             var path = Path.Combine(DataRoot, fileName).Replace("\\", "/");
             var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
-            if (asset == null) Debug.LogError($"[Football World] Missing catalog: {path}");
+            if (asset == null)
+                Debug.LogError($"[Football World] Missing catalog: {path}");
             return asset;
         }
 
         private static void LogAndAbort(FootballWorldValidationReport report)
         {
-            foreach (var error in report.Errors) Debug.LogError($"[Football World] {error}");
-            foreach (var warning in report.Warnings) Debug.LogWarning($"[Football World] {warning}");
+            foreach (var error in report.Errors)
+                Debug.LogError($"[Football World] {error}");
+            foreach (var warning in report.Warnings)
+                Debug.LogWarning($"[Football World] {warning}");
             Debug.LogError("[Football World] Import aborted; the existing database asset was not replaced.");
         }
     }
