@@ -122,7 +122,10 @@ namespace FC2026.Core
             var record = current.Copy();
             var session = new CareerTrainingSession
             {
-                Player = player, Focus = focus, Points = current.trainingPoints, Result = record
+                Player = player,
+                Focus = focus,
+                Points = current.trainingPoints,
+                Result = record
             };
             session.Fitness = session.ResultFitness = 100 - CareerFitnessSystem.Fatigue(save, current);
             int cost = CareerFitnessSystem.TrainingCost(load);
@@ -144,7 +147,8 @@ namespace FC2026.Core
             else if (session.Fitness - cost < 100 - CareerFitnessSystem.MaxFatigue)
                 session.Block = session.Fitness - CareerFitnessSystem.TrainingCost(CareerTrainingLoad.Light)
                     < 100 - CareerFitnessSystem.MaxFatigue ? "Needs rest" : "Try lighter";
-            if (!session.Eligible) return session;
+            if (!session.Eligible)
+                return session;
 
             CareerFitnessSystem.AddLoad(save, record, cost);
             session.ResultFitness -= cost;
@@ -163,7 +167,8 @@ namespace FC2026.Core
                 int gains = record.paceBonus + record.shootingBonus + record.passingBonus
                             + record.defendingBonus + record.physicalBonus + record.dribblingBonus;
                 session.OverallGain = gains % 3 == 0 && player.Overall < record.potential;
-                if (session.OverallGain) record.overallBonus++;
+                if (session.OverallGain)
+                    record.overallBonus++;
             }
             return session;
         }
@@ -203,7 +208,8 @@ namespace FC2026.Core
         public static CareerTrainingSession[] TrainingPlan(CareerSaveData save,
             CareerTrainingLoad load = CareerTrainingLoad.Normal, ISet<string> resting = null)
         {
-            if (save == null) return Array.Empty<CareerTrainingSession>();
+            if (save == null)
+                return Array.Empty<CareerTrainingSession>();
             var squad = CareerTransferSystem.GetSquad(save, save.managedClubId);
             var plan = new CareerTrainingSession[squad.Length];
             for (int i = 0; i < squad.Length; i++)
@@ -249,8 +255,10 @@ namespace FC2026.Core
             Func<CareerSaveData, bool> persist, out string message, CareerTrainingLoad load = CareerTrainingLoad.Normal)
         {
             var previous = save?.playerDevelopment?.Select(item => item?.Copy()).ToArray();
-            if (!TrainPlayer(save, playerId, focus, out message, load)) return false;
-            if (persist(save)) return true;
+            if (!TrainPlayer(save, playerId, focus, out message, load))
+                return false;
+            if (persist(save))
+                return true;
 
             save.playerDevelopment = previous ?? Array.Empty<CareerPlayerDevelopment>();
             CareerTransferSystem.Invalidate();
@@ -364,13 +372,20 @@ namespace FC2026.Core
         {
             switch (focus)
             {
-                case CareerTrainingFocus.Pace: return player.Pace < 99;
-                case CareerTrainingFocus.Shooting: return player.Shooting < 99;
-                case CareerTrainingFocus.Passing: return player.Passing < 99;
-                case CareerTrainingFocus.Defending: return player.Defending < 99;
-                case CareerTrainingFocus.Physical: return player.Physical < 99;
-                case CareerTrainingFocus.Dribbling: return player.Dribbling < 99;
-                default: return false;
+                case CareerTrainingFocus.Pace:
+                    return player.Pace < 99;
+                case CareerTrainingFocus.Shooting:
+                    return player.Shooting < 99;
+                case CareerTrainingFocus.Passing:
+                    return player.Passing < 99;
+                case CareerTrainingFocus.Defending:
+                    return player.Defending < 99;
+                case CareerTrainingFocus.Physical:
+                    return player.Physical < 99;
+                case CareerTrainingFocus.Dribbling:
+                    return player.Dribbling < 99;
+                default:
+                    return false;
             }
         }
 
@@ -378,13 +393,26 @@ namespace FC2026.Core
         {
             switch (focus)
             {
-                case CareerTrainingFocus.Pace: record.paceBonus++; break;
-                case CareerTrainingFocus.Shooting: record.shootingBonus++; break;
-                case CareerTrainingFocus.Passing: record.passingBonus++; break;
-                case CareerTrainingFocus.Defending: record.defendingBonus++; break;
-                case CareerTrainingFocus.Physical: record.physicalBonus++; break;
-                case CareerTrainingFocus.Dribbling: record.dribblingBonus++; break;
-                default: return false;
+                case CareerTrainingFocus.Pace:
+                    record.paceBonus++;
+                    break;
+                case CareerTrainingFocus.Shooting:
+                    record.shootingBonus++;
+                    break;
+                case CareerTrainingFocus.Passing:
+                    record.passingBonus++;
+                    break;
+                case CareerTrainingFocus.Defending:
+                    record.defendingBonus++;
+                    break;
+                case CareerTrainingFocus.Physical:
+                    record.physicalBonus++;
+                    break;
+                case CareerTrainingFocus.Dribbling:
+                    record.dribblingBonus++;
+                    break;
+                default:
+                    return false;
             }
             return true;
         }

@@ -88,9 +88,9 @@ public sealed class WorldSecondDivisionTests
         Assert.Equal(240, fixtures.Length);
         var pairs = fixtures.Select(f => (f.HomeClubId, f.AwayClubId)).ToHashSet();
         foreach (var home in teams)
-        foreach (var away in teams)
-            if (home != away)
-                Assert.Contains((home, away), pairs);
+            foreach (var away in teams)
+                if (home != away)
+                    Assert.Contains((home, away), pairs);
         for (int week = 1; week <= 30; week++)
         {
             var playing = fixtures.Where(f => f.Matchweek == week)

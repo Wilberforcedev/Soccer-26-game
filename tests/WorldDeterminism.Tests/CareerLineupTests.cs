@@ -13,7 +13,9 @@ public sealed class CareerLineupTests
     private static WorldPlayer[] Squad() => Enum.GetValues<PlayerPosition>()
         .SelectMany(role => Enumerable.Range(1, 6).Select(rank => new WorldPlayer
         {
-            Id = $"{role}-{rank}", Position = role, Overall = 90 - rank
+            Id = $"{role}-{rank}",
+            Position = role,
+            Overall = 90 - rank
         })).Reverse().ToArray();
 
     [Theory]

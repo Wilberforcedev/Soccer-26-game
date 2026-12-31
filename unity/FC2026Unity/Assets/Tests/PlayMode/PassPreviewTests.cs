@@ -44,6 +44,22 @@ public sealed class PassPreviewTests
     }
 
     [Test]
+    public void TakingPossessionEndsTheThrowInAndClearsTheIntendedReceiver()
+    {
+        var receiver = PlayerAt(4f, 8f);
+        ball.ThrowIn(Vector3.forward, 10f, 0.25f, passer.transform);
+        ball.SetIntendedReceiver(receiver);
+        Assert.That(ball.IsDirectThrowInDelivery, Is.True);
+        Assert.That(ball.IntendedReceiver, Is.SameAs(receiver));
+
+        ball.ForcePossession(receiver);
+
+        Assert.That(ball.Owner, Is.SameAs(receiver));
+        Assert.That(ball.IntendedReceiver, Is.Null);
+        Assert.That(ball.IsDirectThrowInDelivery, Is.False);
+    }
+
+    [Test]
     public void ChangingAimUpdatesThePreviewWithoutKickingOrConsumingRandomness()
     {
         var left = PlayerAt(-10f, 6f);

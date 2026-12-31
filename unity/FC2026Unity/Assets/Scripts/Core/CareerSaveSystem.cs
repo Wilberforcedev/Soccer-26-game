@@ -66,8 +66,10 @@ namespace FC2026.Core
         {
             try
             {
-                if (previous == null) PlayerPrefs.DeleteKey(key);
-                else PlayerPrefs.SetString(key, previous);
+                if (previous == null)
+                    PlayerPrefs.DeleteKey(key);
+                else
+                    PlayerPrefs.SetString(key, previous);
             }
             catch (Exception exception)
             {
@@ -80,10 +82,12 @@ namespace FC2026.Core
         internal static bool TrySimulate(CareerClubSimulation preview, out CareerSaveData updated)
         {
             updated = null;
-            if (preview == null) return false;
+            if (preview == null)
+                return false;
             var candidate = Load();
             var report = preview.Simulate(candidate);
-            if (report == null || !report.TryApply(candidate) || !Save(candidate)) return false;
+            if (report == null || !report.TryApply(candidate) || !Save(candidate))
+                return false;
             updated = candidate;
             return true;
         }

@@ -32,12 +32,14 @@ public sealed class MatchReviewLayoutTests
             for (int i = 0; i < 5; i++)
             {
                 Inside(view.Actions, view.Action(i));
-                if (i > 0) Assert.That(view.Action(i).yMin, Is.GreaterThan(view.Action(i - 1).yMax));
+                if (i > 0)
+                    Assert.That(view.Action(i).yMin, Is.GreaterThan(view.Action(i - 1).yMax));
             }
 
             Assert.That(view.Rows, Is.Positive);
             Assert.That(view.Pages * view.Rows, Is.GreaterThanOrEqualTo(goals));
-            if (goals > 0) Assert.That((view.Pages - 1) * view.Rows, Is.LessThan(goals), "Empty last page");
+            if (goals > 0)
+                Assert.That((view.Pages - 1) * view.Rows, Is.LessThan(goals), "Empty last page");
             if (goals <= capacity)
             {
                 Assert.That(view.Pages, Is.EqualTo(1));
@@ -52,8 +54,10 @@ public sealed class MatchReviewLayoutTests
             {
                 var row = view.GoalRow(i);
                 Inside(view.Content, row);
-                if (i > 0) Assert.That(row.yMin + Epsilon, Is.GreaterThanOrEqualTo(view.GoalRow(i - 1).yMax));
-                if (view.Pages > 1) Assert.That(row.yMax, Is.LessThan(view.Pager.yMin));
+                if (i > 0)
+                    Assert.That(row.yMin + Epsilon, Is.GreaterThanOrEqualTo(view.GoalRow(i - 1).yMax));
+                if (view.Pages > 1)
+                    Assert.That(row.yMax, Is.LessThan(view.Pager.yMin));
             }
         }
     }

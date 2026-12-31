@@ -14,23 +14,24 @@ namespace FC2026.Core
 
         public Mesh CreateMesh()
         {
-            if (cloth != null) return cloth;
+            if (cloth != null)
+                return cloth;
             cloth = new Mesh { name = "Corner flag fabric" };
             cloth.MarkDynamic();
             var triangles = new int[Columns * Rows * 12];
             var index = 0;
             for (int row = 0; row < Rows; row++)
-            for (int column = 0; column < Columns; column++)
-            {
-                int a = row * Stride + column;
-                int b = a + Stride;
-                triangles[index++] = a;
-                triangles[index++] = a + 1;
-                triangles[index++] = b;
-                triangles[index++] = b;
-                triangles[index++] = a + 1;
-                triangles[index++] = b + 1;
-            }
+                for (int column = 0; column < Columns; column++)
+                {
+                    int a = row * Stride + column;
+                    int b = a + Stride;
+                    triangles[index++] = a;
+                    triangles[index++] = a + 1;
+                    triangles[index++] = b;
+                    triangles[index++] = b;
+                    triangles[index++] = a + 1;
+                    triangles[index++] = b + 1;
+                }
             // Separate vertices keep the normals on opposite faces from cancelling.
             for (int i = 0; i < index; i++)
                 triangles[index + i] = triangles[index - 1 - i] + FaceSize;
@@ -54,7 +55,8 @@ namespace FC2026.Core
                 {
                     int i = row * Stride + column;
                     points[i] = points[i + FaceSize] = point;
-                    if (column == Columns) break;
+                    if (column == Columns)
+                        break;
                     // Integrate unit tangents so the fabric bends without stretching.
                     float u = (column + 0.5f) / Columns;
                     float phase = 8f * u - time * 6f + v * 0.7f;
@@ -67,7 +69,8 @@ namespace FC2026.Core
 
         private void Update()
         {
-            if (cloth == null || Time.deltaTime <= 0f) return;
+            if (cloth == null || Time.deltaTime <= 0f)
+                return;
             Sample(Time.time);
             cloth.SetVertices(points, 0, points.Length, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
             cloth.RecalculateNormals();
@@ -75,7 +78,8 @@ namespace FC2026.Core
 
         private void OnDestroy()
         {
-            if (cloth != null) Destroy(cloth);
+            if (cloth != null)
+                Destroy(cloth);
         }
     }
 }

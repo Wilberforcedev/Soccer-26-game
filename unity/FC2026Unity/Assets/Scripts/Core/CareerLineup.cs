@@ -85,8 +85,10 @@ namespace FC2026.Core
             var next = 1;
             for (var i = 0; i < numbers.Length; i++)
             {
-                if (numbers[i] != 0) continue;
-                while (used.Contains(next)) next++;
+                if (numbers[i] != 0)
+                    continue;
+                while (used.Contains(next))
+                    next++;
                 numbers[i] = next++;
             }
             return numbers;

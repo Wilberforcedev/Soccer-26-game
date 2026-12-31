@@ -13,7 +13,8 @@ namespace FC2026.Core
         internal static WorldPlayer[] Pool(CareerSaveData save, string countryId)
         {
             var league = WorldDatabase.GetLeagueForCountry(countryId);
-            if (save == null || league == null) return Array.Empty<WorldPlayer>();
+            if (save == null || league == null)
+                return Array.Empty<WorldPlayer>();
 
             // Eligibility follows the original roster slot through transfers and
             // retirement. Project private copies before assigning current clubs.
@@ -27,18 +28,22 @@ namespace FC2026.Core
                         players[source.Id] = CareerAgeSystem.Current(save, source);
             }
             AddDivision(league);
-            if (save.twoDivisions) AddDivision(WorldDatabase.GetSecondLeagueForCountry(countryId));
+            if (save.twoDivisions)
+                AddDivision(WorldDatabase.GetSecondLeagueForCountry(countryId));
 
             bool homeAcademy = CareerLeagueSystem.GetManagedClub(save)?.CountryId == countryId;
             foreach (var move in save.playerMoves ?? Array.Empty<CareerPlayerMove>())
             {
-                if (string.IsNullOrEmpty(move?.playerId)) continue;
+                if (string.IsNullOrEmpty(move?.playerId))
+                    continue;
                 string sourceId = CareerAgeSystem.SourceId(move.playerId);
                 if (!players.TryGetValue(sourceId, out var player))
                 {
-                    if (!homeAcademy) continue;
+                    if (!homeAcademy)
+                        continue;
                     player = AcademyProspect.FromRegistration(save, move)?.Player;
-                    if (player == null) continue;
+                    if (player == null)
+                        continue;
                     players[sourceId] = player;
                 }
                 player.ClubId = move.clubId ?? string.Empty;
@@ -62,7 +67,8 @@ namespace FC2026.Core
             var used = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < TeamSize; i++)
             {
-                if (string.IsNullOrEmpty(ids[i]) || !used.Add(ids[i])) return false;
+                if (string.IsNullOrEmpty(ids[i]) || !used.Add(ids[i]))
+                    return false;
                 var player = CareerTransferSystem.ResolvePlayer(save, ids[i]);
                 if (player == null || player.Position != CareerLineup.RoleForIndex(i, Formation) ||
                     WorldDatabase.GetClub(player.ClubId)?.CountryId != countryId)
@@ -73,9 +79,11 @@ namespace FC2026.Core
 
         internal static WorldPlayer[] Lineup(WorldPlayer[] pool, string[] ids = null)
         {
-            if (pool == null || pool.Length < TeamSize) return Array.Empty<WorldPlayer>();
+            if (pool == null || pool.Length < TeamSize)
+                return Array.Empty<WorldPlayer>();
             bool automatic = ids == null || ids.Length == 0;
-            if (!automatic && ids.Length != TeamSize) return Array.Empty<WorldPlayer>();
+            if (!automatic && ids.Length != TeamSize)
+                return Array.Empty<WorldPlayer>();
 
             var best = automatic ? CareerLineup.Select(pool, Formation) : null;
             var lineup = new WorldPlayer[TeamSize];

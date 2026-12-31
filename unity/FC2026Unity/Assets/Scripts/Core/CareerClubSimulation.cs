@@ -10,6 +10,9 @@ namespace FC2026.Core
     /// </summary>
     internal sealed class CareerClubSimulation
     {
+        private const int MinutesPerHalf = 45;
+        private const int MatchMinutes = 2 * MinutesPerHalf;
+
         private readonly int season, week, seed;
         private readonly string club, league, formation, mentality, nominee;
         private readonly bool twoDivisions;
@@ -43,82 +46,134 @@ namespace FC2026.Core
                 save.matchweek > WorldDatabase.MatchweeksPerSeason ||
                 !CareerDivisions.Valid(save) || !CareerLeagueSystem.IsClubInLeague(save, save.managedClubId))
                 return null;
+
             if (save.cupPending && (save.cupRound != CareerCupSystem.RoundForWeek(save.matchweek)
-                || CareerCupSystem.GetUserTie(save) == null)) return null;
+                || CareerCupSystem.GetUserTie(save) == null))
+                return null;
+
             var next = CareerLeagueSystem.GetNextFixture(save);
             if (!next.IsValid || next.OpponentClubId == save.managedClubId ||
-                !CareerLeagueSystem.IsClubInLeague(save, next.OpponentClubId)) return null;
+                !CareerLeagueSystem.IsClubInLeague(save, next.OpponentClubId))
+                return null;
 
             var starters = CareerLineup.Select(CareerTransferSystem.GetSquad(save, save.managedClubId),
                 save.formationId, save.nextStarterId);
             var opponents = CareerLineup.Select(CareerTransferSystem.GetSquad(save, next.OpponentClubId),
                 save.formationId);
-            if (starters.Any(p => p == null) || opponents.Any(p => p == null)) return null;
+            if (starters.Any(p => p == null) || opponents.Any(p => p == null))
+                return null;
+
             return new CareerClubSimulation(save, next, starters, opponents);
         }
 
-        private bool Matches(CareerClubSimulation other) => other != null &&
-            season == other.season && week == other.week && seed == other.seed && club == other.club &&
-            league == other.league && twoDivisions == other.twoDivisions &&
-            EndsSeason == other.EndsSeason && ClosesNationsCup == other.ClosesNationsCup &&
-            fixture.Kind == other.fixture.Kind && fixture.Round == other.fixture.Round &&
-            fixture.OpponentClubId == other.fixture.OpponentClubId && fixture.UserIsHome == other.fixture.UserIsHome &&
-            formation == other.formation && mentality == other.mentality && nominee == other.nominee &&
-            user.Players.SequenceEqual(other.user.Players) && opponent.Players.SequenceEqual(other.opponent.Players);
+        private bool Matches(CareerClubSimulation other)
+        {
+            // Recheck the fixture and both lineups after the confirmation dialog.
+            // A transfer, training session or tactic change invalidates the preview.
+            if (other == null || seed != other.seed || season != other.season || week != other.week ||
+                league != other.league || club != other.club || twoDivisions != other.twoDivisions)
+                return false;
+
+            if (fixture.Kind != other.fixture.Kind || fixture.Round != other.fixture.Round ||
+                fixture.OpponentClubId != other.fixture.OpponentClubId || fixture.UserIsHome != other.fixture.UserIsHome ||
+                EndsSeason != other.EndsSeason || ClosesNationsCup != other.ClosesNationsCup)
+                return false;
+
+            return formation == other.formation && mentality == other.mentality && nominee == other.nominee &&
+                user.Players.SequenceEqual(other.user.Players) && opponent.Players.SequenceEqual(other.opponent.Players);
+        }
+
+        private DeterministicRandom MatchRandom()
+        {
+            // The seed depends only on the fixture, so reloading cannot reroll it.
+            int round = fixture.Kind == CareerFixtureKind.Cup ? fixture.Round : 0;
+            uint key = unchecked((uint)(seed * 397 ^ season * 7919 ^ week * 104729 ^ round * 1000003));
+            return new DeterministicRandom(WorldHash.Combine(club + "|" + fixture.OpponentClubId, key));
+        }
 
         internal CareerMatchReport Simulate(CareerSaveData save)
         {
-            if (!Matches(Prepare(save))) return null;
+            if (!Matches(Prepare(save)))
+                return null;
 
-            // Match identity fixes the stream. Reloading or cancelling cannot
-            // reroll a fixture. Each minute uses the same draws for every tactic.
-            int round = fixture.Kind == CareerFixtureKind.Cup ? fixture.Round : 0;
-            uint key = unchecked((uint)(seed * 397 ^ season * 7919 ^ week * 104729 ^ round * 1000003));
-            var random = new DeterministicRandom(WorldHash.Combine(club + "|" + fixture.OpponentClubId, key));
+            var random = MatchRandom();
             var goals = new MatchGoalLog();
             var us = new Stats();
             var them = new Stats();
-            int bias = mentality == "Attacking" ? 1 : mentality == "Defensive" ? -1 : 0;
+            int bias = mentality switch
+            {
+                "Attacking" => 1,
+                "Defensive" => -1,
+                _ => 0
+            };
+
             int venue = fixture.UserIsHome ? 1 : -1;
             int control = Math.Clamp(50 + (user.Passing - opponent.Passing) / 2 + 2 * venue + 2 * bias, 28, 72);
+
+            // Attacking tactics create more chances but also expose our defence.
+            int ourChance = ShotChance(user, opponent, venue, 3 * bias);
+            int theirChance = ShotChance(opponent, user, -venue, 2 * bias);
             int ourMinutes = 0;
-            for (int minute = 0; minute < 90; minute++)
+            for (int minute = 0; minute < MatchMinutes; minute++)
             {
-                bool ours = random.Range(0, 100) < control;
-                if (ours) ourMinutes++;
-                var attack = ours ? user : opponent;
-                var defence = ours ? opponent : user;
-                var stats = ours ? us : them;
-                int advantage = attack.Attack - defence.Defence + (ours ? venue : -venue) * 2;
-                // Pushing forward creates extra chances and exposes the defence.
-                int chance = Math.Clamp(23 + advantage / 4 + (ours ? 3 : 2) * bias, 10, 39);
-                int play = random.Range(0, 100);
-                int shooter = attack.Pick(random, true);
-                int aim = random.Range(0, 100);
-                int finish = random.Range(0, 100);
-                int assist = attack.Pick(random, false, shooter);
-                int delivery = random.Range(0, 100);
-
-                if (play >= chance)
+                if (random.Range(0, 100) < control)
                 {
-                    if (play >= 66) (ours ? them : us).Tackles++;
-                    continue;
+                    ourMinutes++;
+                    PlayMinute(minute, user, opponent, ourChance, us, them, random, goals);
                 }
-                stats.Shots++;
-                var striker = attack.Players[shooter];
-                if (aim >= Math.Clamp(36 + (striker.Shooting - defence.Defence) / 3, 19, 58)) continue;
-                stats.OnTarget++;
-                if (finish >= Math.Clamp(32 + (striker.Shooting - defence.Keeper) / 2, 9, 61)) continue;
-
-                var provider = delivery < 75 ? attack.Players[assist].Identity : default;
-                string detail = delivery < 18 ? "Header" : provider.Known ? "Open play" : "Solo effort";
-                goals.Record(ours ? 1 : -1, minute / 45, minute, striker.Identity, provider, detail);
+                else
+                {
+                    PlayMinute(minute, opponent, user, theirChance, them, us, random, goals);
+                }
             }
 
-            var report = CareerMatchReport.Capture(save, fixture, goals.Goals, (ourMinutes * 100 + 45) / 90,
+            int possession = (ourMinutes * 100 + MinutesPerHalf) / MatchMinutes;
+            var report = CareerMatchReport.Capture(save, fixture, goals.Goals, possession,
                 us.Shots, them.Shots, us.OnTarget, them.OnTarget, us.Tackles, them.Tackles);
-            if (report != null) report.simulated = true;
+            if (report != null)
+                report.simulated = true;
             return report;
+        }
+
+        private static int ShotChance(Side attack, Side defence, int venue, int tacticalBonus)
+        {
+            int advantage = attack.Attack - defence.Defence + venue * 2;
+            return Math.Clamp(23 + advantage / 4 + tacticalBonus, 10, 39);
+        }
+
+        private static void PlayMinute(int minute, Side attack, Side defence, int chance,
+            Stats attackingStats, Stats defendingStats, DeterministicRandom random, MatchGoalLog goals)
+        {
+            // Always draw in this order, even for a minute with no shot. A change
+            // of tactics must not shift the random sequence for later minutes.
+            int play = random.Range(0, 100);
+            int shooter = attack.PickShooter(random);
+            int aim = random.Range(0, 100);
+            int finish = random.Range(0, 100);
+            int assist = attack.PickProvider(random, shooter);
+            int delivery = random.Range(0, 100);
+
+            if (play >= chance)
+            {
+                if (play >= 66)
+                    defendingStats.Tackles++;
+                return;
+            }
+
+            attackingStats.Shots++;
+            var striker = attack.Players[shooter];
+            int accuracy = Math.Clamp(36 + (striker.Shooting - defence.Defence) / 3, 19, 58);
+            if (aim >= accuracy)
+                return;
+
+            attackingStats.OnTarget++;
+            int conversion = Math.Clamp(32 + (striker.Shooting - defence.Keeper) / 2, 9, 61);
+            if (finish >= conversion)
+                return;
+
+            var provider = delivery < 75 ? attack.Players[assist].Identity : default;
+            string detail = delivery < 18 ? "Header" : provider.Known ? "Open play" : "Solo effort";
+            goals.Record(attack.Team, minute / MinutesPerHalf, minute, striker.Identity, provider, detail);
         }
 
         private sealed class Stats
@@ -148,6 +203,7 @@ namespace FC2026.Core
 
         private sealed class Side
         {
+            internal readonly int Team;
             internal readonly Starter[] Players;
             internal readonly int Passing, Attack, Defence, Keeper;
             private readonly int[] shots, passes;
@@ -155,6 +211,7 @@ namespace FC2026.Core
 
             internal Side(CareerSaveData save, WorldPlayer[] lineup, int team)
             {
+                Team = team;
                 var numbers = CareerLineup.MatchNumbers(lineup);
                 Players = new Starter[lineup.Length];
                 shots = new int[lineup.Length];
@@ -164,8 +221,11 @@ namespace FC2026.Core
                 {
                     int fit = team == 1 ? CareerFitnessSystem.StaminaPercent(save, lineup[i].Id) : 100;
                     var role = CareerLineup.RoleForIndex(i, save.formationId);
-                    var player = Players[i] = new Starter(lineup[i], team, numbers[i], fit, role);
-                    if (i == 0) continue;
+                    var player = new Starter(lineup[i], team, numbers[i], fit, role);
+                    Players[i] = player;
+                    if (i == 0)
+                        continue;
+
                     int threat = role == PlayerPosition.Forward ? 5 : role == PlayerPosition.Midfielder ? 2 : 1;
                     shots[i] = threat * Math.Max(1, player.Shooting);
                     passes[i] = (role == PlayerPosition.Midfielder ? 2 : 1) * Math.Max(1, player.Passing);
@@ -189,15 +249,23 @@ namespace FC2026.Core
                 Keeper = Players[0].Overall;
             }
 
-            // Weight chances by role and skill, excluding the keeper and
-            // excluding the scorer from the assist draw.
-            internal int Pick(DeterministicRandom random, bool shooting, int exclude = 0)
+            internal int PickShooter(DeterministicRandom random) => Pick(random, shots, totalShots, 0);
+
+            internal int PickProvider(DeterministicRandom random, int shooter) =>
+                Pick(random, passes, totalPasses, shooter);
+
+            // Slot zero is the keeper. A scorer cannot also earn the assist.
+            private static int Pick(DeterministicRandom random, int[] weights, int total, int exclude)
             {
-                var weights = shooting ? shots : passes;
-                int total = shooting ? totalShots : totalPasses;
                 int draw = random.Range(0, total - weights[exclude]);
                 for (int i = 1; i < weights.Length; i++)
-                    if (i != exclude && (draw -= weights[i]) < 0) return i;
+                {
+                    if (i == exclude)
+                        continue;
+                    draw -= weights[i];
+                    if (draw < 0)
+                        return i;
+                }
                 throw new InvalidOperationException("No eligible outfield player.");
             }
         }

@@ -49,19 +49,20 @@ namespace FC2026.Gameplay
             void AddPanel(Vector3 origin, Vector3 horizontal, Vector3 vertical, int columns, int rows)
             {
                 for (var y = 0; y <= rows; y++)
-                for (var x = 0; x <= columns; x++)
-                {
-                    var i = vertices.Count;
-                    vertices.Add(origin + horizontal * (x / (float)columns) + vertical * (y / (float)rows));
-                    grid.Add(new Vector2(x, y));
-                    if (x == 0 || y == 0) continue;
-                    triangles.Add(i - columns - 2);
-                    triangles.Add(i - 1);
-                    triangles.Add(i);
-                    triangles.Add(i - columns - 2);
-                    triangles.Add(i);
-                    triangles.Add(i - columns - 1);
-                }
+                    for (var x = 0; x <= columns; x++)
+                    {
+                        var i = vertices.Count;
+                        vertices.Add(origin + horizontal * (x / (float)columns) + vertical * (y / (float)rows));
+                        grid.Add(new Vector2(x, y));
+                        if (x == 0 || y == 0)
+                            continue;
+                        triangles.Add(i - columns - 2);
+                        triangles.Add(i - 1);
+                        triangles.Add(i);
+                        triangles.Add(i - columns - 2);
+                        triangles.Add(i);
+                        triangles.Add(i - columns - 1);
+                    }
             }
         }
 
@@ -83,7 +84,8 @@ namespace FC2026.Gameplay
 
         private void FixedUpdate()
         {
-            if (captured == null) return;
+            if (captured == null)
+                return;
             var body = captured.Body;
             var localPosition = transform.InverseTransformPoint(body.position);
             var localVelocity = transform.InverseTransformDirection(body.linearVelocity);
@@ -91,9 +93,12 @@ namespace FC2026.Gameplay
             var v = localVelocity;
             var radius = captured.WorldRadius;
             var normal = Vector3.zero;
-            if (p.z >= Depth - radius) normal.z = 1f;
-            if (Mathf.Abs(p.x) >= HalfWidth - radius) normal.x = Mathf.Sign(p.x);
-            if (p.y >= Height - radius) normal.y = 1f;
+            if (p.z >= Depth - radius)
+                normal.z = 1f;
+            if (Mathf.Abs(p.x) >= HalfWidth - radius)
+                normal.x = Mathf.Sign(p.x);
+            if (p.y >= Height - radius)
+                normal.y = 1f;
 
             // The pitch collider ends at the goal line. Let the ball settle on the apron.
             if (p.y < radius)
@@ -107,7 +112,8 @@ namespace FC2026.Gameplay
             p.x = Mathf.Clamp(p.x, radius - HalfWidth, HalfWidth - radius);
             p.y = Mathf.Min(p.y, Height - radius);
             p.z = Mathf.Clamp(p.z, radius, Depth - radius);
-            if (p.z <= radius && v.z < 0f) v.z = 0f;
+            if (p.z <= radius && v.z < 0f)
+                v.z = 0f;
             if (normal.sqrMagnitude > 0f)
             {
                 normal.Normalize();
@@ -124,13 +130,16 @@ namespace FC2026.Gameplay
                     body.angularVelocity *= 0.35f;
                 }
             }
-            if (p != localPosition) body.position = transform.TransformPoint(p);
-            if (v != localVelocity) body.linearVelocity = transform.TransformDirection(v);
+            if (p != localPosition)
+                body.position = transform.TransformPoint(p);
+            if (v != localVelocity)
+                body.linearVelocity = transform.TransformDirection(v);
         }
 
         private void LateUpdate()
         {
-            if (elapsed >= Duration) return;
+            if (elapsed >= Duration)
+                return;
             elapsed += Time.deltaTime;
             if (elapsed >= Duration)
             {
@@ -152,7 +161,8 @@ namespace FC2026.Gameplay
 
         private void OnDestroy()
         {
-            if (mesh != null) Destroy(mesh);
+            if (mesh != null)
+                Destroy(mesh);
         }
     }
 }

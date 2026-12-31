@@ -27,30 +27,30 @@ namespace FC2026.Gameplay
                 trim = Color.Lerp(trim, ink, 0.55f);
             var pixels = new Color32[Width * Height];
             for (var y = 0; y < Height; y++)
-            for (var x = 0; x < Width; x++)
-            {
-                var offset = Mathf.Abs(x % 128 - 64);
-                var seam = 64 - offset;
-                var color = primary;
-                if (seam < 8 + y / 28 || y < 4)
-                    color = trim;
-                else if (seam < 13 + y / 28)
-                    color = Color.Lerp(primary, trim, 0.45f);
-                else if (x < 128)
+                for (var x = 0; x < Width; x++)
                 {
-                    // A chevron for keepers and a tonal pinstripe for outfield shirts.
-                    if (keeper ? (y - offset / 2 + 128) % 16 < 6 : offset % 12 < 2)
-                        color = Color.Lerp(primary, trim, keeper ? 0.28f : 0.14f);
-                }
+                    var offset = Mathf.Abs(x % 128 - 64);
+                    var seam = 64 - offset;
+                    var color = primary;
+                    if (seam < 8 + y / 28 || y < 4)
+                        color = trim;
+                    else if (seam < 13 + y / 28)
+                        color = Color.Lerp(primary, trim, 0.45f);
+                    else if (x < 128)
+                    {
+                        // A chevron for keepers and a tonal pinstripe for outfield shirts.
+                        if (keeper ? (y - offset / 2 + 128) % 16 < 6 : offset % 12 < 2)
+                            color = Color.Lerp(primary, trim, keeper ? 0.28f : 0.14f);
+                    }
 
-                var collar = x < 128 ? Mathf.Max(0, 13 - offset / 2) : 0;
-                if (y >= Height - 5 - collar)
-                    color = trim;
-                if (y >= Height - 2 - collar)
-                    color = ink;
-                var fabric = ((x + y) & 1) == 0 ? 0.975f : 1f;
-                pixels[y * Width + x] = new Color(color.r * fabric, color.g * fabric, color.b * fabric, 1f);
-            }
+                    var collar = x < 128 ? Mathf.Max(0, 13 - offset / 2) : 0;
+                    if (y >= Height - 5 - collar)
+                        color = trim;
+                    if (y >= Height - 2 - collar)
+                        color = ink;
+                    var fabric = ((x + y) & 1) == 0 ? 0.975f : 1f;
+                    pixels[y * Width + x] = new Color(color.r * fabric, color.g * fabric, color.b * fabric, 1f);
+                }
 
             // A small two-colour shield sits over the left chest.
             for (var row = 0; row < 14; row++)
@@ -88,14 +88,14 @@ namespace FC2026.Gameplay
             {
                 var digit = i == count - 1 ? number % 10 : number / 10;
                 for (var row = 0; row < 7; row++)
-                for (var column = 0; column < 5; column++)
-                {
-                    if ((Digits[digit, row] & (16 >> column)) == 0)
-                        continue;
-                    for (var dy = 0; dy < sy; dy++)
-                    for (var dx = 0; dx < sx; dx++)
-                        pixels[(bottom + (6 - row) * sy + dy) * Width + left + (6 * i + column) * sx + dx] = ink;
-                }
+                    for (var column = 0; column < 5; column++)
+                    {
+                        if ((Digits[digit, row] & (16 >> column)) == 0)
+                            continue;
+                        for (var dy = 0; dy < sy; dy++)
+                            for (var dx = 0; dx < sx; dx++)
+                                pixels[(bottom + (6 - row) * sy + dy) * Width + left + (6 * i + column) * sx + dx] = ink;
+                    }
             }
         }
     }

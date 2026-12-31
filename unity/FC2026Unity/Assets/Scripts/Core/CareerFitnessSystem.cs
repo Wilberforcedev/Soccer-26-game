@@ -1,5 +1,4 @@
 using System;
-using FC2026.World;
 
 namespace FC2026.Core
 {
@@ -39,7 +38,8 @@ namespace FC2026.Core
         internal static int Fatigue(CareerSaveData save, CareerPlayerDevelopment record)
         {
             if (record == null || save == null || record.fitnessSeason != save.season ||
-                record.fitnessWeek < 1 || record.fitnessWeek > save.matchweek) return 0;
+                record.fitnessWeek < 1 || record.fitnessWeek > save.matchweek)
+                return 0;
             int weeks = save.matchweek - record.fitnessWeek;
             return Math.Clamp(record.fatigue - weeks * WeeklyRecovery, 0, MaxFatigue);
         }
@@ -60,9 +60,11 @@ namespace FC2026.Core
                 CareerDevelopmentSystem.EnsureDevelopment(save);
             foreach (var player in CareerLineup.Select(squad, save.formationId, save.nextStarterId))
             {
-                if (player == null) continue;
+                if (player == null)
+                    continue;
                 var record = CareerDevelopmentSystem.Find(save, player.Id);
-                if (record != null) AddLoad(save, record, StarterCost);
+                if (record != null)
+                    AddLoad(save, record, StarterCost);
             }
         }
     }

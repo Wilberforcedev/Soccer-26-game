@@ -1,4 +1,3 @@
-using FC2026.World;
 using UnityEngine;
 
 namespace FC2026.Core
@@ -37,8 +36,10 @@ namespace FC2026.Core
 
             if (GUI.Button(view.Back, confirmPromotion ? "CANCEL" : "BACK TO SQUAD", buttonStyle))
             {
-                if (confirmPromotion) confirmPromotion = false;
-                else academy = null;
+                if (confirmPromotion)
+                    confirmPromotion = false;
+                else
+                    academy = null;
                 return;
             }
             if (academy.Length == 0)
@@ -85,7 +86,8 @@ namespace FC2026.Core
             bool promote = GUI.Button(view.Promote, confirmPromotion ? "CONFIRM PROMOTION" : "PROMOTE TO FIRST TEAM",
                 primaryButtonStyle);
             GUI.enabled = enabled;
-            if (!promote) return;
+            if (!promote)
+                return;
             if (!confirmPromotion)
             {
                 confirmPromotion = true;

@@ -27,16 +27,19 @@ namespace FC2026.Core
 
         internal static string SourceId(string playerId)
         {
-            if (string.IsNullOrEmpty(playerId)) return playerId;
+            if (string.IsNullOrEmpty(playerId))
+                return playerId;
             int marker = playerId.LastIndexOf(Suffix, StringComparison.Ordinal);
             return marker > 0 ? playerId.Substring(0, marker) : playerId;
         }
 
         public static WorldPlayer Current(CareerSaveData save, WorldPlayer source, int intakeSeason = 1)
         {
-            if (source == null) return null;
+            if (source == null)
+                return null;
             var player = CareerTransferSystem.Clone(source);
-            if (save == null) return player;
+            if (save == null)
+                return player;
 
             int baseline = Math.Max(save.ageBaselineSeason, intakeSeason);
             long elapsed = Math.Max(0L, (long)save.season - baseline);
@@ -75,7 +78,8 @@ namespace FC2026.Core
             var key = (worldSeed, player.Id, player.ClubId, player.Name);
             if (!successorNames.TryGetValue(key, out string name))
             {
-                if (successorNames.Count >= 4096) successorNames.Clear();
+                if (successorNames.Count >= 4096)
+                    successorNames.Clear();
                 successorNames[key] = name = SuccessorName(player, root, suffix, generation, worldSeed);
             }
             player.Name = name;
@@ -109,7 +113,8 @@ namespace FC2026.Core
             string group = slot < 0 ? root : player.ClubId;
             var names = new DeterministicRandom(WorldHash.Combine(group + suffix + "|names", unchecked((uint)worldSeed)));
             var used = new HashSet<string>(StringComparer.Ordinal) { player.Name };
-            foreach (var member in squad) used.Add(member.Name);
+            foreach (var member in squad)
+                used.Add(member.Name);
 
             // Adjacent generations overlap. Use disjoint name pools and replay
             // at most one 25-player squad irrespective of the career length.
@@ -119,8 +124,10 @@ namespace FC2026.Core
                 for (int attempt = 0; attempt < 32; attempt++)
                 {
                     name = WorldNames.PersonName(style, names);
-                    if (WorldHash.Index(name, 2) == generation % 2 && used.Add(name)) break;
-                    if (attempt == 31) name += " " + (char)('A' + i) + ".";
+                    if (WorldHash.Index(name, 2) == generation % 2 && used.Add(name))
+                        break;
+                    if (attempt == 31)
+                        name += " " + (char)('A' + i) + ".";
                 }
             }
             return name;

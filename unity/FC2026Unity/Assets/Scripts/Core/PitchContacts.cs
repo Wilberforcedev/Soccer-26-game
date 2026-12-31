@@ -109,8 +109,10 @@ namespace FC2026.Core
 
         private void OnDestroy()
         {
-            if (mesh != null) Destroy(mesh);
-            if (material != null) Destroy(material);
+            if (mesh != null)
+                Destroy(mesh);
+            if (material != null)
+                Destroy(material);
         }
     }
 }

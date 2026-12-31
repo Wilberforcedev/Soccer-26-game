@@ -91,7 +91,8 @@ namespace FC2026.Core
                 for (int i = 0; i < count; i++)
                 {
                     var tie = ties[i] = new NationalTie { Home = teams[i * 2], Away = teams[i * 2 + 1] };
-                    if (tie.Home == null || tie.Away == null) continue;
+                    if (tie.Home == null || tie.Away == null)
+                        continue;
                     if (tie.Home.Id == CountryId(save))
                     {
                         if (round <= save.nations.results.Length)
@@ -133,9 +134,13 @@ namespace FC2026.Core
             var penalties = goalsFor == goalsAgainst ? Shootout(save, round, home, away) : default;
             return new NationalResult
             {
-                week = save.matchweek, opponentId = away.Id, simulated = simulated,
-                goalsFor = goalsFor, goalsAgainst = goalsAgainst,
-                pensFor = penalties.UserScore, pensAgainst = penalties.OpponentScore
+                week = save.matchweek,
+                opponentId = away.Id,
+                simulated = simulated,
+                goalsFor = goalsFor,
+                goalsAgainst = goalsAgainst,
+                pensFor = penalties.UserScore,
+                pensAgainst = penalties.OpponentScore
             };
         }
 
@@ -146,11 +151,15 @@ namespace FC2026.Core
                 CountryId(save) == null || save.season < 1 || save.matchweek < 1 ||
                 save.matchweek > WorldDatabase.MatchweeksPerSeason ||
                 cup.titles < 0 || cup.lastTitleSeason < cup.titles || cup.lastTitleSeason > save.season ||
-                (cup.lastTitleSeason == 0) != (cup.titles == 0)) return false;
+                (cup.lastTitleSeason == 0) != (cup.titles == 0))
+                return false;
             if (cup.starters.Length > 0 &&
-                !CareerNationalSelection.Valid(save, CountryId(save), cup.starters)) return false;
-            if (cup.results.Length == 0) return cup.lastTitleSeason != save.season;
-            if (cup.results.Any(result => result == null)) return false;
+                !CareerNationalSelection.Valid(save, CountryId(save), cup.starters))
+                return false;
+            if (cup.results.Length == 0)
+                return cup.lastTitleSeason != save.season;
+            if (cup.results.Any(result => result == null))
+                return false;
 
             var bracket = Draw(save);
             int previous = 0;
@@ -160,7 +169,8 @@ namespace FC2026.Core
                 var tie = bracket[i][0];
                 if (tie.Home?.Id != CountryId(save) || tie.Away == null || tie.Away.Id != result.opponentId ||
                     result.week < Math.Max(previous, Opens(i + 1)) || result.week > save.matchweek ||
-                    result.goalsFor < 0 || result.goalsAgainst < 0) return false;
+                    result.goalsFor < 0 || result.goalsAgainst < 0)
+                    return false;
                 var penalties = result.goalsFor == result.goalsAgainst
                     ? Shootout(save, i + 1, tie.Home, tie.Away) : default;
                 if (result.pensFor != penalties.UserScore || result.pensAgainst != penalties.OpponentScore)
@@ -175,10 +185,12 @@ namespace FC2026.Core
         {
             if (save?.nations == null || ids == null || Eliminated(save.nations) ||
                 save.nations.results.Length == Rounds ||
-                (ids.Length > 0 && !CareerNationalSelection.Valid(save, CountryId(save), ids))) return false;
+                (ids.Length > 0 && !CareerNationalSelection.Valid(save, CountryId(save), ids)))
+                return false;
             var previous = save.nations.starters;
             save.nations.starters = (string[])ids.Clone();
-            if (persist(save)) return true;
+            if (persist(save))
+                return true;
             save.nations.starters = previous;
             return false;
         }

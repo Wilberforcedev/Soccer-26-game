@@ -23,8 +23,12 @@ namespace FC2026.Core
 
         private void Quad(int a, int b, int c, int d)
         {
-            indices.Add(a); indices.Add(b); indices.Add(c);
-            indices.Add(a); indices.Add(c); indices.Add(d);
+            indices.Add(a);
+            indices.Add(b);
+            indices.Add(c);
+            indices.Add(a);
+            indices.Add(c);
+            indices.Add(d);
         }
 
         public void Strip(Vector3 a, Vector3 b, Vector3 c, Vector3 d, int swatch = 0)
@@ -60,8 +64,11 @@ namespace FC2026.Core
             {
                 var angle = i * Mathf.PI / 12f;
                 var edge = Vertex(center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.17f, 0);
-                if (i == 0) continue;
-                indices.Add(first); indices.Add(edge); indices.Add(edge - 1);
+                if (i == 0)
+                    continue;
+                indices.Add(first);
+                indices.Add(edge);
+                indices.Add(edge - 1);
             }
         }
 

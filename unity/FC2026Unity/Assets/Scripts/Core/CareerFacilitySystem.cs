@@ -19,7 +19,8 @@ namespace FC2026.Core
 
         public static int Level(CareerSaveData save, ClubFacility facility)
         {
-            if (save == null) return 0;
+            if (save == null)
+                return 0;
             return facility switch
             {
                 ClubFacility.TrainingGround => Math.Clamp(save.trainingGroundLevel, 0, MaxLevel),
@@ -30,7 +31,8 @@ namespace FC2026.Core
 
         public static int NextCost(ClubFacility facility, int level)
         {
-            if (level < 0 || level >= MaxLevel) return 0;
+            if (level < 0 || level >= MaxLevel)
+                return 0;
             int firstCost = facility switch
             {
                 ClubFacility.TrainingGround => 1_500_000,
@@ -126,8 +128,10 @@ namespace FC2026.Core
             int budget = save?.transferBudget ?? 0;
             int training = save?.trainingGroundLevel ?? 0;
             var intakes = save?.academyUpgradeSeasons;
-            if (!Upgrade(save, facility, expectedLevel, out message)) return false;
-            if (persist(save)) return true;
+            if (!Upgrade(save, facility, expectedLevel, out message))
+                return false;
+            if (persist(save))
+                return true;
 
             save.transferBudget = budget;
             save.trainingGroundLevel = training;

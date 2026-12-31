@@ -70,9 +70,12 @@ namespace FC2026.Core
             }
             review.DrawBody(layout, HomePossessionPercent, homeShots, awayShots,
                 homeShotsOnTarget, awayShotsOnTarget, homeTacklesWon, awayTacklesWon);
-            if (paused) DrawPauseActions(layout, font);
-            else if (halfTimePending) DrawHalfTimeActions(layout, font);
-            else DrawResult(layout, font);
+            if (paused)
+                DrawPauseActions(layout, font);
+            else if (halfTimePending)
+                DrawHalfTimeActions(layout, font);
+            else
+                DrawResult(layout, font);
         }
 
         private static string TacticName(MatchTacticPreset tactic) => tactic switch
@@ -95,8 +98,10 @@ namespace FC2026.Core
                     TextAnchor.MiddleCenter, true);
                 if (GUI.Button(layout.Action(3), confirmRestart ? "RESTART MATCH" : "LEAVE MATCH", review.Danger))
                 {
-                    if (confirmRestart) RestartMatch();
-                    else AbandonMatch();
+                    if (confirmRestart)
+                        RestartMatch();
+                    else
+                        AbandonMatch();
                     return;
                 }
                 if (GUI.Button(layout.Action(4), "CANCEL", review.Secondary))
@@ -114,9 +119,11 @@ namespace FC2026.Core
                 ApplyTeammateCpuDifficulty((MatchDifficultyPreset)(((int)selectedTeammateDifficulty + 1) % 3));
             var action = layout.Action(4);
             action.width = (action.width - layout.Gap) * .5f;
-            if (GUI.Button(action, "RESTART", review.Secondary)) confirmRestart = true;
+            if (GUI.Button(action, "RESTART", review.Secondary))
+                confirmRestart = true;
             action.x += action.width + layout.Gap;
-            if (GUI.Button(action, "LEAVE", review.Secondary)) confirmAbandon = true;
+            if (GUI.Button(action, "LEAVE", review.Secondary))
+                confirmAbandon = true;
         }
 
         private void DrawHalfTimeActions(MatchReviewLayout layout, int font)
@@ -144,14 +151,18 @@ namespace FC2026.Core
                     font, HubTheme.WarningColor, TextAnchor.MiddleCenter, true);
                 if (GUI.Button(layout.Action(3), confirmAbandon ? "CANCEL" : "TRY AGAIN", review.Primary))
                 {
-                    if (confirmAbandon) confirmAbandon = false;
-                    else CompleteCareerMatch();
+                    if (confirmAbandon)
+                        confirmAbandon = false;
+                    else
+                        CompleteCareerMatch();
                     return;
                 }
                 if (GUI.Button(layout.Action(4), confirmAbandon ? "DISCARD RESULT" : "LEAVE", review.Danger))
                 {
-                    if (confirmAbandon) CompleteCareerMatch(false);
-                    else confirmAbandon = true;
+                    if (confirmAbandon)
+                        CompleteCareerMatch(false);
+                    else
+                        confirmAbandon = true;
                 }
                 return;
             }

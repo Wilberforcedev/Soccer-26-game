@@ -74,11 +74,16 @@ namespace FC2026.Core
         {
             switch (round)
             {
-                case 1: return "ROUND OF 16";
-                case 2: return "QUARTER-FINAL";
-                case 3: return "SEMI-FINAL";
-                case 4: return "FINAL";
-                default: return string.Empty;
+                case 1:
+                    return "ROUND OF 16";
+                case 2:
+                    return "QUARTER-FINAL";
+                case 3:
+                    return "SEMI-FINAL";
+                case 4:
+                    return "FINAL";
+                default:
+                    return string.Empty;
             }
         }
 
@@ -86,11 +91,16 @@ namespace FC2026.Core
         {
             switch (round)
             {
-                case 1: return "R16";
-                case 2: return "QF";
-                case 3: return "SF";
-                case 4: return "FINAL";
-                default: return string.Empty;
+                case 1:
+                    return "R16";
+                case 2:
+                    return "QF";
+                case 3:
+                    return "SF";
+                case 4:
+                    return "FINAL";
+                default:
+                    return string.Empty;
             }
         }
 

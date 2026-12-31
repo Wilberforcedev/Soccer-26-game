@@ -9,9 +9,17 @@ public sealed class CareerAgeTests
     private static WorldPlayer Source(int age, PlayerPosition position = PlayerPosition.Defender) =>
         new()
         {
-            Id = "uga-00-p4", ClubId = "uga-00", Name = "Test Veteran",
-            Age = age, Position = position, Overall = 80, Pace = 74,
-            Agility = 70, Physical = 83, Passing = 72, FaceVariant = 4
+            Id = "uga-00-p4",
+            ClubId = "uga-00",
+            Name = "Test Veteran",
+            Age = age,
+            Position = position,
+            Overall = 80,
+            Pace = 74,
+            Agility = 70,
+            Physical = 83,
+            Passing = 72,
+            FaceVariant = 4
         };
 
     [Theory]

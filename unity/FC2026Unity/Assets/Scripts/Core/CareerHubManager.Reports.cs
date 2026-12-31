@@ -75,7 +75,8 @@ namespace FC2026.Core
                 var report = reports[index];
                 var opponent = WorldDatabase.GetClub(report.opponentClubId);
                 int margin = report.userGoals - report.opponentGoals;
-                if (margin == 0) margin = report.userPenalties - report.opponentPenalties;
+                if (margin == 0)
+                    margin = report.userPenalties - report.opponentPenalties;
                 string result = margin > 0 ? "W" : margin < 0 ? "L" : "D";
                 var color = margin > 0 ? HubTheme.PositiveColor
                     : margin < 0 ? HubTheme.DangerTextColor : HubTheme.GoldTextColor;
@@ -87,7 +88,8 @@ namespace FC2026.Core
                 reportView.Label(new Rect(row.x + badge, row.y, width, row.height * .54f),
                     opponent.Name, font, HubTheme.TextColor, TextAnchor.MiddleLeft);
                 string tag = report.cupRound == 0 ? "LGE" : "CUP " + CareerCupSystem.ShortRoundName(report.cupRound);
-                if (report.simulated) tag += "  SIM";
+                if (report.simulated)
+                    tag += "  SIM";
                 reportView.Label(new Rect(row.x + badge, row.y + row.height * .52f, width, row.height * .44f),
                     $"S{report.season}   W{report.matchweek}   {tag}", Mathf.Max(10, font - 2),
                     selected ? HubTheme.AccentTextColor : HubTheme.SecondaryTextColor, TextAnchor.MiddleLeft);

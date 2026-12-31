@@ -26,8 +26,10 @@ namespace FC2026.Tests
         public void TearDown()
         {
             CareerSaveSystem.Delete();
-            if (primary != null) PlayerPrefs.SetString(SaveKey, primary);
-            if (backup != null) PlayerPrefs.SetString(BackupKey, backup);
+            if (primary != null)
+                PlayerPrefs.SetString(SaveKey, primary);
+            if (backup != null)
+                PlayerPrefs.SetString(BackupKey, backup);
             PlayerPrefs.Save();
         }
     }

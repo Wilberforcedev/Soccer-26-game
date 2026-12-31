@@ -18,9 +18,11 @@ namespace FC2026.Core
 
         public static WorldLeague OtherLeague(CareerSaveData save)
         {
-            if (save == null || !save.twoDivisions) return null;
+            if (save == null || !save.twoDivisions)
+                return null;
             var league = CareerLeagueSystem.GetManagedLeague(save);
-            if (league == null) return null;
+            if (league == null)
+                return null;
             return IsSecond(league) ? WorldDatabase.GetLeagueForCountry(league.CountryId)
                 : WorldDatabase.GetSecondLeagueForCountry(league.CountryId);
         }
@@ -33,7 +35,8 @@ namespace FC2026.Core
                 (save.standings?.Length ?? 0) != 0 || (save.otherStandings?.Length ?? 0) != 0)
                 return;
             var other = OtherLeague(save);
-            if (other == null) return;
+            if (other == null)
+                return;
             save.standings = InitialTable(save.leagueId);
             save.otherStandings = InitialTable(other.Id);
             if (string.IsNullOrEmpty(save.managedClubId))
@@ -47,12 +50,14 @@ namespace FC2026.Core
         internal static bool Valid(CareerSaveData save)
         {
             var league = CareerLeagueSystem.GetManagedLeague(save);
-            if (league == null) return false;
+            if (league == null)
+                return false;
             if (!save.twoDivisions)
                 return !IsSecond(league) && (save.otherStandings?.Length ?? 0) == 0;
 
             if (save.cupPending && (save.cupRound < 1 ||
-                CareerCupSystem.RoundForWeek(save.matchweek) != save.cupRound)) return false;
+                CareerCupSystem.RoundForWeek(save.matchweek) != save.cupRound))
+                return false;
             var rounds = save.matchweek - 1 + (save.cupPending ? 1 : 0);
             return TablesValid(save.standings, save.otherStandings, league.CountryId, rounds)
                 && CareerLeagueSystem.IsClubInLeague(save, save.managedClubId);
@@ -62,7 +67,8 @@ namespace FC2026.Core
             string countryId, int rounds)
         {
             if (first?.Length != WorldDatabase.ClubsPerLeague ||
-                second?.Length != WorldDatabase.ClubsPerLeague || countryId == null) return false;
+                second?.Length != WorldDatabase.ClubsPerLeague || countryId == null)
+                return false;
 
             var seen = new HashSet<string>(StringComparer.Ordinal);
             return TableValid(first) && TableValid(second);
@@ -77,7 +83,8 @@ namespace FC2026.Core
                         row.losses < 0 || row.goalsFor < 0 || row.goalsAgainst < 0 ||
                         (long)row.wins + row.draws + row.losses != rounds ||
                         WorldDatabase.GetClub(row.clubId)?.CountryId != countryId ||
-                        !seen.Add(row.clubId)) return false;
+                        !seen.Add(row.clubId))
+                        return false;
                     goals += (long)row.goalsFor - row.goalsAgainst;
                     wins += row.wins - row.losses;
                 }
@@ -107,7 +114,8 @@ namespace FC2026.Core
             if (previous && HasHistory(save))
             {
                 bool wasSecond = save.lastDivision2.Any(row => row.clubId == save.managedClubId);
-                if (wasSecond != IsSecond(current)) other = !other;
+                if (wasSecond != IsSecond(current))
+                    other = !other;
             }
             return other ? OtherLeague(save) : current;
         }

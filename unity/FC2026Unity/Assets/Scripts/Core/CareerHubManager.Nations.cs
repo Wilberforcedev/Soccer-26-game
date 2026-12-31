@@ -18,8 +18,10 @@ namespace FC2026.Core
         private string NationalStatus()
         {
             var cup = save.nations;
-            if (Cup.Eliminated(cup)) return "Eliminated   •   View the draw";
-            if (cup.results.Length == Cup.Rounds) return "Champions   •   View the draw";
+            if (Cup.Eliminated(cup))
+                return "Eliminated   •   View the draw";
+            if (cup.results.Length == Cup.Rounds)
+                return "Champions   •   View the draw";
             int round = cup.results.Length + 1;
             return Cup.Ready(save) ? $"{Cup.Name(round)}   •   Select your XI or play"
                 : $"{Cup.Name(round)} opens in week {Cup.Opens(round)}";
@@ -45,7 +47,8 @@ namespace FC2026.Core
 
         internal void KickOffNational()
         {
-            if (nationalPreview == null || GetComponent<MatchManager3D>() != null) return;
+            if (nationalPreview == null || GetComponent<MatchManager3D>() != null)
+                return;
             nationalKickoff = nationalPreview;
             enabled = false;
             gameObject.AddComponent<MatchManager3D>();
@@ -62,7 +65,8 @@ namespace FC2026.Core
 
         internal void ReturnToNationsCup(bool recorded)
         {
-            if (save == null) return;
+            if (save == null)
+                return;
             showHomeScreen = false;
             showTournamentHub = true;
             OpenNationsCup();
@@ -82,7 +86,8 @@ namespace FC2026.Core
             GUI.Box(panel, GUIContent.none, panelStyle);
             if (GUI.Button(view.Back, "BACK", nationalButton))
             {
-                if (nationalPage == NationalPage.Overview) CloseNationsCup();
+                if (nationalPage == NationalPage.Overview)
+                    CloseNationsCup();
                 else
                 {
                     nationalPage = NationalPage.Overview;
@@ -99,9 +104,12 @@ namespace FC2026.Core
             HubLabel(view.Title, $"{title}   •   {name.ToUpperInvariant()}", view.Font * 1.19f, HubTheme.TextColor);
             HubLabel(view.Record, $"S{save.season}   W{save.matchweek}   •   TITLES {save.nations.titles}",
                 view.Font, HubTheme.GoldTextColor, TextAnchor.MiddleRight);
-            if (nationalPage == NationalPage.CallUps) DrawCallUps(view);
-            else if (nationalPage == NationalPage.Bracket) DrawNationalBracket(view);
-            else DrawNationalOverview(view);
+            if (nationalPage == NationalPage.CallUps)
+                DrawCallUps(view);
+            else if (nationalPage == NationalPage.Bracket)
+                DrawNationalBracket(view);
+            else
+                DrawNationalOverview(view);
         }
 
         private void NationalMessage(NationsLayout view, string hint)
@@ -190,17 +198,20 @@ namespace FC2026.Core
             int actions = finished ? 1 : nationalPreview == null ? 2 : 4;
             if (GUI.Button(view.Action(0, actions), "VIEW DRAW", nationalButton))
                 nationalPage = NationalPage.Bracket;
-            if (finished) return;
+            if (finished)
+                return;
             if (GUI.Button(view.Action(1, actions), "CALL-UPS", nationalButton))
                 OpenCallUps();
-            if (nationalPreview == null) return;
+            if (nationalPreview == null)
+                return;
             if (GUI.Button(view.Action(2, 4), "SIMULATE", nationalButton))
             {
                 nationalNotice = null;
                 nationalError = false;
                 nationalPage = NationalPage.ConfirmSimulation;
             }
-            if (GUI.Button(view.Action(3, 4), "KICK OFF", nationalPrimary)) KickOffNational();
+            if (GUI.Button(view.Action(3, 4), "KICK OFF", nationalPrimary))
+                KickOffNational();
         }
 
         private static Rect Section(Rect row, float start, float width) =>

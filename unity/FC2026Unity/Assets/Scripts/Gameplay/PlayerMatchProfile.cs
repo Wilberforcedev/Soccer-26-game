@@ -43,12 +43,18 @@ namespace FC2026.Gameplay
         public static string ToDisplayNames(this PlayerPlayStyle styles)
         {
             var names = new System.Collections.Generic.List<string>();
-            if (styles.Has(PlayerPlayStyle.Rapid)) names.Add("Rapid");
-            if (styles.Has(PlayerPlayStyle.Technical)) names.Add("Technical");
-            if (styles.Has(PlayerPlayStyle.FinesseShot)) names.Add("Finesse Shot");
-            if (styles.Has(PlayerPlayStyle.Intercept)) names.Add("Intercept");
-            if (styles.Has(PlayerPlayStyle.Aerial)) names.Add("Aerial");
-            if (styles.Has(PlayerPlayStyle.PingedPass)) names.Add("Pinged Pass");
+            if (styles.Has(PlayerPlayStyle.Rapid))
+                names.Add("Rapid");
+            if (styles.Has(PlayerPlayStyle.Technical))
+                names.Add("Technical");
+            if (styles.Has(PlayerPlayStyle.FinesseShot))
+                names.Add("Finesse Shot");
+            if (styles.Has(PlayerPlayStyle.Intercept))
+                names.Add("Intercept");
+            if (styles.Has(PlayerPlayStyle.Aerial))
+                names.Add("Aerial");
+            if (styles.Has(PlayerPlayStyle.PingedPass))
+                names.Add("Pinged Pass");
             return string.Join(" · ", names);
         }
     }

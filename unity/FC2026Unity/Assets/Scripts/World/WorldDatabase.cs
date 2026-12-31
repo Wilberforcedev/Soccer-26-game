@@ -505,15 +505,16 @@ namespace FC2026.World
 
         private static WorldFixture[] BuildFixtures(WorldClub[] clubs)
         {
-            if (clubs.Length != ClubsPerLeague) return Array.Empty<WorldFixture>();
+            if (clubs.Length != ClubsPerLeague)
+                return Array.Empty<WorldFixture>();
             const int perWeek = ClubsPerLeague / 2;
             var fixtures = new WorldFixture[MatchweeksPerSeason * perWeek];
             for (int week = 1; week <= MatchweeksPerSeason; week++)
-            for (int pair = 0; pair < perWeek; pair++)
-            {
-                var (home, away) = FixtureSlots(week, pair);
-                fixtures[(week - 1) * perWeek + pair] = new WorldFixture(week, clubs[home].Id, clubs[away].Id);
-            }
+                for (int pair = 0; pair < perWeek; pair++)
+                {
+                    var (home, away) = FixtureSlots(week, pair);
+                    fixtures[(week - 1) * perWeek + pair] = new WorldFixture(week, clubs[home].Id, clubs[away].Id);
+                }
             return fixtures;
         }
 

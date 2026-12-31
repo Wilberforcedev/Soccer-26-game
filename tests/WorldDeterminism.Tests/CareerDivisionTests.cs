@@ -12,7 +12,8 @@ public sealed class CareerDivisionTests
     {
         var save = new CareerSaveData
         {
-            twoDivisions = true, leagueId = second ? "uga-d2" : "uga-top",
+            twoDivisions = true,
+            leagueId = second ? "uga-d2" : "uga-top",
             managedClubId = second ? "uga-d2-04" : "uga-04"
         };
         League.EnsureStandings(save);
@@ -42,7 +43,8 @@ public sealed class CareerDivisionTests
             {
                 Assert.True(save.cupPending);
                 Assert.False(League.CompleteMatchweek(save, 1, 0));
-                if (week < 30) Assert.True(League.CompleteNextFixture(save, 1, 0));
+                if (week < 30)
+                    Assert.True(League.CompleteNextFixture(save, 1, 0));
             }
             Assert.All(save.standings.Concat(save.otherStandings), row => Assert.Equal(week, row.played));
         }
@@ -83,7 +85,8 @@ public sealed class CareerDivisionTests
             Assert.Contains(fixture.OpponentClubId, opponents);
             Assert.True(matches.Add((fixture.OpponentClubId, fixture.UserIsHome)));
             Assert.True(League.CompleteNextFixture(save, 1, 1));
-            if (save.cupPending) Assert.True(League.CompleteNextFixture(save, 1, 0));
+            if (save.cupPending)
+                Assert.True(League.CompleteNextFixture(save, 1, 0));
         }
         Assert.Equal(30, matches.Count);
         Assert.Equal(3, save.season);
@@ -106,7 +109,8 @@ public sealed class CareerDivisionTests
     public void ACorruptSecondTableCannotConsumeAPendingCupTie()
     {
         var save = NewCareer(true);
-        for (int i = 0; i < 8; i++) Assert.True(League.CompleteMatchweek(save, 1, 0));
+        for (int i = 0; i < 8; i++)
+            Assert.True(League.CompleteMatchweek(save, 1, 0));
         Assert.True(save.cupPending);
         save.otherStandings[0].played--;
         Assert.False(League.CompleteNextFixture(save, 2, 1));
@@ -123,7 +127,8 @@ public sealed class CareerDivisionTests
     {
         var save = NewCareer(true);
         var rows = save.standings;
-        for (int i = 0; i < 4; i++) rows[i].wins = 1;
+        for (int i = 0; i < 4; i++)
+            rows[i].wins = 1;
         rows[0].goalsFor = 2;
         rows[1].goalsFor = 5;
         rows[1].goalsAgainst = 3;

@@ -16,8 +16,10 @@ public sealed class CareerClubSimulationTests
     {
         var save = new CareerSaveData
         {
-            leagueId = "uga-top", managedClubId = home ? "uga-00" : "uga-15",
-            worldSeed = seed, twoDivisions = divisions
+            leagueId = "uga-top",
+            managedClubId = home ? "uga-00" : "uga-15",
+            worldSeed = seed,
+            twoDivisions = divisions
         };
         League.EnsureStandings(save);
         Cup.Normalize(save);
@@ -74,7 +76,8 @@ public sealed class CareerClubSimulationTests
                 }
                 CheckPlayer(goal.Scorer);
                 nomineeScored |= lineup[Array.IndexOf(numbers, goal.Scorer.Number)].Id == save.nextStarterId;
-                if (!goal.Assist.Known) continue;
+                if (!goal.Assist.Known)
+                    continue;
                 CheckPlayer(goal.Assist);
                 Assert.NotEqual(goal.Scorer.Number, goal.Assist.Number);
                 assists++;
@@ -100,7 +103,8 @@ public sealed class CareerClubSimulationTests
         for (int seed = 1; seed <= 128; seed++)
         {
             var save = Career(seed);
-            for (int i = 1; i < week; i++) Assert.True(League.CompleteNextFixture(save, 1, 0));
+            for (int i = 1; i < week; i++)
+                Assert.True(League.CompleteNextFixture(save, 1, 0));
             var squad = CareerTransferSystem.GetSquad(save, save.managedClubId);
             var starter = CareerLineup.Select(squad, save.formationId)[0];
             var reserve = squad.First(p => p.Position == PlayerPosition.Goalkeeper && p.Id != starter.Id);
@@ -115,7 +119,8 @@ public sealed class CareerClubSimulationTests
             Assert.Equal(100 - CareerFitnessSystem.StarterCost, CareerFitnessSystem.StaminaPercent(save, reserve.Id));
 
             var cup = CareerClubSimulation.Prepare(save).Simulate(save);
-            if (cup.userGoals != cup.opponentGoals) continue;
+            if (cup.userGoals != cup.opponentGoals)
+                continue;
             var pens = Cup.SimulateShootout(save, Cup.GetUserTie(save), 1);
             Assert.Equal((pens.UserScore, pens.OpponentScore), (cup.userPenalties, cup.opponentPenalties));
             Assert.Equal(cup.userGoals + cup.opponentGoals, cup.goals.Length);
@@ -202,7 +207,8 @@ public sealed class CareerClubSimulationTests
         var lastLeague = CareerClubSimulation.Prepare(save);
         Assert.Equal(!reachCupFinal, lastLeague.EndsSeason);
         Assert.Equal(!reachCupFinal, lastLeague.ClosesNationsCup);
-        if (reachCupFinal) Assert.True(League.CompleteNextFixture(save, 1, 1));
+        if (reachCupFinal)
+            Assert.True(League.CompleteNextFixture(save, 1, 1));
         var lastFixture = CareerClubSimulation.Prepare(save);
         Assert.True(lastFixture.EndsSeason);
         Assert.True(lastFixture.ClosesNationsCup);

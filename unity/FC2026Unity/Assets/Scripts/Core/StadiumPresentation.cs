@@ -81,7 +81,9 @@ namespace FC2026.Core
         {
             var texture = new Texture2D(16, 1, TextureFormat.RGBA32, false)
             {
-                name = "Stand palette", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
+                name = "Stand palette",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
             };
             texture.SetPixels32(new Color32[]
             {
@@ -204,8 +206,10 @@ namespace FC2026.Core
         {
             var shader = Shader.Find("Standard") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
             var material = new Material(shader) { color = color };
-            if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", smoothness);
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+            if (material.HasProperty("_Glossiness"))
+                material.SetFloat("_Glossiness", smoothness);
+            if (material.HasProperty("_Smoothness"))
+                material.SetFloat("_Smoothness", smoothness);
             return material;
         }
 

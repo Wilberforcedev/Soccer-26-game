@@ -30,7 +30,8 @@ namespace FC2026.Core
             var compact = panel.height < 440f || width < 520f;
             var headerY = DrawHeader(panel, clubSimulation == null ? "MATCH PREVIEW" : "SIMULATE MATCH?",
                 null, true, CloseMatchPreview);
-            if (!showMatchPreview) return;
+            if (!showMatchPreview)
+                return;
 
             var footerY = panel.yMax - (compact ? 56f : 66f);
             var heroHeight = footerY - headerY - (compact ? 46f : 64f);
@@ -78,7 +79,8 @@ namespace FC2026.Core
 
             var chipY = hero.yMax + 8f;
             DrawPreviewActions(x, footerY, width, compact ? 44f : 50f);
-            if (!showMatchPreview) return;
+            if (!showMatchPreview)
+                return;
             if (clubSimulation != null || simulationError)
             {
                 string prompt = clubSimulation == null ? "Check the fixture and both squads before simulating."
@@ -180,7 +182,8 @@ namespace FC2026.Core
 
         private void ConfirmClubSimulation()
         {
-            if (clubSimulation == null) return;
+            if (clubSimulation == null)
+                return;
             if (!CareerSaveSystem.TrySimulate(clubSimulation, out var updated))
             {
                 simulationError = true;

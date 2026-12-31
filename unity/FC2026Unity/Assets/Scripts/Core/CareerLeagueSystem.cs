@@ -57,7 +57,8 @@ namespace FC2026.Core
 
             EnsureStandings(save);
             var table = save.standings;
-            if (table?.Length != WorldDatabase.ClubsPerLeague) return default;
+            if (table?.Length != WorldDatabase.ClubsPerLeague)
+                return default;
             for (int pair = 0; pair < WorldDatabase.ClubsPerLeague / 2; pair++)
             {
                 var (home, away) = WorldDatabase.FixtureSlots(save.matchweek, pair);
@@ -69,23 +70,28 @@ namespace FC2026.Core
 
         public static WorldClub[] GetClubs(CareerSaveData save, bool otherDivision = false)
         {
-            if (save == null || (otherDivision && !save.twoDivisions)) return Array.Empty<WorldClub>();
-            if (!save.twoDivisions) return WorldDatabase.GetLeagueClubs(save.leagueId);
+            if (save == null || (otherDivision && !save.twoDivisions))
+                return Array.Empty<WorldClub>();
+            if (!save.twoDivisions)
+                return WorldDatabase.GetLeagueClubs(save.leagueId);
             EnsureStandings(save);
             var table = otherDivision ? save.otherStandings : save.standings;
-            if (table?.Length != WorldDatabase.ClubsPerLeague) return Array.Empty<WorldClub>();
+            if (table?.Length != WorldDatabase.ClubsPerLeague)
+                return Array.Empty<WorldClub>();
             var clubs = new WorldClub[table.Length];
             for (int i = 0; i < clubs.Length; i++)
             {
                 clubs[i] = WorldDatabase.GetClub(table[i]?.clubId);
-                if (clubs[i] == null) return Array.Empty<WorldClub>();
+                if (clubs[i] == null)
+                    return Array.Empty<WorldClub>();
             }
             return clubs;
         }
 
         public static bool IsClubInLeague(CareerSaveData save, string clubId)
         {
-            if (save == null || string.IsNullOrEmpty(clubId)) return false;
+            if (save == null || string.IsNullOrEmpty(clubId))
+                return false;
             return save.twoDivisions ? FindStanding(save.standings, clubId) != null
                 : IsClubInLeague(save.leagueId, clubId);
         }
@@ -155,11 +161,13 @@ namespace FC2026.Core
             if (save == null || homeGoals < 0 || awayGoals < 0 || homeClubId == awayClubId)
                 return false;
 
-            if (GetManagedLeague(save) == null) return false;
+            if (GetManagedLeague(save) == null)
+                return false;
             EnsureStandings(save);
             var home = FindStanding(save.standings, homeClubId);
             var away = FindStanding(save.standings, awayClubId);
-            if (home == null || away == null) return false;
+            if (home == null || away == null)
+                return false;
             RecordScore(home, away, homeGoals, awayGoals);
             return true;
         }
@@ -437,7 +445,8 @@ namespace FC2026.Core
 
         private static CareerClubStanding FindStanding(CareerClubStanding[] table, string clubId)
         {
-            if (table == null) return null;
+            if (table == null)
+                return null;
             for (var i = 0; i < table.Length; i++)
             {
                 var standing = table[i];

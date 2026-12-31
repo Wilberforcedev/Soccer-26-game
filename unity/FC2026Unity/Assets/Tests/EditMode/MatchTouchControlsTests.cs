@@ -187,7 +187,8 @@ public sealed class MatchTouchControlsTests
             for (var control = Radar; control < MatchControl.Count; control++)
             {
                 var area = controls.Area(control);
-                if (area.width <= 0f) continue;
+                if (area.width <= 0f)
+                    continue;
                 string label = $"{context} / {control}";
                 Assert.That(screen.Contains(area.min) && screen.Contains(area.max), Is.True, label);
                 Assert.That(area.Overlaps(board), Is.False, label);

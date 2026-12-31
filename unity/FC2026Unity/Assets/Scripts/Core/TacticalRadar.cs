@@ -21,7 +21,8 @@ namespace FC2026.Core
 
         public void Release()
         {
-            if (pitch != null) Object.Destroy(pitch);
+            if (pitch != null)
+                Object.Destroy(pitch);
         }
 
         // safe is in GUI coordinates. Reserve the joystick's full touch radius,
@@ -34,7 +35,8 @@ namespace FC2026.Core
             float room = Mathf.Min(board.xMin - safe.xMin - 16f,
                 (bottom - safe.yMin - 16f) * MapWidth / MapHeight);
             float width = Mathf.Min(room, Mathf.Clamp(safe.height * .23f, 72f, 132f));
-            if (width < 58f) return Rect.zero;
+            if (width < 58f)
+                return Rect.zero;
             return new Rect(safe.x + 8f, safe.y + 8f, width, width * MapHeight / MapWidth);
         }
 
@@ -48,18 +50,24 @@ namespace FC2026.Core
         public void Draw(Rect map, BallController ball, FootballPlayerController controlled, GUIStyle label,
             FootballPlayerController passPreview)
         {
-            if (map.width <= 0f || ball == null) return;
+            if (map.width <= 0f || ball == null)
+                return;
             if (collapsed)
             {
-                if (Application.isMobilePlatform) GUI.Box(HitArea(map), "MAP", label);
-                else if (GUI.Button(HitArea(map), "MAP", label)) Toggle();
+                if (Application.isMobilePlatform)
+                    GUI.Box(HitArea(map), "MAP", label);
+                else if (GUI.Button(HitArea(map), "MAP", label))
+                    Toggle();
                 return;
             }
             // Touch input is handled once in Update, independent of IMGUI mouse emulation.
-            if (!Application.isMobilePlatform && GUI.Button(map, GUIContent.none, GUIStyle.none)) Toggle();
-            if (Event.current.type != EventType.Repaint) return;
+            if (!Application.isMobilePlatform && GUI.Button(map, GUIContent.none, GUIStyle.none))
+                Toggle();
+            if (Event.current.type != EventType.Repaint)
+                return;
 
-            if (pitch == null) pitch = CreatePitch();
+            if (pitch == null)
+                pitch = CreatePitch();
             Color previous = GUI.color;
             GUI.color = Color.white;
             GUI.DrawTexture(map, pitch);
@@ -68,7 +76,8 @@ namespace FC2026.Core
             for (int i = 0; i < players.Count; i++)
             {
                 var player = players[i];
-                if (player == null || !player.isActiveAndEnabled) continue;
+                if (player == null || !player.isActiveAndEnabled)
+                    continue;
                 bool home = player.TeamId == 1;
                 Marker(Project(map, player.transform.position), size, home,
                     home ? new Color32(70, 221, 245, 255) : new Color32(255, 125, 96, 255));
@@ -116,23 +125,24 @@ namespace FC2026.Core
             const int h = (int)MapHeight * 2;
             var surface = new Texture2D(w, h, TextureFormat.RGBA32, false)
             {
-                name = "Tactical radar", wrapMode = TextureWrapMode.Clamp
+                name = "Tactical radar",
+                wrapMode = TextureWrapMode.Clamp
             };
             var pixels = new Color32[w * h];
             for (int row = 0; row < h; row++)
-            for (int col = 0; col < w; col++)
-            {
-                float x = Mathf.Abs((col + .5f) * .5f - MapWidth / 2f);
-                float z = Mathf.Abs((row + .5f) * .5f - MapHeight / 2f);
-                float end = Length / 2f - z;
-                bool marked = (x <= Width / 2f + .5f && end >= -.5f &&
-                    (Mathf.Abs(x - Width / 2f) <= .5f || Mathf.Abs(end) <= .5f || z <= .5f ||
-                     Mathf.Abs(Mathf.Sqrt(x * x + z * z) - 9.15f) <= .5f ||
-                     (x <= 20.66f && end <= 17f && (x >= 19.66f || end >= 16f)))) ||
-                    (x <= PitchBoundary.GoalWidth / 2f && end < 0f && end >= -2f);
-                pixels[row * w + col] = marked
-                    ? new Color32(174, 217, 213, 190) : new Color32(5, 24, 39, 184);
-            }
+                for (int col = 0; col < w; col++)
+                {
+                    float x = Mathf.Abs((col + .5f) * .5f - MapWidth / 2f);
+                    float z = Mathf.Abs((row + .5f) * .5f - MapHeight / 2f);
+                    float end = Length / 2f - z;
+                    bool marked = (x <= Width / 2f + .5f && end >= -.5f &&
+                        (Mathf.Abs(x - Width / 2f) <= .5f || Mathf.Abs(end) <= .5f || z <= .5f ||
+                         Mathf.Abs(Mathf.Sqrt(x * x + z * z) - 9.15f) <= .5f ||
+                         (x <= 20.66f && end <= 17f && (x >= 19.66f || end >= 16f)))) ||
+                        (x <= PitchBoundary.GoalWidth / 2f && end < 0f && end >= -2f);
+                    pixels[row * w + col] = marked
+                        ? new Color32(174, 217, 213, 190) : new Color32(5, 24, 39, 184);
+                }
             surface.SetPixels32(pixels);
             surface.Apply(false, true);
             return surface;

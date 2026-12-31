@@ -62,7 +62,8 @@ namespace FC2026.Core
         {
             for (int i = (int)MatchControl.Shoot; i < contacts.Length; i++)
             {
-                if (i == (int)MatchControl.Sprint) continue;
+                if (i == (int)MatchControl.Sprint)
+                    continue;
                 contacts[i].Finger = null;
                 contacts[i].Tapped = false;
             }
@@ -115,10 +116,14 @@ namespace FC2026.Core
             Place(MatchControl.Switch, 1, 2);
             Place(carrying && crossAvailable ? MatchControl.Cross : MatchControl.Chip, 0, 3);
             Place(MatchControl.Finesse, 1, 3);
-            if (carrying) Place(MatchControl.Shield, compact ? 2 : 0, compact ? 2 : 4);
-            if (carrying || canQueueFinish) Place(MatchControl.Low, compact ? 2 : 1, compact ? 3 : 4);
-            if (defending) Place(MatchControl.Jockey, 2, 0);
-            if (context == TouchContext.Supporting) Place(MatchControl.Run, 2, 0);
+            if (carrying)
+                Place(MatchControl.Shield, compact ? 2 : 0, compact ? 2 : 4);
+            if (carrying || canQueueFinish)
+                Place(MatchControl.Low, compact ? 2 : 1, compact ? 3 : 4);
+            if (defending)
+                Place(MatchControl.Jockey, 2, 0);
+            if (context == TouchContext.Supporting)
+                Place(MatchControl.Run, 2, 0);
             if (carrying)
             {
                 Place(MatchControl.Dink, 2, 0);
@@ -142,16 +147,20 @@ namespace FC2026.Core
                 bool stick = i == (int)MatchControl.Stick;
                 if (began)
                 {
-                    if (contact.Finger.HasValue) continue;
+                    if (contact.Finger.HasValue)
+                        continue;
                     if (stick)
                     {
                         if (!safe.Contains(point) || point.x >= safe.x + safe.width * .44f ||
-                            (point - StickCenter).sqrMagnitude > radius * radius * 2.6f) continue;
+                            (point - StickCenter).sqrMagnitude > radius * radius * 2.6f)
+                            continue;
                     }
-                    else if (!contact.Area.Contains(point)) continue;
+                    else if (!contact.Area.Contains(point))
+                        continue;
                     contact.Finger = finger;
                 }
-                else if (contact.Finger != finger) continue;
+                else if (contact.Finger != finger)
+                    continue;
 
                 contact.Seen = true;
                 if (phase == TouchPhase.Canceled || (!stick && contact.Area.width <= 0f))
@@ -178,7 +187,8 @@ namespace FC2026.Core
             // Android may drop a contact without sending Ended on interruptions.
             for (int i = 0; i < contacts.Length; i++)
             {
-                if (!contacts[i].Finger.HasValue || contacts[i].Seen) continue;
+                if (!contacts[i].Finger.HasValue || contacts[i].Seen)
+                    continue;
                 contacts[i].Finger = null;
                 contacts[i].Canceled = true;
             }

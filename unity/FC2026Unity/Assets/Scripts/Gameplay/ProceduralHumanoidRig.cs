@@ -280,7 +280,8 @@ namespace FC2026.Gameplay
                     indices[index++] = i;
                     indices[index++] = row == rows - 1 ? top : i + sides;
                     indices[index++] = next;
-                    if (row == rows - 1) continue;
+                    if (row == rows - 1)
+                        continue;
                     indices[index++] = next;
                     indices[index++] = i + sides;
                     indices[index++] = next + sides;
@@ -321,7 +322,8 @@ namespace FC2026.Gameplay
             }
             if (faceTexture == null)
                 faceTexture = Resources.Load<Texture2D>("PlayerFaces/face_02");
-            if (faceTexture == null) return;
+            if (faceTexture == null)
+                return;
 
             var region = atlas ? PortraitUV(faceVariantIndex) : new Rect(.12f, .06f, .76f, .88f);
             var centre = region.center;
@@ -371,18 +373,18 @@ namespace FC2026.Gameplay
             }
 
             for (var ring = 1; ring < rings; ring++)
-            for (var side = 0; side < sides; side++)
-            {
-                var next = (side + 1) % sides;
-                var inner = 1 + (ring - 1) * sides;
-                var outer = 1 + ring * sides;
-                triangles[triangle++] = inner + side;
-                triangles[triangle++] = outer + side;
-                triangles[triangle++] = outer + next;
-                triangles[triangle++] = inner + side;
-                triangles[triangle++] = outer + next;
-                triangles[triangle++] = inner + next;
-            }
+                for (var side = 0; side < sides; side++)
+                {
+                    var next = (side + 1) % sides;
+                    var inner = 1 + (ring - 1) * sides;
+                    var outer = 1 + ring * sides;
+                    triangles[triangle++] = inner + side;
+                    triangles[triangle++] = outer + side;
+                    triangles[triangle++] = outer + next;
+                    triangles[triangle++] = inner + side;
+                    triangles[triangle++] = outer + next;
+                    triangles[triangle++] = inner + next;
+                }
 
             var mesh = TrackRuntimeAsset(new Mesh { name = "Textured Player Face" });
             mesh.vertices = vertices;
@@ -488,8 +490,8 @@ namespace FC2026.Gameplay
             var texture = new Texture2D(size, size, TextureFormat.RGB24, true) { name = name, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
             var colors = new Color[size * size];
             for (var y = 0; y < size; y++)
-            for (var x = 0; x < size; x++)
-                colors[y * size + x] = pixel(x, y);
+                for (var x = 0; x < size; x++)
+                    colors[y * size + x] = pixel(x, y);
             texture.SetPixels(colors);
             texture.Apply(true, true);
             return texture;
@@ -506,15 +508,15 @@ namespace FC2026.Gameplay
             var triangles = new int[(rings.Length - 1) * sides * 6 + sides * 6];
 
             for (var ring = 0; ring < rings.Length; ring++)
-            for (var side = 0; side <= sides; side++)
-            {
-                var angle = (side % sides) * Mathf.PI * 2f / sides;
-                vertices[ring * stride + side] = new Vector3(
-                    Mathf.Cos(angle) * rings[ring].y * WidthScale,
-                    rings[ring].x * HeightScale,
-                    (Mathf.Sin(angle) * rings[ring].z + rings[ring].w) * WidthScale);
-                uvs[ring * stride + side] = new Vector2(side / (float)sides, ring / (float)(rings.Length - 1));
-            }
+                for (var side = 0; side <= sides; side++)
+                {
+                    var angle = (side % sides) * Mathf.PI * 2f / sides;
+                    vertices[ring * stride + side] = new Vector3(
+                        Mathf.Cos(angle) * rings[ring].y * WidthScale,
+                        rings[ring].x * HeightScale,
+                        (Mathf.Sin(angle) * rings[ring].z + rings[ring].w) * WidthScale);
+                    uvs[ring * stride + side] = new Vector2(side / (float)sides, ring / (float)(rings.Length - 1));
+                }
 
             var bottomCenter = vertices.Length - 2;
             var topCenter = vertices.Length - 1;
@@ -526,20 +528,20 @@ namespace FC2026.Gameplay
 
             var index = 0;
             for (var ring = 0; ring < rings.Length - 1; ring++)
-            for (var side = 0; side < sides; side++)
-            {
-                var next = side + 1;
-                var lower = ring * stride + side;
-                var lowerNext = ring * stride + next;
-                var upper = (ring + 1) * stride + side;
-                var upperNext = (ring + 1) * stride + next;
-                triangles[index++] = lower;
-                triangles[index++] = upper;
-                triangles[index++] = upperNext;
-                triangles[index++] = lower;
-                triangles[index++] = upperNext;
-                triangles[index++] = lowerNext;
-            }
+                for (var side = 0; side < sides; side++)
+                {
+                    var next = side + 1;
+                    var lower = ring * stride + side;
+                    var lowerNext = ring * stride + next;
+                    var upper = (ring + 1) * stride + side;
+                    var upperNext = (ring + 1) * stride + next;
+                    triangles[index++] = lower;
+                    triangles[index++] = upper;
+                    triangles[index++] = upperNext;
+                    triangles[index++] = lower;
+                    triangles[index++] = upperNext;
+                    triangles[index++] = lowerNext;
+                }
 
             for (var side = 0; side < sides; side++)
             {

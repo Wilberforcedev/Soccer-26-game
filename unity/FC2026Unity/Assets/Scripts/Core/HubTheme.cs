@@ -412,16 +412,16 @@ namespace FC2026.Core
             var radius = size * 0.5f - 1f;
             var rimStart = radius - Mathf.Max(2f, size * 0.045f);
             for (var y = 0; y < size; y++)
-            for (var x = 0; x < size; x++)
-            {
-                var dx = x - center;
-                var dy = y - center;
-                var distance = Mathf.Sqrt(dx * dx + dy * dy);
-                var alpha = Mathf.Clamp01(radius - distance + 0.75f);
-                var color = distance >= rimStart ? edge : fill;
-                texture.SetPixel(x, y, new Color(color.r / 255f, color.g / 255f, color.b / 255f,
-                    color.a / 255f * alpha));
-            }
+                for (var x = 0; x < size; x++)
+                {
+                    var dx = x - center;
+                    var dy = y - center;
+                    var distance = Mathf.Sqrt(dx * dx + dy * dy);
+                    var alpha = Mathf.Clamp01(radius - distance + 0.75f);
+                    var color = distance >= rimStart ? edge : fill;
+                    texture.SetPixel(x, y, new Color(color.r / 255f, color.g / 255f, color.b / 255f,
+                        color.a / 255f * alpha));
+                }
 
             texture.Apply(false, true);
             CircleCache[(fill, edge)] = texture;
@@ -454,18 +454,18 @@ namespace FC2026.Core
             var cy = size * 0.50f;
             var otherY = size * 0.76f;
             for (var y = 0; y < size; y++)
-            for (var x = 0; x < size; x++)
-            {
-                var px = x + 0.5f;
-                var py = y + 0.5f;
-                var d1 = (px - ax) * (ay - otherY) - (ax - ax) * (py - otherY);
-                var d2 = (px - cx) * (otherY - cy) - (ax - cx) * (py - cy);
-                var d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay);
-                var hasNegative = d1 < 0f || d2 < 0f || d3 < 0f;
-                var hasPositive = d1 > 0f || d2 > 0f || d3 > 0f;
-                var inside = !(hasNegative && hasPositive);
-                texture.SetPixel(x, y, new Color(1f, 1f, 1f, inside ? 1f : 0f));
-            }
+                for (var x = 0; x < size; x++)
+                {
+                    var px = x + 0.5f;
+                    var py = y + 0.5f;
+                    var d1 = (px - ax) * (ay - otherY) - (ax - ax) * (py - otherY);
+                    var d2 = (px - cx) * (otherY - cy) - (ax - cx) * (py - cy);
+                    var d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay);
+                    var hasNegative = d1 < 0f || d2 < 0f || d3 < 0f;
+                    var hasPositive = d1 > 0f || d2 > 0f || d3 > 0f;
+                    var inside = !(hasNegative && hasPositive);
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, inside ? 1f : 0f));
+                }
             texture.Apply(false, true);
             playGlyphTexture = texture;
             return playGlyphTexture;
@@ -614,13 +614,13 @@ namespace FC2026.Core
             var center = (size - 1) * 0.5f;
             var radius = size * 0.5f - 0.5f;
             for (var y = 0; y < size; y++)
-            for (var x = 0; x < size; x++)
-            {
-                var dx = x - center;
-                var dy = y - center;
-                var distance = Mathf.Sqrt(dx * dx + dy * dy);
-                texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha(distance, radius)));
-            }
+                for (var x = 0; x < size; x++)
+                {
+                    var dx = x - center;
+                    var dy = y - center;
+                    var distance = Mathf.Sqrt(dx * dx + dy * dy);
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha(distance, radius)));
+                }
 
             texture.Apply(false, true);
             return texture;
@@ -671,14 +671,14 @@ namespace FC2026.Core
                 stageGlow = NewTexture(size);
                 var center = (size - 1) * 0.5f;
                 for (var y = 0; y < size; y++)
-                for (var x = 0; x < size; x++)
-                {
-                    var dx = (x - center) / (size * 0.5f);
-                    var dy = (y - center) / (size * 0.5f);
-                    var distance = Mathf.Sqrt(dx * dx + dy * dy);
-                    var falloff = Mathf.Clamp01(1f - distance);
-                    stageGlow.SetPixel(x, y, new Color(1f, 1f, 1f, falloff * falloff * 0.9f));
-                }
+                    for (var x = 0; x < size; x++)
+                    {
+                        var dx = (x - center) / (size * 0.5f);
+                        var dy = (y - center) / (size * 0.5f);
+                        var distance = Mathf.Sqrt(dx * dx + dy * dy);
+                        var falloff = Mathf.Clamp01(1f - distance);
+                        stageGlow.SetPixel(x, y, new Color(1f, 1f, 1f, falloff * falloff * 0.9f));
+                    }
                 stageGlow.Apply(false, true);
             }
 
@@ -688,14 +688,14 @@ namespace FC2026.Core
                 vignette = NewTexture(size);
                 var center = (size - 1) * 0.5f;
                 for (var y = 0; y < size; y++)
-                for (var x = 0; x < size; x++)
-                {
-                    var dx = (x - center) / (size * 0.5f);
-                    var dy = (y - center) / (size * 0.5f);
-                    var distance = Mathf.Sqrt(dx * dx + dy * dy) * 0.72f;
-                    vignette.SetPixel(x, y, new Color(0f, 0f, 0f,
-                        Mathf.Clamp01((distance - 0.55f) / 0.45f) * 0.9f));
-                }
+                    for (var x = 0; x < size; x++)
+                    {
+                        var dx = (x - center) / (size * 0.5f);
+                        var dy = (y - center) / (size * 0.5f);
+                        var distance = Mathf.Sqrt(dx * dx + dy * dy) * 0.72f;
+                        vignette.SetPixel(x, y, new Color(0f, 0f, 0f,
+                            Mathf.Clamp01((distance - 0.55f) / 0.45f) * 0.9f));
+                    }
                 vignette.Apply(false, true);
             }
         }

@@ -66,7 +66,8 @@ namespace FC2026.Core
 
         internal static string GoalDetail(MatchGoal goal)
         {
-            if (!goal.Assist.Known) return goal.Detail;
+            if (!goal.Assist.Known)
+                return goal.Detail;
             var prefix = goal.Detail.Length > 0 ? goal.Detail + "   •   " : "";
             return $"{prefix}Assist  #{goal.Assist.Number}  {goal.Assist.Name}";
         }
@@ -111,8 +112,10 @@ namespace FC2026.Core
                 showGoals = false;
             if (GUI.Button(layout.GoalsTab, $"GOALS  ({Goals.Count})", showGoals ? Primary : Secondary))
                 showGoals = true;
-            if (showGoals) DrawGoalList(layout, font);
-            else DrawStats(layout.Content, font, possession, homeShots, awayShots,
+            if (showGoals)
+                DrawGoalList(layout, font);
+            else
+                DrawStats(layout.Content, font, possession, homeShots, awayShots,
                 homeOnTarget, awayOnTarget, homeTackles, awayTackles);
         }
 
@@ -134,7 +137,8 @@ namespace FC2026.Core
                 awayTeamName.ToUpperInvariant(), font * 1.17f, HubTheme.DangerTextColor, TextAnchor.MiddleRight);
             var last = Goals.Count == 0 ? null : Goals[Goals.Count - 1];
             var score = new Rect(area.center.x - side, area.y, side * 2f, area.height);
-            if (penalties != null) score.height *= .65f;
+            if (penalties != null)
+                score.height *= .65f;
             Label(score, $"{last?.HomeScore ?? 0} — {last?.AwayScore ?? 0}", font * 2.08f, HubTheme.TextColor);
             if (penalties != null)
                 Label(new Rect(score.x, score.yMax, score.width, area.yMax - score.yMax),
@@ -211,12 +215,15 @@ namespace FC2026.Core
                     $"{goal.HomeScore} – {goal.AwayScore}", font, color, TextAnchor.MiddleRight);
                 HubTheme.Divider(new Rect(area.x, area.yMax - 1f, area.width, 1f), HubTheme.TableHeaderColor);
             }
-            if (layout.Pages == 1) return;
+            if (layout.Pages == 1)
+                return;
             var pager = layout.Pager;
             var button = new Rect(pager.x, pager.y, pager.width * .32f, pager.height);
-            if (goalPage > 0 && GUI.Button(button, "NEWER", Secondary)) goalPage--;
+            if (goalPage > 0 && GUI.Button(button, "NEWER", Secondary))
+                goalPage--;
             button.x = pager.xMax - button.width;
-            if (goalPage + 1 < layout.Pages && GUI.Button(button, "OLDER", Secondary)) goalPage++;
+            if (goalPage + 1 < layout.Pages && GUI.Button(button, "OLDER", Secondary))
+                goalPage++;
             Label(new Rect(pager.x + button.width, pager.y, pager.width - button.width * 2f, pager.height),
                 $"{goalPage + 1} / {layout.Pages}", font, HubTheme.TextColor);
         }

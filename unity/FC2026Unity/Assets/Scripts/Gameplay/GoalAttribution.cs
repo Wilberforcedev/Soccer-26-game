@@ -33,7 +33,8 @@ namespace FC2026.Gameplay
         // an untargeted cross. Another player touching it breaks that link.
         internal void Contact(T player)
         {
-            if (passer == null || shooter != null) return;
+            if (passer == null || shooter != null)
+                return;
             if (player == passer || team(player) != team(passer) ||
                 (receiver != null && receiver != player))
                 Reset();
@@ -43,7 +44,8 @@ namespace FC2026.Gameplay
 
         internal void Control(T player)
         {
-            if (shooter != null) Reset();  // A rebound is not a pass.
+            if (shooter != null)
+                Reset();  // A rebound is not a pass.
             Contact(player);
         }
 
@@ -59,7 +61,8 @@ namespace FC2026.Gameplay
         {
             // Break a cross rebounding off the frame, but keep a shot that
             // glances in off the post or a keeper until the next deliberate play.
-            if (shooter == null) Reset();
+            if (shooter == null)
+                Reset();
         }
 
         internal (T? scorer, T? assist, string detail) Credit(int teamId, T? lastTouch)

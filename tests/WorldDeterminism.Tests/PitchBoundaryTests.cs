@@ -121,10 +121,10 @@ public sealed class PitchBoundaryTests
     [InlineData(-1f, -1f)]
     public void FirstExitWinsAtEveryCorner(float side, float end)
     {
-        Assert.Equal(PitchExit.Touchline, PitchBoundary.Classify(34*side, 1, 52*end,
-            35*side, 1, 53*end, .11f, out var z));
-        Assert.InRange(z*end, 52.10f, 52.12f);
-        Assert.Equal(PitchExit.GoalLine, PitchBoundary.Classify(33*side, 1, 52.5f*end,
-            35*side, 1, 53*end, .11f, out _));
+        Assert.Equal(PitchExit.Touchline, PitchBoundary.Classify(34 * side, 1, 52 * end,
+            35 * side, 1, 53 * end, .11f, out var z));
+        Assert.InRange(z * end, 52.10f, 52.12f);
+        Assert.Equal(PitchExit.GoalLine, PitchBoundary.Classify(33 * side, 1, 52.5f * end,
+            35 * side, 1, 53 * end, .11f, out _));
     }
 }

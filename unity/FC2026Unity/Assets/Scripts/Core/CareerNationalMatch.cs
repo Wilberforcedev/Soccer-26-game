@@ -35,9 +35,11 @@ namespace FC2026.Core
 
         internal static CareerNationalMatch Prepare(CareerSaveData save)
         {
-            if (save == null || !CareerNationsCup.Valid(save) || !CareerNationsCup.Ready(save)) return null;
+            if (save == null || !CareerNationsCup.Valid(save) || !CareerNationsCup.Ready(save))
+                return null;
             var tie = CareerNationsCup.Draw(save)[save.nations.results.Length][0];
-            if (tie.Home == null || tie.Away == null) return null;
+            if (tie.Home == null || tie.Away == null)
+                return null;
             var home = CareerNationalSelection.Lineup(CareerNationalSelection.Pool(save, tie.Home.Id), save.nations.starters);
             var away = CareerNationalSelection.Lineup(CareerNationalSelection.Pool(save, tie.Away.Id));
             return home.Length == 11 && away.Length == 11 ? new CareerNationalMatch(save, tie, home, away) : null;
@@ -58,7 +60,8 @@ namespace FC2026.Core
             // selection, attach it to another tie, or count a title twice.
             var current = Prepare(save);
             if (current == null || current.Home.Id != Home.Id || current.Away.Id != Away.Id ||
-                !SamePlayers(HomeXI, current.HomeXI) || !SamePlayers(AwayXI, current.AwayXI)) return false;
+                !SamePlayers(HomeXI, current.HomeXI) || !SamePlayers(AwayXI, current.AwayXI))
+                return false;
             var before = save.nations;
             var result = CareerNationsCup.Result(save, Round, WorldDatabase.GetCountry(Home.CountryId),
                 WorldDatabase.GetCountry(Away.CountryId), goalsFor, goalsAgainst, simulated);
@@ -70,7 +73,8 @@ namespace FC2026.Core
                 titles = before.titles + (trophy ? 1 : 0),
                 lastTitleSeason = trophy ? season : before.lastTitleSeason
             };
-            if (persist(save)) return true;
+            if (persist(save))
+                return true;
             save.nations = before;
             return false;
         }
@@ -78,7 +82,8 @@ namespace FC2026.Core
         private static bool SamePlayers(WorldPlayer[] first, WorldPlayer[] second)
         {
             for (int i = 0; i < first.Length; i++)
-                if (first[i].Id != second[i].Id || first[i].Overall != second[i].Overall) return false;
+                if (first[i].Id != second[i].Id || first[i].Overall != second[i].Overall)
+                    return false;
             return true;
         }
 
@@ -89,9 +94,12 @@ namespace FC2026.Core
             int index = WorldHash.Index(country.Id, Colours.Length);
             return new WorldClub
             {
-                Id = "national-" + country.Id, CountryId = country.Id,
-                Name = country.Name, ShortName = country.Id.ToUpperInvariant(),
-                PrimaryColor = Colours[index], SecondaryColor = Colours[(index + 3) % Colours.Length],
+                Id = "national-" + country.Id,
+                CountryId = country.Id,
+                Name = country.Name,
+                ShortName = country.Id.ToUpperInvariant(),
+                PrimaryColor = Colours[index],
+                SecondaryColor = Colours[(index + 3) % Colours.Length],
                 GoalkeeperColor = WorldColor.FromBytes(232, 178, 30),
                 Strength = (lineup.Sum(player => player.Overall) + 5) / 11
             };

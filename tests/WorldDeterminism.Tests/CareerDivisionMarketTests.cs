@@ -12,7 +12,9 @@ public sealed class CareerDivisionMarketTests
     {
         var save = new CareerSaveData
         {
-            twoDivisions = true, leagueId = "uga-d2", managedClubId = "uga-d2-06"
+            twoDivisions = true,
+            leagueId = "uga-d2",
+            managedClubId = "uga-d2-06"
         };
         CareerLeagueSystem.EnsureStandings(save);
         // Represent a pair of relegated clubs in the first two fixture slots.
@@ -41,6 +43,23 @@ public sealed class CareerDivisionMarketTests
         Assert.True(Transfers.SignPlayer(save, domestic.Player.Id, out var reason), reason);
         Assert.Equal(budget - domestic.Price, save.transferBudget);
         Assert.True(Transfers.DataIsValid(save));
+    }
+
+    [Fact]
+    public void ScoutingAndMarketAgreeOnOrderFeesAndWagesForTheSameClub()
+    {
+        var save = LowerDivision();
+        const string clubId = "uga-00";
+        var market = Transfers.GetMarket(save).Where(target => target.ClubId == clubId);
+        var scouting = Transfers.GetScoutSquad(save, clubId);
+
+        Assert.NotEmpty(scouting);
+        var expected = scouting.OrderByDescending(target => target.Player.Overall)
+            .ThenBy(target => target.Player.Name, StringComparer.Ordinal);
+        Assert.Equal(expected, scouting);
+        Assert.Equal(
+            scouting.Select(target => (target.Player.Id, target.Price, target.Wage)),
+            market.Select(target => (target.Player.Id, target.Price, target.Wage)));
     }
 
     [Fact]

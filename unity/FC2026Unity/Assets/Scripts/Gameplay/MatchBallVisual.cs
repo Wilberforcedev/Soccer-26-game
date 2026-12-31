@@ -37,7 +37,8 @@ namespace FC2026.Gameplay
 
         private void LateUpdate()
         {
-            if (ball == null) return;
+            if (ball == null)
+                return;
             var position = ball.Position;
             if (ball.IsHeldByKeeper)
             {
@@ -76,12 +77,12 @@ namespace FC2026.Gameplay
             var corners = new List<Vector3>(12);
             const float phi = 1.618034f;
             for (var a = -1; a <= 1; a += 2)
-            for (var b = -1; b <= 1; b += 2)
-            {
-                corners.Add(new Vector3(0f, a, b * phi));
-                corners.Add(new Vector3(a, b * phi, 0f));
-                corners.Add(new Vector3(b * phi, 0f, a));
-            }
+                for (var b = -1; b <= 1; b += 2)
+                {
+                    corners.Add(new Vector3(0f, a, b * phi));
+                    corners.Add(new Vector3(a, b * phi, 0f));
+                    corners.Add(new Vector3(b * phi, 0f, a));
+                }
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var uv = new List<Vector2>();
@@ -97,18 +98,20 @@ namespace FC2026.Gameplay
                 var up = Vector3.Cross(axis, right);
                 float Angle(Vector3 p) => Mathf.Atan2(Vector3.Dot(p, up), Vector3.Dot(p, right));
                 for (var j = 0; j < corners.Count; j++)
-                    if (Neighbours(i, j)) face.Add(Cut(i, j));
+                    if (Neighbours(i, j))
+                        face.Add(Cut(i, j));
                 face.Sort((a, b) => Angle(a).CompareTo(Angle(b)));
                 Panel(face, axis, i == 0 || i == 9 ? 3 : 2);
 
                 for (var j = i + 1; j < corners.Count; j++)
-                for (var k = j + 1; k < corners.Count; k++)
-                {
-                    if (!Neighbours(i, j) || !Neighbours(j, k) || !Neighbours(k, i)) continue;
-                    var center = (corners[i] + corners[j] + corners[k]).normalized;
-                    var hex = new List<Vector3> { Cut(i,j), Cut(j,i), Cut(j,k), Cut(k,j), Cut(k,i), Cut(i,k) };
-                    Panel(hex, center, 0);
-                }
+                    for (var k = j + 1; k < corners.Count; k++)
+                    {
+                        if (!Neighbours(i, j) || !Neighbours(j, k) || !Neighbours(k, i))
+                            continue;
+                        var center = (corners[i] + corners[j] + corners[k]).normalized;
+                        var hex = new List<Vector3> { Cut(i, j), Cut(j, i), Cut(j, k), Cut(k, j), Cut(k, i), Cut(i, k) };
+                        Panel(hex, center, 0);
+                    }
             }
 
             var mesh = new Mesh { name = "32 panel match ball" };
@@ -132,8 +135,8 @@ namespace FC2026.Gameplay
                     face.Reverse();
                 var perimeter = new List<Vector3>(face.Count * 3);
                 for (var i = 0; i < face.Count; i++)
-                for (var j = 0; j < 3; j++)
-                    perimeter.Add(Vector3.Lerp(face[i], face[(i + 1) % face.Count], j / 3f).normalized);
+                    for (var j = 0; j < 3; j++)
+                        perimeter.Add(Vector3.Lerp(face[i], face[(i + 1) % face.Count], j / 3f).normalized);
 
                 var baseColor = accent == 0 ? 0 : 1;
                 var hub = Point(center, 0.5f, baseColor);
@@ -162,8 +165,12 @@ namespace FC2026.Gameplay
                     {
                         var a = first + i * 2;
                         var b = first + ((i + 1) % perimeter.Count) * 2;
-                        triangles.Add(a); triangles.Add(a + 1); triangles.Add(b + 1);
-                        triangles.Add(a); triangles.Add(b + 1); triangles.Add(b);
+                        triangles.Add(a);
+                        triangles.Add(a + 1);
+                        triangles.Add(b + 1);
+                        triangles.Add(a);
+                        triangles.Add(b + 1);
+                        triangles.Add(b);
                     }
                 }
             }
@@ -171,7 +178,8 @@ namespace FC2026.Gameplay
 
         private void OnDestroy()
         {
-            if (shell != null) Destroy(shell);
+            if (shell != null)
+                Destroy(shell);
         }
     }
 }

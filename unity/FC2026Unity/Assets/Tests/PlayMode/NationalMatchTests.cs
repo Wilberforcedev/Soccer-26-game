@@ -23,26 +23,32 @@ public sealed class NationalMatchTests
         originalBackup = PlayerPrefs.HasKey(BackupKey) ? PlayerPrefs.GetString(BackupKey) : null;
         // Give the test a fresh hub without replacing the scene's startup hub or its loaded save.
         bootstrap = Object.FindFirstObjectByType<CareerHubManager>();
-        if (bootstrap != null && bootstrap.enabled) bootstrap.enabled = false;
-        else bootstrap = null;
+        if (bootstrap != null && bootstrap.enabled)
+            bootstrap.enabled = false;
+        else
+            bootstrap = null;
     }
 
     [UnityTearDown]
     public IEnumerator RestoreCareer()
     {
-        if (root != null) Object.Destroy(root);
+        if (root != null)
+            Object.Destroy(root);
         Restore(SaveKey, originalSave);
         Restore(BackupKey, originalBackup);
         PlayerPrefs.Save();
         CareerTransferSystem.Invalidate();
         yield return null;
-        if (bootstrap != null) bootstrap.enabled = true;
+        if (bootstrap != null)
+            bootstrap.enabled = true;
     }
 
     private static void Restore(string key, string value)
     {
-        if (value == null) PlayerPrefs.DeleteKey(key);
-        else PlayerPrefs.SetString(key, value);
+        if (value == null)
+            PlayerPrefs.DeleteKey(key);
+        else
+            PlayerPrefs.SetString(key, value);
     }
 
     [UnityTest]
@@ -133,7 +139,8 @@ public sealed class NationalMatchTests
     private static IEnumerator FinishAtKickoff(MatchManager3D match)
     {
         float deadline = Time.realtimeSinceStartup + 15f;
-        while (!match.Live && Time.realtimeSinceStartup < deadline) yield return null;
+        while (!match.Live && Time.realtimeSinceStartup < deadline)
+            yield return null;
         Assert.IsTrue(match.Live);
         match.SendMessage("FinishMatch", SendMessageOptions.RequireReceiver);
         match.SendMessage("CompleteCareerMatch", true, SendMessageOptions.RequireReceiver);

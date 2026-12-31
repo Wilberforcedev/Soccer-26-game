@@ -178,10 +178,12 @@ namespace FC2026.Core
                 squadTraining = null;
                 return;
             }
-            if (trainingPage > 0 && GUI.Button(view.Action(1, 5), "PREV", clubButton)) trainingPage--;
+            if (trainingPage > 0 && GUI.Button(view.Action(1, 5), "PREV", clubButton))
+                trainingPage--;
             HubLabel(view.Action(2, 5), $"{trainingPage + 1} / {pages}", view.Font, HubTheme.TextColor,
                 TextAnchor.MiddleCenter);
-            if (trainingPage + 1 < pages && GUI.Button(view.Action(3, 5), "NEXT", clubButton)) trainingPage++;
+            if (trainingPage + 1 < pages && GUI.Button(view.Action(3, 5), "NEXT", clubButton))
+                trainingPage++;
             if (available == 0)
                 HubLabel(view.Action(4, 5), "0 READY", view.Font, HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter);
             else if (GUI.Button(view.Action(4, 5), $"TRAIN {available}", clubPrimary))
@@ -229,8 +231,10 @@ namespace FC2026.Core
 
             if ((session.Eligible || session.Resting) && GUI.Button(row, GUIContent.none, hitboxStyle))
             {
-                if (session.Resting) restingPlayers.Remove(player.Id);
-                else restingPlayers.Add(player.Id);
+                if (session.Resting)
+                    restingPlayers.Remove(player.Id);
+                else
+                    restingPlayers.Add(player.Id);
                 RefreshTraining();
             }
         }

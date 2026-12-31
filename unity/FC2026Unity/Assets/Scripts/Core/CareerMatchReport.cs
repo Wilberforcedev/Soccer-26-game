@@ -65,27 +65,39 @@ namespace FC2026.Core
 
             var report = new CareerMatchReport
             {
-                season = save.season, matchweek = save.matchweek,
+                season = save.season,
+                matchweek = save.matchweek,
                 cupRound = fixture.Kind == CareerFixtureKind.Cup ? fixture.Round : 0,
-                managedClubId = save.managedClubId, opponentClubId = fixture.OpponentClubId,
+                managedClubId = save.managedClubId,
+                opponentClubId = fixture.OpponentClubId,
                 userIsHome = fixture.UserIsHome,
-                possession = possession, userShots = userShots, opponentShots = opponentShots,
-                userOnTarget = userOnTarget, opponentOnTarget = opponentOnTarget,
-                userTackles = userTackles, opponentTackles = opponentTackles,
+                possession = possession,
+                userShots = userShots,
+                opponentShots = opponentShots,
+                userOnTarget = userOnTarget,
+                opponentOnTarget = opponentOnTarget,
+                userTackles = userTackles,
+                opponentTackles = opponentTackles,
                 goals = new SavedGoal[goals.Count]
             };
             for (int i = 0; i < goals.Count; i++)
             {
                 var goal = goals[i];
-                if (goal == null || (goal.TeamId != 1 && goal.TeamId != -1)) return null;
-                if (goal.TeamId == 1) report.userGoals++;
-                else report.opponentGoals++;
+                if (goal == null || (goal.TeamId != 1 && goal.TeamId != -1))
+                    return null;
+                if (goal.TeamId == 1)
+                    report.userGoals++;
+                else
+                    report.opponentGoals++;
                 if (goal.HomeScore != report.userGoals || goal.AwayScore != report.opponentGoals)
                     return null;
                 report.goals[i] = new SavedGoal
                 {
-                    teamId = goal.TeamId, minute = goal.Minute, detail = goal.Detail,
-                    scorer = new SavedPlayer(goal.Scorer), assist = new SavedPlayer(goal.Assist)
+                    teamId = goal.TeamId,
+                    minute = goal.Minute,
+                    detail = goal.Detail,
+                    scorer = new SavedPlayer(goal.Scorer),
+                    assist = new SavedPlayer(goal.Assist)
                 };
             }
 
@@ -108,8 +120,10 @@ namespace FC2026.Core
             for (int i = 0; i < goals.Length; i++)
             {
                 var goal = goals[i];
-                if (goal.teamId == 1) user++;
-                else opponent++;
+                if (goal.teamId == 1)
+                    user++;
+                else
+                    opponent++;
                 result[i] = new MatchGoal(goal.teamId, goal.minute, user, opponent,
                     goal.scorer.Read(), goal.assist.Read(), goal.detail);
             }
@@ -144,7 +158,8 @@ namespace FC2026.Core
         // Damaged optional reports must never make the league table unloadable.
         public static void Normalize(CareerSaveData save)
         {
-            if (save == null) return;
+            if (save == null)
+                return;
             var seen = new HashSet<(int season, int week, int round)>();
             save.matchReports = (save.matchReports ?? Array.Empty<CareerMatchReport>())
                 .Where(r => r != null && r.IsValid(save) &&
@@ -187,7 +202,8 @@ namespace FC2026.Core
                     (goal.assist.teamId != 0 && (goal.scorer.teamId != goal.teamId ||
                         goal.assist.teamId != goal.teamId || goal.assist.number == goal.scorer.number)))
                     return false;
-                if (goal.teamId == 1) user++;
+                if (goal.teamId == 1)
+                    user++;
                 minute = goal.minute;
             }
             return userGoals == user && opponentGoals == goals.Length - user;

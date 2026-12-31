@@ -68,8 +68,10 @@ namespace FC2026.Core
             var moves = save?.playerMoves;
             var contracts = save?.contracts;
             var development = save?.playerDevelopment?.Select(record => record?.Copy()).ToArray();
-            if (!Promote(save, playerId, out message)) return false;
-            if (persist(save)) return true;
+            if (!Promote(save, playerId, out message))
+                return false;
+            if (persist(save))
+                return true;
 
             save.playerMoves = moves;
             save.contracts = contracts;

@@ -32,7 +32,8 @@ namespace FC2026.Core
                 if (shader != null && shader.isSupported)
                     portraitMaterial = new Material(shader);
             }
-            if (portraitAtlas == null) return;
+            if (portraitAtlas == null)
+                return;
 
             int face = Mathf.Clamp(variant, 0, 24);
             int tone = Mathf.Clamp(skinTone, 0, 4);
@@ -58,7 +59,8 @@ namespace FC2026.Core
                 ProceduralHumanoidRig.SetPortraitColors(portraitMaterial, face, tone);
                 portraitMaterial.SetVector("_Region", new Vector4(uv.x, uv.y, uv.width, uv.height));
                 var previous = RenderTexture.active;
-                try { Graphics.Blit(portraitAtlas, thumbnail, portraitMaterial); }
+                try
+                { Graphics.Blit(portraitAtlas, thumbnail, portraitMaterial); }
                 finally { RenderTexture.active = previous; }
             }
             GUI.DrawTexture(bounds, thumbnail);
@@ -71,7 +73,8 @@ namespace FC2026.Core
                 thumbnail.Release();
                 Destroy(thumbnail);
             }
-            if (portraitMaterial != null) Destroy(portraitMaterial);
+            if (portraitMaterial != null)
+                Destroy(portraitMaterial);
         }
     }
 }

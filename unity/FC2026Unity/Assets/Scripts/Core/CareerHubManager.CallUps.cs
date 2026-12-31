@@ -128,7 +128,8 @@ namespace FC2026.Core
                     p.ClubId == save.managedClubId ? HubTheme.GoldTextColor : HubTheme.SecondaryTextColor);
                 HubLabel(Section(row, .84f, .14f), p.Overall.ToString(), view.Font * 1.12f,
                     HubTheme.TextColor, TextAnchor.MiddleCenter);
-                if (GUI.Button(row, GUIContent.none, hitboxStyle)) selected = i;
+                if (GUI.Button(row, GUIContent.none, hitboxStyle))
+                    selected = i;
             }
             GUI.EndScrollView();
             return selected;

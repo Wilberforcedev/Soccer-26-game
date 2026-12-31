@@ -7,22 +7,26 @@
   <!-- Compile the engine-independent rules with Unity's opt-in nullable context. -->
   <ItemGroup>
     <InternalsVisibleTo Include="WorldDeterminism.Tests" />
-    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerClubSimulation.cs" Link="Core/CareerClubSimulation.cs" />
-    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerCupSystem.cs" Link="Core/CareerCupSystem.cs" />
-    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationalSelection.cs" Link="Core/CareerNationalSelection.cs" />
-    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationsCup.cs" Link="Core/CareerNationsCup.cs" />
-    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationalMatch.cs" Link="Core/CareerNationalMatch.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/AcademyProspect.cs" Link="Core/AcademyProspect.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerAcademySystem.cs" Link="Core/CareerAcademySystem.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerAgeSystem.cs" Link="Core/CareerAgeSystem.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerClubSimulation.cs" Link="Core/CareerClubSimulation.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerCupSystem.cs" Link="Core/CareerCupSystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerDevelopmentSystem.cs" Link="Core/CareerDevelopmentSystem.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerDivisions.cs" Link="Core/CareerDivisions.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerFacilitySystem.cs" Link="Core/CareerFacilitySystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerFitnessSystem.cs" Link="Core/CareerFitnessSystem.cs" />
-    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerAgeSystem.cs" Link="Core/CareerAgeSystem.cs" />
-    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerDivisions.cs" Link="Core/CareerDivisions.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerLeagueSystem.cs" Link="Core/CareerLeagueSystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerLineup.cs" Link="Core/CareerLineup.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerMatchReport.cs" Link="Core/CareerMatchReport.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerModels.cs" Link="Core/CareerModels.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationalMatch.cs" Link="Core/CareerNationalMatch.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationalSelection.cs" Link="Core/CareerNationalSelection.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationsCup.cs" Link="Core/CareerNationsCup.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.Contracts.cs" Link="Core/CareerTransferSystem.Contracts.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.Market.cs" Link="Core/CareerTransferSystem.Market.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.Validation.cs" Link="Core/CareerTransferSystem.Validation.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.Window.cs" Link="Core/CareerTransferSystem.Window.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.cs" Link="Core/CareerTransferSystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/MatchGoalLog.cs" Link="Core/MatchGoalLog.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Gameplay/GoalAttribution.cs" Link="Gameplay/GoalAttribution.cs" />

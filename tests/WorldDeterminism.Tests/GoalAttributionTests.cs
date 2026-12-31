@@ -30,7 +30,8 @@ public sealed class GoalAttributionTests
     public void FinishCanSkipPossessionOrFollowAnImmediateClaim(bool header, string detail)
     {
         play.Pass(passer);
-        if (!header) play.Control(striker);
+        if (!header)
+            play.Control(striker);
         play.Shot(striker, true, detail);
         Assert.Equal((striker, passer, detail), play.Credit(1, striker));
     }
@@ -64,8 +65,10 @@ public sealed class GoalAttributionTests
     {
         play.Pass(passer);
         play.Shot(striker, true, "Free kick");
-        if (post) play.FrameContact();
-        else play.Contact(keeper);
+        if (post)
+            play.FrameContact();
+        else
+            play.Contact(keeper);
         var substitute = new Player(1, 10);
         play.Shot(substitute, true, "");
         var goal = play.Credit(1, substitute);

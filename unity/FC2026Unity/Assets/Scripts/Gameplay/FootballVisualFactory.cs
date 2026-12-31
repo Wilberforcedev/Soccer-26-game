@@ -62,8 +62,10 @@ namespace FC2026.Gameplay
         {
             var shader = Shader.Find("Standard") ?? Shader.Find("Universal Render Pipeline/Lit");
             var material = new Material(shader) { color = color };
-            if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", smoothness);
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+            if (material.HasProperty("_Glossiness"))
+                material.SetFloat("_Glossiness", smoothness);
+            if (material.HasProperty("_Smoothness"))
+                material.SetFloat("_Smoothness", smoothness);
             return material;
         }
     }
