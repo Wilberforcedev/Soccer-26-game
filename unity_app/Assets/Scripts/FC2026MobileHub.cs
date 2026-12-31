@@ -22,7 +22,9 @@ namespace FC2026
         private GameObject backdropRoot;
         private RectTransform content;
         private ScrollRect scroll;
-        private TMP_Text titleLabel;
+        private GameObject shell;
+        private MatchArenaBootstrap arena;
+        private LiveMatchHud matchHud;
         private TMP_Text walletLabel;
         private TMP_Text statusLabel;
         private Page page = Page.Home;
@@ -69,32 +71,14 @@ namespace FC2026
             CreateStadiumBackdrop();
             BuildShell();
             Open(Page.Home);
-            if (Match != null)
-            {
-                Match.ScoreChanged += OnScoreChanged;
-                Match.StateChanged += OnMatchStateChanged;
-            }
         }
 
         private void OnDestroy()
         {
-            if (Match != null)
-            {
-                Match.ScoreChanged -= OnScoreChanged;
-                Match.StateChanged -= OnMatchStateChanged;
-            }
-        }
-
-        private void Update()
-        {
-            if (page != Page.Match || Match == null || titleLabel == null)
-                return;
-            if (Match.State == MatchState.Playing || Match.State == MatchState.Paused)
-            {
-                var halfMinutes = Match.Config != null ? Match.Config.halfLengthMinutes : 3f;
-                var gameMinute = Mathf.Clamp(Mathf.FloorToInt(Match.MatchSeconds / Mathf.Max(.1f, halfMinutes * 120f) * 90f), 0, 90);
-                titleLabel.text = string.Format("{0:00}:{1:00}  •  {2} - {3}", gameMinute, 0, Match.HomeScore, Match.AwayScore);
-            }
+            if (page == Page.Match)
+                CloseMatch();
+            if (backdropRoot != null)
+                Destroy(backdropRoot);
         }
 
         private void BuildShell()
@@ -111,11 +95,16 @@ namespace FC2026
 
             if (FindFirstObjectByType<EventSystem>() == null)
             {
-                var events = new GameObject("FC 2026 Event System", typeof(EventSystem), typeof(StandaloneInputModule));
+                var events = new GameObject("FC 2026 Event System", typeof(EventSystem));
+#if ENABLE_INPUT_SYSTEM
+                events.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+#else
+                events.AddComponent<StandaloneInputModule>();
+#endif
                 DontDestroyOnLoad(events);
             }
 
-            var shell = Panel(canvas.transform, "StadiumShell", theme.background, Vector2.zero, Vector2.one);
+            shell = Panel(canvas.transform, "StadiumShell", theme.background, Vector2.zero, Vector2.one);
             shell.GetComponent<Image>().color = new Color(theme.background.r, theme.background.g, theme.background.b, .68f);
             var top = Panel(shell.transform, "TopBar", theme.overlay, new Vector2(0, 1), new Vector2(1, 1));
             SetRect(top, new Vector2(0, -104), Vector2.zero, new Vector2(0, 0));
@@ -184,7 +173,11 @@ namespace FC2026
 
         private void Open(Page next)
         {
+            if (page == Page.Match)
+                CloseMatch();
+
             page = next;
+            shell.SetActive(page != Page.Match);
             if (backdropRoot != null)
                 backdropRoot.SetActive(page != Page.Match);
             if (backdropCamera != null)
@@ -192,7 +185,6 @@ namespace FC2026
             foreach (Transform child in content)
                 Destroy(child.gameObject);
             scroll.verticalNormalizedPosition = 1;
-            titleLabel = null;
             switch (page)
             {
                 case Page.Home:
@@ -214,7 +206,10 @@ namespace FC2026
                     BuildStore();
                     break;
                 case Page.Match:
-                    BuildMatch();
+                    var overlay = new GameObject("Live match controls", typeof(RectTransform));
+                    overlay.transform.SetParent(canvas.transform, false);
+                    matchHud = overlay.AddComponent<LiveMatchHud>();
+                    matchHud.Initialize(Match, arena.Play, theme, ReturnToClub);
                     break;
             }
             UpdateWallet();
@@ -459,7 +454,7 @@ namespace FC2026
                     Game.UserTeam.primaryColor = kitColors[selectedKit];
                 SetStatus(kitNames[selectedKit] + " EQUIPPED");
             }, Vector2.zero, new Vector2(0, 54));
-            FooterNote("KIT PREVIEW IS A UI SELECTION. CONNECT YOUR KIT MATERIALS TO APPLY IT IN 3D MATCHES.");
+            FooterNote("EQUIP A KIT TO WEAR IT IN YOUR NEXT LOCAL MATCH.");
         }
 
         private void BuildCareer()
@@ -558,60 +553,50 @@ namespace FC2026
             Open(Page.Store);
         }
 
-        private void BuildMatch()
-        {
-            Header("MATCHDAY LIVE", "BROADCAST PRESENTATION  /  TOUCH HUD");
-            var board = Panel(content, "BroadcastScoreboard", theme.panel, Vector2.zero, Vector2.one);
-            Size(board, 230);
-            AddAccent(board.transform, theme.focus);
-            titleLabel = Label(board.transform, "00:00  •  0 - 0", 32, theme.heading, TextAlignmentOptions.Top, new Vector2(12, -22), new Vector2(-12, 48));
-            var home = Game?.UserTeam?.displayName ?? "FC CITY";
-            var away = Game?.OpponentTeam?.displayName ?? "NORTH LONDON";
-            AnchoredLabel(board.transform, home.ToUpperInvariant(), 14, theme.body, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0, 0), new Vector2(.48f, 1), new Vector2(18, 48), new Vector2(-4, -86));
-            AnchoredLabel(board.transform, away.ToUpperInvariant(), 14, theme.body, TextAlignmentOptions.MidlineRight,
-                new Vector2(.52f, 0), new Vector2(1, 1), new Vector2(4, 48), new Vector2(-18, -86));
-            Label(board.transform, Match != null ? Match.State.ToString().ToUpperInvariant() : "PRE-MATCH", 10, theme.focus, TextAlignmentOptions.Bottom, new Vector2(12, 16), new Vector2(-12, 24));
-            ActionButton(content, Match?.State == MatchState.Paused ? "RESUME MATCH" : "PAUSE MATCH", theme.panelSoft, () => Match?.TogglePause(), Vector2.zero, new Vector2(0, 52));
-            ActionButton(content, "REGISTER HOME GOAL  +1", theme.focus, () => Match?.RegisterGoal(true), Vector2.zero, new Vector2(0, 52));
-            ActionButton(content, "REGISTER AWAY GOAL  +1", theme.panelSoft, () => Match?.RegisterGoal(false), Vector2.zero, new Vector2(0, 52));
-            ActionButton(content, "RETURN TO CLUB HUB", theme.panelSoft, () =>
-            {
-                Modes?.OpenHome();
-                Open(Page.Home);
-            }, Vector2.zero, new Vector2(0, 52));
-            FooterNote("MATCH HUD IS PRESENTATION ONLY; EXISTING BALL, PLAYER, CAMERA AND MATCH SYSTEMS REMAIN SEPARATE.");
-        }
-
         private void StartMatch(GameMode mode = GameMode.Kickoff)
         {
-            if (Game == null)
-            {
-                SetStatus("GAME BOOTSTRAP NOT READY");
+            if (Game == null || Game.Match == null || page == Page.Match)
                 return;
-            }
-            if (FindFirstObjectByType<MatchArenaBootstrap>() == null)
-                new GameObject("FC 2026 Runtime Match Arena").AddComponent<MatchArenaBootstrap>();
+
+            if (arena == null)
+                arena = FindFirstObjectByType<MatchArenaBootstrap>();
+            if (arena == null)
+                arena = gameObject.AddComponent<MatchArenaBootstrap>();
+
             if (mode == GameMode.ChampionsCup)
                 Modes?.OpenChampionsCup();
             else
                 Modes?.OpenKickoff();
-            Game.Match.StartMatch(new MatchConfig { homeTeam = Game.UserTeam, awayTeam = Game.OpponentTeam, mode = mode, halfLengthMinutes = 3f });
+
+            arena.BuildArena();
+            Match.StartMatch(new MatchConfig
+            {
+                homeTeam = Game.UserTeam,
+                awayTeam = Game.OpponentTeam,
+                mode = mode,
+                halfLengthMinutes = 3f
+            });
             Open(Page.Match);
         }
 
-        private void OnScoreChanged(int home, int away)
+        private void ReturnToClub()
         {
-            if (page == Page.Match && titleLabel != null)
-                titleLabel.text = string.Format("{0:00}:00  •  {1} - {2}", Match != null ? Mathf.FloorToInt(Match.MatchSeconds / 4f) : 0, home, away);
+            Modes?.OpenHome();
+            Open(Page.Home);
         }
 
-        private void OnMatchStateChanged(MatchState state)
+        private void CloseMatch()
         {
-            if (state == MatchState.FullTime)
-                SetStatus("FULL TIME  /  " + (Match?.HomeScore ?? 0) + " - " + (Match?.AwayScore ?? 0));
-            else if (state == MatchState.HalfTime)
-                SetStatus("HALF TIME  /  REVIEW YOUR TACTICS");
+            if (matchHud != null)
+            {
+                matchHud.gameObject.SetActive(false);
+                Destroy(matchHud.gameObject);
+                matchHud = null;
+            }
+            if (Game != null && Game.Match != null)
+                Game.Match.EndMatch();
+            if (arena != null)
+                arena.ClearArena();
         }
 
         private void AddNav(Transform parent, string label, Page destination)

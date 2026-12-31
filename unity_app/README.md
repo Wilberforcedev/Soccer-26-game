@@ -1,6 +1,6 @@
 # FC 2026 — Unity 6
 
-This folder is the Unity 6 implementation of the original mobile soccer game.
+This folder contains the Unity 6000.0.1f1 prototype. The main Soccer 27 game has its own [Unity project](../unity/FC2026Unity).
 
 ## Current implementation
 
@@ -35,7 +35,7 @@ The runtime prototype also includes a generated pitch, ball passing and shooting
 
 1. Replace primitives with optimized player, pitch, stadium, ball, and kit assets.
 2. Add Animator Controllers, locomotion blend trees, passing/shooting animations, tackles, goalkeeper saves, and celebrations.
-3. Add real pitch markings, goals, net physics, match HUD, pause menu, replay camera, and goal presentation.
+3. Add net physics, replay cameras and goal celebrations.
 4. Expand tactical AI into defensive lines, offside, set pieces, fouls, cards, substitutions, and difficulty presets.
 5. Migrate the prototype Lobby + Relay flow to the current Multiplayer Services SDK session API.
 6. Add interpolation, client prediction, server reconciliation, reconnect flow, host migration, anti-cheat, and match results validation.
@@ -46,13 +46,31 @@ The runtime prototype also includes a generated pitch, ball passing and shooting
 
 All screens follow one FC 2026 presentation system: dark stadium backdrops, soft spotlighting, bold white uppercase headings, cyan focus brackets, muted blue-gray secondary text, collectible card silhouettes, and a consistent controller/touch interaction rail. The shared `FC2026UITheme` ScriptableObject stores the palette, card tiers, spacing, panel radius, focus treatment, and interaction colors so screens do not drift visually. See `UI_STYLE_GUIDE.md` before creating any new screen or component.
 
-## Android-first cinematic mobile hub
+## Play a local match
 
-`FC2026MobileHub` is the runtime entry UI for the Unity 6 project. It attaches itself after a scene loads and creates a landscape-first Canvas using a 1600 × 900 reference resolution and Scale With Screen Size. The home hub, squad manager, kit room, career dashboard, tournament entry, transfer store, and matchday scoreboard share the FC2026UITheme palette and touch-first card/button treatment.
+Choose **Play Match** in the club hub. The cyan marker identifies the player you control. Your side attacks towards the top of the pitch. The home lineup uses your squad selections and the equipped kit colour unless a scene material overrides it.
 
-The hub uses a lightweight procedural stadium backdrop rather than large background textures. Selecting Play Match creates the existing `MatchArenaBootstrap` when a scene does not already contain one, then opens the match presentation layer. Squad swaps use `SquadManager`; career funds use `CareerManager` when present; player listings use `FootballWorldDatabase` when available and fall back to demo entries when it is not.
+| Action | Touch | Keyboard |
+| --- | --- | --- |
+| Move and aim | Drag the left stick | Arrow keys or WASD |
+| Sprint | Hold Sprint with a second finger | Hold left Shift |
+| Pass | Tap Pass | F |
+| Shoot | Tap Shoot | Space |
+| Switch to a nearby player | Tap Switch | Q |
+| Pause | Tap Pause | Escape |
 
-The kit room currently previews and stores the selected club accent color in runtime team data. Hook that selection to production kit materials when those assets are introduced. The generated UI is intentionally code-driven so the project can launch without a pre-authored menu scene; validate 16:9 and wider landscape aspect ratios in Unity Game view and on a physical Android device before release.
+Aim at a teammate before passing. The camera and controls follow the receiver. Steer left or right to aim a shot towards a corner. When the ball crosses the goal line, the scoreboard checks that the entire ball fits between the posts and below the bar.
+
+This prototype uses two three-minute halves. Choose **Second Half** at the break. If the app loses focus, the clock and players stop until you resume. Choose **Return to Club** at a break or at full time to close the arena.
+
+Local matches use a centre restart for both goals and balls out of play. The physical match score stays separate from the simulated career calendar and online match state.
+
+### Device checks
+
+- Hold the joystick and Sprint together. Lift either thumb and check the other control keeps working.
+- Try a backward pass from kickoff. Check the ball clears the passer and the cyan marker moves to the receiver.
+- Change apps during play. On return, check that the match is paused and old touches have cleared.
+- Play through half time, then return to the club and start a fresh game. Check for a single camera, one set of controls and a fresh score.
 
 ## Transfer market
 

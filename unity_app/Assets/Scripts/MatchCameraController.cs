@@ -24,8 +24,16 @@ namespace FC2026
             if (targetCamera == null || ball == null)
                 return;
             var target = mode == CameraMode.FollowPlayer && followTarget != null ? followTarget.position : ball.transform.position;
+            // Keep both ends of a pass in view as control moves to the receiver.
+            var zoom = 1f;
+            if (mode == CameraMode.Broadcast && followTarget != null)
+            {
+                var separation = followTarget.position - target;
+                target += separation * .5f;
+                zoom = Mathf.Clamp(1f + (separation.magnitude - 15f) / 36f, 1f, 2.8f);
+            }
             var desiredPosition = mode == CameraMode.Broadcast
-                ? target + new Vector3(0f, 22f, -25f)
+                ? target + new Vector3(0f, 22f, -25f) * zoom
                 : target + new Vector3(0f, 8f, -10f);
             var cameraTransform = targetCamera.transform;
             var step = smooth * Time.deltaTime;

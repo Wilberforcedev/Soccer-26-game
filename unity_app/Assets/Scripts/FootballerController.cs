@@ -25,6 +25,16 @@ namespace FC2026
             IsUserControlled = input != null;
         }
 
+        public void ResetAt(Vector3 position, Vector3 facing)
+        {
+            currentVelocity = Vector3.zero;
+            actionCooldown = 0f;
+            motor.enabled = false;
+            transform.position = position;
+            transform.forward = facing;
+            motor.enabled = true;
+        }
+
         private void Awake() => motor = GetComponent<CharacterController>();
 
         private void Update()
@@ -37,7 +47,11 @@ namespace FC2026
             currentVelocity = Vector3.MoveTowards(currentVelocity, desired * speed, acceleration * Time.deltaTime);
             if (currentVelocity.sqrMagnitude > 0.04f)
                 transform.forward = Vector3.Slerp(transform.forward, currentVelocity.normalized, 12f * Time.deltaTime);
-            motor.Move(currentVelocity * Time.deltaTime + Physics.gravity * Time.deltaTime);
+            var step = currentVelocity * Time.deltaTime;
+            var position = transform.position;
+            step.x = Mathf.Clamp(position.x + step.x, -ArenaBoundary.HalfWidth, ArenaBoundary.HalfWidth) - position.x;
+            step.z = Mathf.Clamp(position.z + step.z, -ArenaBoundary.HalfLength, ArenaBoundary.HalfLength) - position.z;
+            motor.Move(step + Physics.gravity * Time.deltaTime);
         }
 
         public bool CanControlBall(BallController ball)
@@ -48,20 +62,36 @@ namespace FC2026
             return Vector3.Distance(ball.transform.position, contact) <= controlRadius;
         }
 
+        public bool CanKick(BallController ball) => actionCooldown <= 0f && CanControlBall(ball);
+
+        public void Dribble(BallController ball)
+        {
+            if (!IsUserControlled || !CanKick(ball))
+                return;
+
+            var direction = currentVelocity.sqrMagnitude > .04f ? currentVelocity.normalized : transform.forward;
+            ball.Carry(transform.position, direction, currentVelocity.magnitude);
+        }
+
         public void Pass(BallController ball, Vector3 target)
         {
-            if (actionCooldown > 0f || !CanControlBall(ball))
+            if (!CanKick(ball))
                 return;
-            ball.Pass(target);
-            actionCooldown = 0.25f;
+
+            float distance = Vector3.Distance(ball.Position, target);
+            ball.Pass(target, Mathf.Clamp(6f + .86f * distance, 9f, 31f));
+            ball.LeaveFoot(motor);
+            actionCooldown = .25f;
         }
 
         public void Shoot(BallController ball, Vector3 target)
         {
-            if (actionCooldown > 0f || !CanControlBall(ball))
+            if (!CanKick(ball))
                 return;
+
             ball.Shoot(target);
-            actionCooldown = 0.45f;
+            ball.LeaveFoot(motor);
+            actionCooldown = .45f;
         }
     }
 }

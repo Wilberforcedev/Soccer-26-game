@@ -1,145 +1,139 @@
-using System.Collections;
 using UnityEngine;
+using static FC2026.ArenaBoundary;
 
 namespace FC2026
 {
-    /// <summary>Lightweight 3D match dressing: pitch markings, goals, and stadium stands.</summary>
+    /// <summary>Pitch markings, goal frames and stands owned by the runtime arena.</summary>
     public sealed class AEROPitchPresentation : MonoBehaviour
     {
-        private static readonly Color LineColor = new Color(0.88f, 0.96f, 0.9f);
-        private static readonly Color GoalColor = new Color(0.92f, 0.96f, 1f);
-        private bool built;
+        private Material white;
+        private Material standMaterial;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Attach()
+        public void BuildPresentation()
         {
-            var arena = FindFirstObjectByType<MatchArenaBootstrap>();
-            if (arena != null && arena.GetComponent<AEROPitchPresentation>() == null)
-                arena.gameObject.AddComponent<AEROPitchPresentation>();
-        }
-
-        private IEnumerator Start()
-        {
-            // MatchArenaBootstrap creates its pitch in Start; wait until that pass completes.
-            yield return null;
-            BuildPresentation();
-        }
-
-        private void BuildPresentation()
-        {
-            if (built)
+            if (white != null)
                 return;
-            var pitch = GameObject.Find("Pitch");
-            if (pitch == null)
-                return;
-            built = true;
-            var topY = pitch.transform.position.y + pitch.transform.localScale.y * 0.5f + 0.025f;
-            var halfX = pitch.transform.localScale.x * 0.5f - 2.5f;
-            var halfZ = pitch.transform.localScale.z * 0.5f - 2.5f;
 
-            Line("Touchline North", new Vector3(-halfX, topY, halfZ), new Vector3(halfX, topY, halfZ));
-            Line("Touchline South", new Vector3(-halfX, topY, -halfZ), new Vector3(halfX, topY, -halfZ));
-            Line("Goal Line West", new Vector3(-halfX, topY, -halfZ), new Vector3(-halfX, topY, halfZ));
-            Line("Goal Line East", new Vector3(halfX, topY, -halfZ), new Vector3(halfX, topY, halfZ));
-            Line("Halfway Line", new Vector3(-halfX, topY, 0), new Vector3(halfX, topY, 0));
-            Circle("Centre Circle", Vector3.up * (topY + 0.01f), 9.15f, 64);
-            Circle("Centre Spot", new Vector3(0, topY + 0.015f, 0), 0.22f, 16);
-            Box("West Penalty Box", new Vector3(-halfX + 16.5f, topY, 0), new Vector3(0.035f, 0.025f, 40.3f));
-            Box("East Penalty Box", new Vector3(halfX - 16.5f, topY, 0), new Vector3(0.035f, 0.025f, 40.3f));
-            BuildGoal(-halfX, topY, -1);
-            BuildGoal(halfX, topY, 1);
-            BuildStands(halfX, halfZ);
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            white = new Material(shader) { color = new Color(.88f, .96f, .9f) };
+            standMaterial = new Material(shader) { color = new Color(.035f, .055f, .09f) };
+
+            Line("West Touchline", Point(-HalfWidth, -HalfLength), Point(-HalfWidth, HalfLength));
+            Line("East Touchline", Point(HalfWidth, -HalfLength), Point(HalfWidth, HalfLength));
+            Line("Halfway Line", Point(-HalfWidth, 0f), Point(HalfWidth, 0f));
+            Circle("Centre Circle", 0f, 9.15f, 64);
+            Circle("Centre Spot", 0f, .22f, 16);
+            BuildEnd(-1);
+            BuildEnd(1);
+            BuildStands();
+
             var sun = new GameObject("AERO Matchday Lighting").AddComponent<Light>();
+            sun.transform.SetParent(transform, false);
+            sun.transform.localRotation = Quaternion.Euler(48f, -32f, 0f);
             sun.type = LightType.Directional;
             sun.intensity = 1.05f;
-            sun.color = new Color(0.78f, 0.86f, 1f);
-            sun.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
-            sun.transform.SetParent(transform, true);
+            sun.color = new Color(.78f, .86f, 1f);
         }
 
-        private void BuildGoal(float x, float y, int side)
+        private void BuildEnd(int side)
         {
-            const float depth = 2.2f;
-            var root = new GameObject(side < 0 ? "West Goal" : "East Goal");
-            root.transform.SetParent(transform, true);
-            BuildGoalFrame(root.transform, x, y, .14f);
-            BuildGoalFrame(root.transform, x + side * depth, y, .08f);
+            float z = side * HalfLength;
+            Line("Goal Line", Point(-HalfWidth, z), Point(HalfWidth, z));
+            MarkArea("Penalty Area", side, 16.5f);
+            MarkArea("Goal Area", side, 5.5f);
+            Circle("Penalty Spot", z - side * 11f, .18f, 16);
+
+            var goal = new GameObject(side < 0 ? "South Goal" : "North Goal").transform;
+            goal.SetParent(transform, false);
+            goal.localPosition = new Vector3(0f, GroundY, z);
+            BuildGoalFrame(goal, 0f, .12f);
+            BuildGoalFrame(goal, side * 2.2f, .08f);
         }
 
-        private void BuildGoalFrame(Transform parent, float x, float y, float thickness)
+        private void MarkArea(string name, int side, float depth)
         {
-            const float width = 7.32f;
-            const float height = 2.44f;
-            var upright = new Vector3(thickness, height, thickness);
-            var crossbar = new Vector3(thickness, thickness, width);
-            var material = Material(GoalColor);
-            Cube("Goal frame", new Vector3(x, y + height / 2, -width / 2), upright, material, parent);
-            Cube("Goal frame", new Vector3(x, y + height / 2, width / 2), upright, material, parent);
-            Cube("Goal frame", new Vector3(x, y + height, 0), crossbar, material, parent);
+            var halfWidth = GoalHalfWidth + depth;
+            var end = side * HalfLength;
+            var edge = end - side * depth;
+            Line(name, Point(-halfWidth, end), Point(-halfWidth, edge), Point(halfWidth, edge), Point(halfWidth, end));
         }
 
-        private void BuildStands(float halfX, float halfZ)
+        private void BuildGoalFrame(Transform goal, float z, float thickness)
         {
-            var standMaterial = Material(new Color(0.035f, 0.055f, 0.09f));
+            // Keep the inner faces of the posts and bar on the scoring limits.
+            var postX = GoalHalfWidth + thickness / 2f;
+            var upright = new Vector3(thickness, GoalHeight, thickness);
+            var bar = new Vector3(2f * (GoalHalfWidth + thickness), thickness, thickness);
+            Cube("Left Post", new Vector3(-postX, GoalHeight / 2f, z), upright, white, goal);
+            Cube("Right Post", new Vector3(postX, GoalHeight / 2f, z), upright, white, goal);
+            Cube("Crossbar", new Vector3(0f, GoalHeight + thickness / 2f, z), bar, white, goal);
+        }
+
+        private void BuildStands()
+        {
+            var scale = new Vector3(8f, 1.6f, HalfLength * 2f + 15f);
             for (int tier = 0; tier < 3; tier++)
             {
                 var height = 2.2f + tier * 1.1f;
-                var scale = new Vector3(8f, 1.6f, halfZ * 2f + 15f);
-                Cube("AERO West Stand Tier " + tier, new Vector3(-halfX - 5f, height, 0), scale, standMaterial);
-                Cube("AERO East Stand Tier " + tier, new Vector3(halfX + 5f, height, 0), scale, standMaterial);
+                Cube("West Stand Tier " + tier, new Vector3(-HalfWidth - 5f, height, 0f), scale, standMaterial, transform);
+                Cube("East Stand Tier " + tier, new Vector3(HalfWidth + 5f, height, 0f), scale, standMaterial, transform);
             }
         }
 
-        private void Line(string name, Vector3 a, Vector3 b)
+        private static Vector3 Point(float x, float z) => new(x, GroundY + .025f, z);
+
+        private void Circle(string name, float z, float radius, int segments)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, true);
-            var line = go.AddComponent<LineRenderer>();
-            line.positionCount = 2;
-            line.useWorldSpace = true;
-            line.SetPosition(0, a);
-            line.SetPosition(1, b);
-            line.startWidth = line.endWidth = 0.11f;
-            line.material = Material(LineColor);
+            var points = new Vector3[segments + 1];
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = Mathf.PI * 2f * i / segments;
+                points[i] = Point(Mathf.Cos(angle) * radius, z + Mathf.Sin(angle) * radius);
+            }
+            points[segments] = points[0];
+            Line(name, points);
+        }
+
+        private void Line(string name, params Vector3[] points)
+        {
+            var line = new GameObject(name).AddComponent<LineRenderer>();
+            line.transform.SetParent(transform, false);
+            line.useWorldSpace = false;
+            line.positionCount = points.Length;
+            line.SetPositions(points);
+            line.startWidth = line.endWidth = .11f;
+            line.sharedMaterial = white;
+            line.generateLightingData = true;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        private void Circle(string name, Vector3 center, float radius, int points)
+        private static void Cube(string name, Vector3 position, Vector3 scale, Material material, Transform parent)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, true);
-            var line = go.AddComponent<LineRenderer>();
-            line.positionCount = points + 1;
-            line.useWorldSpace = true;
-            line.loop = false;
-            line.startWidth = line.endWidth = 0.11f;
-            line.material = Material(LineColor);
-            for (int i = 0; i <= points; i++)
-            {
-                float angle = Mathf.PI * 2f * i / points;
-                line.SetPosition(i, center + new Vector3(Mathf.Cos(angle) * radius, 0, Mathf.Sin(angle) * radius));
-            }
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.name = name;
+            cube.transform.SetParent(parent, false);
+            cube.transform.localPosition = position;
+            cube.transform.localScale = scale;
+            cube.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = cube.GetComponent<Collider>();
+            collider.enabled = false;
+            Release(collider);
         }
 
-        private void Box(string name, Vector3 center, Vector3 scale) => Cube(name, center, scale, Material(LineColor));
-
-        private void Cube(string name, Vector3 position, Vector3 scale, Material material, Transform parent = null)
+        private void OnDestroy()
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.SetParent(parent != null ? parent : transform, true);
-            go.transform.position = position;
-            go.transform.localScale = scale;
-            go.GetComponent<Renderer>().sharedMaterial = material;
-            Destroy(go.GetComponent<Collider>());
+            Release(white);
+            Release(standMaterial);
         }
 
-        private static Material Material(Color color)
+        private static void Release(Object item)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var material = new Material(shader);
-            material.color = color;
-            return material;
+            if (item == null)
+                return;
+            if (Application.isPlaying)
+                Destroy(item);
+            else
+                DestroyImmediate(item);
         }
     }
 }

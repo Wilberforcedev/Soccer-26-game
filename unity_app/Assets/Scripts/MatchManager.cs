@@ -5,6 +5,8 @@ namespace FC2026
 {
     public sealed class MatchManager : MonoBehaviour
     {
+        private float halfSeconds;
+
         public MatchState State { get; private set; } = MatchState.Menu;
         public MatchConfig Config { get; private set; }
         public float MatchSeconds { get; private set; }
@@ -17,10 +19,12 @@ namespace FC2026
 
         public void StartMatch(MatchConfig config)
         {
+            if (config == null || config.halfLengthMinutes <= 0f)
+                return;
+
             Config = config;
-            MatchSeconds = 0f;
-            HomeScore = 0;
-            AwayScore = 0;
+            halfSeconds = config.halfLengthMinutes * 60f;
+            ResetScoreboard();
             SetState(MatchState.Playing);
             MatchStarted?.Invoke();
         }
@@ -36,6 +40,29 @@ namespace FC2026
                 SetState(MatchState.Playing);
         }
 
+        public void ResumeSecondHalf()
+        {
+            if (State == MatchState.HalfTime)
+                SetState(MatchState.Playing);
+        }
+
+        public void EndMatch()
+        {
+            if (State == MatchState.Menu)
+                return;
+
+            Config = null;
+            ResetScoreboard();
+            SetState(MatchState.Menu);
+        }
+
+        private void ResetScoreboard()
+        {
+            MatchSeconds = 0f;
+            HomeScore = 0;
+            AwayScore = 0;
+        }
+
         public void RegisterGoal(bool homeTeam)
         {
             if (State != MatchState.Playing)
@@ -47,16 +74,20 @@ namespace FC2026
             ScoreChanged?.Invoke(HomeScore, AwayScore);
         }
 
-        private void Update()
+        private void Update() => AdvanceClock(Time.deltaTime);
+
+        public void AdvanceClock(float elapsedSeconds)
         {
-            if (State != MatchState.Playing || Config == null)
+            if (State != MatchState.Playing || elapsedSeconds <= 0f)
                 return;
-            MatchSeconds += Time.deltaTime;
-            var halfSeconds = Config.halfLengthMinutes * 60f;
-            if (MatchSeconds >= halfSeconds && MatchSeconds < halfSeconds + 1f)
-                SetState(MatchState.HalfTime);
-            if (MatchSeconds >= halfSeconds * 2f)
-                SetState(MatchState.FullTime);
+
+            // A long frame stops at the whistle. On restart, the clock is already
+            // at halfSeconds, so the next boundary is full time.
+            bool firstHalf = MatchSeconds < halfSeconds;
+            float boundary = firstHalf ? halfSeconds : 2f * halfSeconds;
+            MatchSeconds = Mathf.Min(MatchSeconds + elapsedSeconds, boundary);
+            if (MatchSeconds >= boundary)
+                SetState(firstHalf ? MatchState.HalfTime : MatchState.FullTime);
         }
 
         private void SetState(MatchState next)

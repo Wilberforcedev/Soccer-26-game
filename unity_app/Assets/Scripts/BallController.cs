@@ -8,17 +8,41 @@ namespace FC2026
         [SerializeField] private float maxSpeed = 32f;
         [SerializeField] private float groundFriction = 0.985f;
         private Rigidbody body;
+        private SphereCollider sphere;
+        private CharacterController kicker;
+        private float kickedAt;
 
+        public Vector3 Position => body.position;
         public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
         public bool IsMoving => Velocity.sqrMagnitude > 0.08f;
 
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
+            sphere = GetComponent<SphereCollider>();
             body.mass = 0.43f;
             body.linearDamping = 0.08f;
             body.angularDamping = 0.12f;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        }
+
+        public void ResetAt(Vector3 position)
+        {
+            RestoreKicker();
+            body.position = position;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+
+        public void Carry(Vector3 playerPosition, Vector3 direction, float pace)
+        {
+            if (body.linearVelocity.y > 1.5f || body.linearVelocity.y < -1.5f)
+                return;
+
+            var offset = playerPosition + direction * .9f - body.position;
+            offset.y = 0f;
+            var horizontal = Vector3.ClampMagnitude(direction * pace + offset * 8f, pace + 2f);
+            body.linearVelocity = horizontal + Vector3.up * body.linearVelocity.y;
         }
 
         public void Kick(Vector3 direction, float power, float lift = 0.08f, float curve = 0f)
@@ -45,10 +69,37 @@ namespace FC2026
             Kick(direction, power, 0.18f, 1.2f);
         }
 
+        // A pass back to midfield may cross the passer's own capsule. Let
+        // the ball clear that player while it can still hit everyone else.
+        public void LeaveFoot(CharacterController player)
+        {
+            RestoreKicker();
+            kicker = player;
+            kickedAt = Time.time;
+            Physics.IgnoreCollision(sphere, kicker, true);
+        }
+
+        private void RestoreKicker()
+        {
+            if (kicker != null)
+                Physics.IgnoreCollision(sphere, kicker, false);
+            kicker = null;
+        }
+
+        private void OnDisable() => RestoreKicker();
+
         private void FixedUpdate()
         {
             if (body == null)
                 return;
+            if (kicker != null)
+            {
+                float elapsed = Time.time - kickedAt;
+                bool clear = (body.position - kicker.transform.position).sqrMagnitude > 1.6f * 1.6f;
+                if (elapsed >= .6f || (elapsed >= .1f && clear))
+                    RestoreKicker();
+            }
+
             var velocity = body.linearVelocity;
             if (Mathf.Abs(velocity.y) > .15f)
                 return;
