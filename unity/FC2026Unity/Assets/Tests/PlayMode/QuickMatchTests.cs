@@ -213,6 +213,9 @@ public sealed partial class QuickMatchTests
         CheckMatchBall(ball);
         CheckThrowInRelease(players.First(p => !p.IsGoalkeeper), ball);
         yield return CheckWhistleGoalAndRestart(match, ball, cpu);
+        match.BeginSecondHalf();
+        yield return WaitForLive(match);
+        yield return CheckFirstTimeFouls(players, ball, match);
     }
 
     private static IEnumerator CheckWhistleGoalAndRestart(MatchManager3D match, BallController ball,

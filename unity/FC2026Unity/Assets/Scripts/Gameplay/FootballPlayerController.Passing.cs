@@ -67,7 +67,8 @@ namespace FC2026.Gameplay
             else
             {
                 var curve = throughBall ? 1.5f : lofted ? 0.45f : 0f;
-                KickDelivery(ball, useLeftFoot, flat, speed, lift, curve);
+                if (!KickDelivery(ball, useLeftFoot, flat, speed, lift, curve))
+                    return false;
             }
             if (!isThrowIn && IsUserControlled && passFollowArmed)
             {
@@ -101,7 +102,8 @@ namespace FC2026.Gameplay
             // A charged manual dink travels farther while keeping a shallow arc.
             var distance = Mathf.Lerp(throughBall ? 10f : 7f, throughBall ? 32f : 26f, chargedPower);
             var targetPoint = ball.Position + direction * distance;
-            KickDelivery(ball, useLeftFoot, direction, speed, throughBall ? 0.24f : 0.21f, 0.08f);
+            if (!KickDelivery(ball, useLeftFoot, direction, speed, throughBall ? 0.24f : 0.21f, 0.08f))
+                return false;
             ball.RecordDelivery(this);
             if (IsUserControlled && passFollowArmed)
             {
@@ -392,7 +394,8 @@ namespace FC2026.Gameplay
                 lift = vertical / speed;
             }
             var useLeftFoot = SelectLeftFoot(ball.Position);
-            KickDelivery(ball, useLeftFoot, flat, speed, lift, Mathf.Sign(-transform.position.x) * 0.8f);
+            if (!KickDelivery(ball, useLeftFoot, flat, speed, lift, Mathf.Sign(-transform.position.x) * 0.8f))
+                return false;
             ball.SetIntendedReceiver(crossReceiver);
 
             kickLock = 0.34f;
@@ -460,11 +463,15 @@ namespace FC2026.Gameplay
             return transform.position + Vector3.up * 2.05f + transform.forward * 0.12f;
         }
 
-        internal void KickDelivery(BallController ball, bool leftFoot, Vector3 direction,
+        internal bool KickDelivery(BallController ball, bool leftFoot, Vector3 direction,
             float speed, float lift, float curve = 0f)
         {
+            // A whistle cancels the animation, pass credit and follow-up run.
+            if (!ball.TryBeginKick(this))
+                return false;
             motion?.TriggerPass(leftFoot, direction, speed, lift, curve, ball.Position.y - transform.position.y);
             ball.Kick(direction, speed, lift, transform, curve);
+            return true;
         }
 
         public bool AttemptClearance()
@@ -479,7 +486,8 @@ namespace FC2026.Gameplay
                 : (Random.value < 0.5f ? -1f : 1f);
             var direction = new Vector3(side * 0.48f, 0f, TeamDirection * 0.88f).normalized;
             var useLeftFoot = SelectLeftFoot(ball.Position);
-            KickDelivery(ball, useLeftFoot, direction, Mathf.Lerp(19f, 22f, physicalStat), 0.22f);
+            if (!KickDelivery(ball, useLeftFoot, direction, Mathf.Lerp(19f, 22f, physicalStat), 0.22f))
+                return false;
 
             kickLock = 0.42f;
             return true;

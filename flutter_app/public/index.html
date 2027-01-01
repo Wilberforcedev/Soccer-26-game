@@ -1035,7 +1035,21 @@
     .pause-score { font-size: 27px; font-weight: 1000; margin: 10px; }
     .pause-card .btn { display: block; width: 100%; margin-top: 8px; }
 
-    /* Shootout controls */
+    /* Zoom in on the north box for shootouts. Hide the centre-circle background. */
+    #match.penalty-mode .matchfield { background-size: 0 0, auto; }
+    #match.penalty-mode .matchfield:before { top: 9%; background: none; }
+    #match.penalty-mode .goal-area { inset: 9% 11% auto; height: 42%; }
+    #match.penalty-mode .goal-area:before { left: 36%; right: 36%; }
+    #match.penalty-mode .goal-area:after {
+      content: "";
+      position: absolute;
+      inset: 0 26% auto;
+      height: 33%;
+      border: inherit;
+    }
+    #match.penalty-mode .goal-area.south,
+    #match.penalty-mode .match-player[hidden] { display: none; }
+    #match.penalty-mode .penalty-banner { top: 78%; }
     #match.penalty-mode .stamina-chip { display: none; }
     #match.penalty-mode .match-controls { justify-content: center; }
     #match.penalty-mode .joystick,#match.penalty-mode #pass,#match.penalty-mode #sprint,#match.penalty-mode #tackle {
@@ -2923,11 +2937,23 @@
         marker.setAttribute('aria-label', `Opponent player ${index + 1}`);
         field.append(marker);
       });
-      const active = positionOf(getControlledPlayer());
       const ball = byId('matchBall');
+      if (game.match.shootoutOnly) {
+        // Keep both elevens in squad order for saves, including older shootouts
+        // that stored open-play positions. Only the taker and keeper are visible.
+        const taker = getControlledPlayer();
+        const keeper = opponentsOnPitch()[0];
+        field.querySelectorAll('.match-player').forEach(marker => {
+          marker.hidden = marker !== taker && marker !== keeper;
+        });
+        setPosition(keeper, 50, 9);
+        setPosition(ball, 50, 37);
+        setPosition(taker, 50, 56);
+        return;
+      }
+      const active = positionOf(getControlledPlayer());
       ball.style.left = `${saved?.ball?.x ?? active.x + 2}%`;
       ball.style.top = `${saved?.ball?.y ?? active.y - 3}%`;
-      if (game.match.shootoutOnly) return;
       // Approximate the elapsed samples for a match saved by the older engine.
       // Once the match resumes, every new sample is measured by the live clock.
       const match = game.match;
@@ -3634,12 +3660,24 @@
       placeBall(marker);
     }
 
+    function setKickoffShape(markers, formation, away = false) {
+      // Keep each formation's width. Separate the lines so the midfielders
+      // don't cover the forwards when both teams move into their own half.
+      const [backs, midfielders] = formation.split('-').map(Number);
+      positions[formation].forEach(([x], index) => {
+        let y = 60;
+        if (index === 0) y = 90;
+        else if (index <= backs) y = 80;
+        else if (index <= backs + midfielders) y = 70;
+        setPosition(markers[index], away ? 100 - x : x, away ? 100 - y : y);
+      });
+    }
+
     function restartKickoff(side) {
       const teammates = homePlayersOnPitch();
       const opponents = opponentsOnPitch();
-      // Both sides start in their own half, with the receiving striker at centre.
-      positions[game.formation].forEach(([x, y], index) => setPosition(teammates[index], x, Math.max(55, y)));
-      opponents.forEach(marker => setPosition(marker, Number(marker.dataset.startLeft), Math.min(45, Number(marker.dataset.startTop))));
+      setKickoffShape(teammates, game.formation);
+      setKickoffShape(opponents, '4-3-3', true);
       const starter = side === 'home' ? teammates[defaultPlayerIndex] : opponents[defaultPlayerIndex];
       setPosition(starter, 50, 50);
       game.match.tackleCooldown = 0;

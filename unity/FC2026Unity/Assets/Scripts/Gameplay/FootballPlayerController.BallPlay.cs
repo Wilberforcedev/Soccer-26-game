@@ -45,10 +45,14 @@ namespace FC2026.Gameplay
                 return false;
             if (ball.Owner == this)
                 return true;
-            if (ball.Owner != null || !ball.CanBeControlledBy(this))
+            if (!ball.CanContest(this) || !ball.CanBeControlledBy(this))
                 return false;
 
             var delta = ball.Position - transform.position;
+            // A high cross must be met within heading reach, even if the
+            // player presses pass or clearance instead of shoot.
+            if (!IsGoalkeeper && delta.y >= HeaderContactMinHeight)
+                return false;
             delta.y = 0f;
             return delta.sqrMagnitude <= kickReach * kickReach;
         }
@@ -171,13 +175,6 @@ namespace FC2026.Gameplay
         {
             var ball = BallController.Instance;
             var header = CanHeaderBall(ball);
-            // An unreachable cross cannot fall back to the larger ground kick radius.
-            if (!header && ball != null && ball.Owner == null && !IsGoalkeeper &&
-                ball.Position.y - transform.position.y >= HeaderContactMinHeight)
-                return false;
-            if (header && MatchManager3D.Instance != null &&
-                MatchManager3D.Instance.CheckOffsideContact(this))
-                return false;
             if ((!header && !CanPlayBall(ball)) || kickLock > 0f)
                 return false;
             if (MatchManager3D.Instance != null && MatchManager3D.Instance.IsThrowInTaker(this))
@@ -187,7 +184,7 @@ namespace FC2026.Gameplay
             var targetX = targetXOverride ?? ChooseShotTargetX();
             var flat = new Vector3(targetX - ball.Position.x, 0f, goalZ - ball.Position.z);
             var distance = flat.magnitude;
-            if (distance > 44f || distance < 0.1f)
+            if (distance > 44f || distance < 0.1f || !ball.TryBeginKick(this))
                 return false;
             flat.Normalize();
 
@@ -225,6 +222,12 @@ namespace FC2026.Gameplay
                 ? TeamDirection * Mathf.Sign(targetX - ball.Position.x) * (3.5f + shootingStat * 5.5f) *
                   (playStyles.Has(PlayerPlayStyle.FinesseShot) ? 1.14f : 1f)
                 : 0f;
+
+            if (curve != 0f)
+            {
+                curve = ShotFlight.FinesseSpin(curve, flat.z);
+                flat = ball.AimFinesse(flat, distance, power, lift, curve);
+            }
 
             motion?.TriggerShot(useLeftFoot, flat, lift, curve, powerCharge01,
                 ball.Position.y - transform.position.y);

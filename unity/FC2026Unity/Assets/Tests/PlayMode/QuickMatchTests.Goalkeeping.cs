@@ -28,11 +28,25 @@ public sealed partial class QuickMatchTests
         yield return new WaitForSeconds(0.55f);
         winger.transform.position = new Vector3(20f, 0f, 40f * direction);
         runner.transform.position = new Vector3(-3.3f, 0f, 44f * direction);
+        // Put the pass within reach before its release delay has elapsed.
+        ball.ResetBall(runner.transform.position + Vector3.up * .2f);
+        ball.Kick(Vector3.left, 10f, 0f, winger.transform);
+        ball.SetIntendedReceiver(runner);
+        Assert.That(runner.AttemptPass(false, dinked: true), Is.False);
+        Assert.That(runner.AttemptCross(), Is.False);
+        Assert.That(runner.AttemptClearance(), Is.False);
+        Assert.That(runner.AttemptShot(), Is.False);
+        Assert.That(ball.LastKicker, Is.EqualTo(winger.transform));
+        Assert.That(ball.IntendedReceiver, Is.EqualTo(runner));
+
         var spot = runner.transform.position + Vector3.up * 2.2f;
         ball.ResetBall(spot + Vector3.right * 1.6f);
         Assert.That(runner.AttemptShot(), Is.False, "Cannot head a distant ball");
         ball.ResetBall(runner.transform.position + Vector3.up * 1.55f + Vector3.right * 1.6f);
         Assert.That(runner.AttemptShot(), Is.False, "Do not use ground reach on a missed header");
+        Assert.That(runner.AttemptPass(false, dinked: true), Is.False);
+        Assert.That(runner.AttemptCross(), Is.False);
+        Assert.That(runner.AttemptClearance(), Is.False);
         ball.ResetBall(winger.transform.position + Vector3.up * 0.15f);
         ball.ForcePossession(winger);
         Assert.That(winger.AttemptCross(), Is.True);
@@ -155,6 +169,16 @@ public sealed partial class QuickMatchTests
             Assert.That(ball.CanBeControlledBy(keeper), Is.False, "Beyond side of box");
             ball.ResetBall(new Vector3(0f, 2.2f, 49f * direction));
             Assert.That(ball.CanBeControlledBy(keeper), Is.False, "Opposite penalty area");
+
+            // Aiming at the far post should leave room for the bend at either end.
+            ball.ResetBall(new Vector3(0f, .14f, -32.5f * direction));
+            var target = new Vector3(2.8f, 0f, -(20f + ball.WorldRadius) * direction);
+            var spin = -7f * direction;
+            var aim = ball.AimFinesse(target.normalized, target.magnitude, 24f, .11f, spin);
+            Assert.That(aim.x, Is.LessThan(target.normalized.x));
+            ball.Kick(aim, 24f, .11f, curve: spin);
+            Assert.That(ball.ReadFlight().TryAtGoal(-direction, out var goal), Is.True);
+            Assert.That(goal.x, Is.EqualTo(2.8f).Within(.1f));
 
             // Start a dive, then deliver a reachable shot before the action timer expires.
             var ai = keeper.GetComponent<SimpleFootballAI>();

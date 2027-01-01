@@ -51,16 +51,18 @@ namespace FC2026.Gameplay
 
             var velocity = ball.Velocity;
             var towardGoalSpeed = -attackDirection * velocity.z;
-            var position = ball.Position;
-            // Use the same projection as the shot counter, looking toward the goal this keeper defends.
-            if (ball.Owner == null && towardGoalSpeed > 2.5f && distanceToGoal < 18f &&
-                PitchBoundary.TryProjectShotOnTarget(position.x, position.y, position.z,
-                    velocity.x, velocity.y, velocity.z, -attackDirection, ball.WorldRadius, Physics.gravity.y,
-                    out var timeToGoalLine, out var predictedX) &&
-                timeToGoalLine > 0.05f && timeToGoalLine < 1.85f)
+            if (ball.Owner == null && towardGoalSpeed > 2.5f && distanceToGoal < 18f)
             {
-                InterceptShot(position, velocity, selfFlat.z, goalZ, timeToGoalLine, predictedX);
-                return;
+                var flight = ball.ReadFlight();
+                if (flight.TryAtGoal(-attackDirection, out var goal) && goal.time > 0.05f && goal.time < 1.85f)
+                {
+                    // A keeper off the line meets the shot before it finishes bending.
+                    if (flight.TryAtDepth(selfFlat.z, out var save) && save.time < goal.time)
+                        InterceptShot(selfFlat.z, save.time, save.x, save.height);
+                    else
+                        InterceptShot(goalZ, goal.time, goal.x, goal.height);
+                    return;
+                }
             }
 
             NearestOpponent(ballFlat, out var opponentDistanceToBall);
@@ -80,16 +82,9 @@ namespace FC2026.Gameplay
             MoveTowards(baseTarget, moveSpeed * 0.85f, 20f, faceUpfield: true);
         }
 
-        private void InterceptShot(Vector3 position, Vector3 velocity, float keeperZ, float goalZ,
-            float timeToGoalLine, float predictedX)
+        private void InterceptShot(float depth, float interceptTime, float predictedX, float contactHeight)
         {
-            var interceptTime = PitchBoundary.KeeperInterceptTime(
-                position.z, velocity.z, keeperZ, timeToGoalLine);
-            var inFront = interceptTime < timeToGoalLine;
-            if (inFront)
-                predictedX = position.x + velocity.x * interceptTime;
-            var interceptTarget = new Vector3(Mathf.Clamp(predictedX, -4.5f, 4.5f),
-                0f, inFront ? keeperZ : goalZ);
+            var interceptTarget = new Vector3(Mathf.Clamp(predictedX, -4.5f, 4.5f), 0f, depth);
             MoveTowards(interceptTarget, moveSpeed * 1.12f, 28f, faceUpfield: true);
 
             var lateralReach = Mathf.Abs(predictedX - transform.position.x);
@@ -106,8 +101,6 @@ namespace FC2026.Gameplay
                 var side = Mathf.Sign(predictedX - transform.position.x);
                 diveTimer = 1.1f;
                 actionTimer = 0.65f;
-                var contactHeight = position.y + velocity.y * interceptTime +
-                                    0.5f * Physics.gravity.y * interceptTime * interceptTime;
                 transform.rotation = Quaternion.LookRotation(Vector3.forward * attackDirection);
                 motion?.TriggerGoalkeeperDive(side * attackDirection, contactHeight, interceptTime);
                 body.AddForce(new Vector3(side * 3.1f, 0f, -attackDirection * 0.45f), ForceMode.VelocityChange);

@@ -19,8 +19,9 @@ public sealed class PitchBoundaryTests
             foreach (var lift in new[] { 0.02f, 0.085f + distance * 0.0014f })
             {
                 var vz = side * speed * MathF.Sqrt(1f - lift * lift);
-                Assert.True(PitchBoundary.IsShotOnTarget(0f, 0.14f, side * (52.5f - metres),
-                    0f, speed * lift, vz, side, 0.11f, -9.81f));
+                var flight = new ShotFlight((0f, 0.14f, side * (52.5f - metres)),
+                    (0f, speed * lift, vz), 0.11f, -9.81f);
+                Assert.True(flight.TryAtGoal(side, out _));
             }
         }
     }
@@ -36,8 +37,8 @@ public sealed class PitchBoundaryTests
     public void ProjectionChecksDirectionPostsAndCrossbar(
         float x, float vx, float vy, float vz, float radius, bool expected)
     {
-        Assert.Equal(expected, PitchBoundary.IsShotOnTarget(
-            x, 0.14f, 41.5f, vx, vy, vz, 1, radius, -9.81f));
+        var flight = new ShotFlight((x, 0.14f, 41.5f), (vx, vy, vz), radius, -9.81f);
+        Assert.Equal(expected, flight.TryAtGoal(1, out _));
     }
 
     [Theory]
@@ -69,15 +70,17 @@ public sealed class PitchBoundaryTests
     public void KeeperTracksRollingShotsAtTheWholeBallCrossing(int direction)
     {
         // A lateral shot reaches the scoring plane in half a second, after landing.
-        Assert.True(PitchBoundary.TryProjectShotOnTarget(
-            1f, .14f, direction * 42.61f, 4f, 0f, direction * 20f, direction, .11f, -9.81f,
-            out var time, out var x));
-        Assert.InRange(time, .4999f, .5001f);
-        Assert.InRange(x, 2.999f, 3.001f);
-        foreach (var velocity in new[] { (6f, 0f, 20f), (0f, 8f, 20f), (0f, 0f, -20f) })
-            Assert.False(PitchBoundary.TryProjectShotOnTarget(
-                1f, .14f, direction * 42.61f, velocity.Item1, velocity.Item2, direction * velocity.Item3,
-                direction, .11f, -9.81f, out _, out _));
+        var start = (1f, .14f, direction * 42.61f);
+        var flight = new ShotFlight(start, (4f, 0f, direction * 20f), .11f, -9.81f);
+        Assert.True(flight.TryAtGoal(direction, out var goal));
+        Assert.InRange(goal.time, .4999f, .5001f);
+        Assert.InRange(goal.x, 2.999f, 3.001f);
+        Assert.Equal(.11f, goal.height);
+        foreach (var (vx, vy, vz) in new[] { (6f, 0f, 20f), (0f, 8f, 20f), (0f, 0f, -20f) })
+        {
+            var miss = new ShotFlight(start, (vx, vy, direction * vz), .11f, -9.81f);
+            Assert.False(miss.TryAtGoal(direction, out _));
+        }
     }
 
     [Theory]
@@ -96,15 +99,68 @@ public sealed class PitchBoundaryTests
     [InlineData(-1)]
     public void DiagonalShotReachesKeeperBeforeCrossingTheGoalLine(int direction)
     {
-        Assert.True(PitchBoundary.TryProjectShotOnTarget(
-            -6f, .2f, direction * 42.61f, 16f, 0f, direction * 20f, direction, .11f, -9.81f,
-            out var lineTime, out var lineX));
-        var time = PitchBoundary.KeeperInterceptTime(
-            direction * 42.61f, direction * 20f, direction * 49.61f, lineTime);
-        Assert.InRange(lineX, 1.999f, 2.001f);
-        Assert.InRange(-6f + 16f * time, -.401f, -.399f);
-        Assert.Equal(lineTime, PitchBoundary.KeeperInterceptTime(
-            direction * 42.61f, direction * 20f, direction * 41f, lineTime));
+        var flight = new ShotFlight((-6f, .2f, direction * 42.61f), (16f, 0f, direction * 20f), .11f, -9.81f);
+        Assert.True(flight.TryAtGoal(direction, out var goal));
+        Assert.True(flight.TryAtDepth(direction * 49.61f, out var save));
+        Assert.InRange(goal.x, 1.999f, 2.001f);
+        Assert.InRange(save.x, -.401f, -.399f);
+        Assert.True(save.time < goal.time);
+        Assert.False(flight.TryAtDepth(direction * 41f, out _));
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(1, -1)]
+    [InlineData(-1, 1)]
+    [InlineData(-1, -1)]
+    public void FinesseCanBendInsideAPostOrCurlWide(int direction, int side)
+    {
+        var velocity = (0f, 3f, 20f * direction);
+        var spin = 7f * side * direction;
+        var curlingIn = new ShotFlight((4f * side, .2f, 39f * direction), velocity, .11f, -9.81f, -spin);
+        var curlingOut = new ShotFlight((3f * side, .2f, 39f * direction), velocity, .11f, -9.81f, spin);
+        Assert.True(curlingIn.TryAtGoal(direction, out var goal));
+        Assert.False(curlingOut.TryAtGoal(direction, out _));
+        Assert.InRange(side * goal.x, 3.1f, 3.3f);
+
+        // The ball is still outside the upright at the keeper's depth.
+        Assert.True(curlingIn.TryAtDepth(48f * direction, out var save));
+        Assert.InRange(side * save.x, 3.56f, 3.75f);
+        Assert.InRange(save.height, .53f, .6f);
+        Assert.True(save.time < goal.time);
+    }
+
+    [Theory]
+    [InlineData(1f, 8f)]
+    [InlineData(-.25f, 8f)]
+    [InlineData(.125f, 4f)]
+    [InlineData(-.125f, 4f)]
+    [InlineData(0f, 0f)]
+    public void ShotsAcrossGoalUseLessCurlNearTheByline(float forward, float expected)
+    {
+        Assert.Equal(expected, ShotFlight.FinesseSpin(8f, forward));
+        Assert.Equal(-expected, ShotFlight.FinesseSpin(-8f, forward));
+    }
+
+    [Fact]
+    public void ASpinningRollBendsLessThanAnAirborneShot()
+    {
+        var start = (0f, .115f, 42.61f);
+        var ground = new ShotFlight(start, (0f, 0f, 20f), .11f, -9.81f, 7f);
+        var air = new ShotFlight(start, (0f, 3f, 20f), .11f, -9.81f, 7f);
+        Assert.True(ground.TryAtGoal(1, out var roll));
+        Assert.True(air.TryAtGoal(1, out var curl));
+        Assert.InRange(roll.x, .03f, .06f);
+        Assert.Equal(.11f, roll.height);
+        Assert.InRange(curl.x, .4f, .5f);
+    }
+
+    [Fact]
+    public void AShotTurningBackCannotReachTheKeeperOrGoal()
+    {
+        var flight = new ShotFlight((-3f, 1f, 50f), (25f, 1f, .5f), .11f, -9.81f, 7f);
+        Assert.False(flight.TryAtDepth(51f, out _));
+        Assert.False(flight.TryAtGoal(1, out _));
     }
 
     [Fact]

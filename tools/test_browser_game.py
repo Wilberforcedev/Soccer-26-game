@@ -1,6 +1,8 @@
 """Play through the local browser demo in a clean save for every test."""
 
 import os
+from itertools import combinations
+from math import hypot
 from pathlib import Path
 import unittest
 
@@ -217,6 +219,27 @@ class MatchControlsTests(BrowserGame):
         self.page.locator(".hero-actions .primary").tap()
         self.page.locator("#kickoff").tap()
         expect(self.page.locator("#matchClock")).to_have_text("00:00")
+
+    def test_kickoff_keeps_every_shirt_visible(self):
+        page = self.page
+        # Measure the final positions, skipping the transition after a goal.
+        page.add_style_tag(content=".match-player { transition: none !important }")
+        for width, height in ((390, 844), (667, 375)):
+            page.set_viewport_size({"width": width, "height": height})
+            for formation in page.evaluate("Object.keys(positions)"):
+                for side in ("home", "away"):
+                    with self.subTest(width=width, formation=formation, kickoff=side):
+                        shirts = page.evaluate("""([formation, side]) => {
+                            game.formation = formation;
+                            restartKickoff(side);
+                            return [...document.querySelectorAll('.match-player')].map(player => {
+                                const {x, y, width} = player.getBoundingClientRect();
+                                return [x, y, width, player.getAttribute('aria-label')];
+                            });
+                        }""", [formation, side])
+                        self.assertEqual(len(shirts), 22)
+                        for (x, y, diameter, name), (other_x, other_y, _, other) in combinations(shirts, 2):
+                            self.assertGreaterEqual(hypot(x - other_x, y - other_y), diameter, f"{name} overlaps {other}")
 
     def assert_frozen(self, dialog):
         page = self.page
@@ -530,6 +553,39 @@ class MatchResultsTests(BrowserGame):
         expect(cup).to_have_text("PLAY QUARTER-FINAL" if won else "RE-ENTER")
         page.locator('.mobile-nav [data-page="career"]').tap()
         expect(page.locator("#recentForm .result-mark")).to_have_text("W" if won else "L")
+
+    def test_shootout_setup_survives_reload_and_clears_for_league_play(self):
+        page = self.page
+        self.open_cup("Penalty Shootout")
+        page.locator("#kickoff").tap()
+        for width, height in ((390, 844), (667, 375)):
+            page.set_viewport_size({"width": width, "height": height})
+            expect(page.locator("#shoot")).to_be_in_viewport(ratio=1)
+            expect(page.locator(".match-player:visible")).to_have_count(2)
+            keeper = page.locator(".opponent:visible").bounding_box()
+            goal = page.locator(".goal-area:visible").bounding_box()
+            ball = page.locator("#matchBall").bounding_box()
+            taker = page.locator("#controlledPlayer").bounding_box()
+            banner = page.locator("#penaltyBanner").bounding_box()
+            self.assertAlmostEqual(keeper["y"] + keeper["height"] / 2, goal["y"], delta=1)
+            self.assertLess(keeper["y"] + keeper["height"], ball["y"])
+            self.assertLess(ball["y"] + ball["height"], taker["y"])
+            self.assertLess(taker["y"] + taker["height"], banner["y"])
+            page.locator("#shoot").tap()
+            page.reload()
+            page.locator(".hero-actions .primary").tap()
+
+        expect(page.locator("#matchClock")).to_have_text("KICK 3")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.locator("#pauseBtn").tap()
+        page.locator("#quit").tap()
+        page.locator('.mobile-nav [data-page="career"]').tap()
+        page.locator("[data-fixture-index]").first.tap()
+        page.locator("#kickoff").tap()
+        expect(page.locator(".match-player:visible")).to_have_count(22)
+        expect(page.locator(".goal-area:visible")).to_have_count(2)
+        expect(page.locator("#penaltyBanner")).to_be_hidden()
+        expect(page.locator("#shoot")).to_have_text("SHOOT")
 
     def test_standalone_shootout_shows_each_pair_of_kicks(self):
         page = self.page

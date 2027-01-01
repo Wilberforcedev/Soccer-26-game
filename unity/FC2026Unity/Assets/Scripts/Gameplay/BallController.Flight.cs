@@ -28,11 +28,11 @@ namespace FC2026.Gameplay
                 if (Mathf.Abs(spin.y) > 0.4f && speed > 1.2f)
                 {
                     var side = Vector3.Cross(Vector3.up, horizontal).normalized;
-                    horizontal += side * (spin.y * 0.055f * Time.fixedDeltaTime);
+                    horizontal += side * (spin.y * ShotFlight.RollingCurve * Time.fixedDeltaTime);
                 }
 
                 velocity = new Vector3(horizontal.x, velocity.y, horizontal.z);
-                body.angularVelocity = new Vector3(spin.x, spin.y * 0.985f, spin.z);
+                body.angularVelocity = new Vector3(spin.x, spin.y * ShotFlight.TurfSpinRetention, spin.z);
             }
             else
             {
@@ -50,6 +50,39 @@ namespace FC2026.Gameplay
 
             if (trail != null)
                 trail.emitting = velocity.sqrMagnitude > 14f * 14f;
+        }
+
+        // Physics caps angular velocity at the start of each step. Apply that
+        // same cap at release so the stat and the keeper read the same curl.
+        internal ShotFlight ReadFlight()
+        {
+            var p = Position;
+            var v = Velocity;
+            var spin = Vector3.ClampMagnitude(body.angularVelocity, body.maxAngularVelocity);
+            return new ShotFlight((p.x, p.y, p.z), (v.x, v.y, v.z), WorldRadius,
+                Physics.gravity.y, spin.y, magnusCoefficient);
+        }
+
+        internal Vector3 AimFinesse(Vector3 aim, float distance, float power, float lift, float curve)
+        {
+            // Predict the bend in the shooter's frame, then start the ball on
+            // the opposite side of the chosen line. The aiming error still applies.
+            var speed = Mathf.Clamp(power, 2.5f, MaxSpeed);
+            var velocity = LaunchVelocity(Vector3.forward, speed, lift);
+            var spin = Mathf.Clamp(curve, -body.maxAngularVelocity, body.maxAngularVelocity);
+            var flight = new ShotFlight((0f, Position.y, 0f), (0f, velocity.y, velocity.z),
+                WorldRadius, Physics.gravity.y, spin, magnusCoefficient);
+            if (!flight.TryAtDepth(distance, out var target))
+                return aim;
+            return (aim * distance - Vector3.Cross(Vector3.up, aim) * target.x).normalized;
+        }
+
+        // Power is total speed, so adding loft leaves less pace along the pitch.
+        private static Vector3 LaunchVelocity(Vector3 flat, float speed, float lift)
+        {
+            var vertical = speed * lift;
+            var horizontal = Mathf.Sqrt(Mathf.Max(0.04f, speed * speed - vertical * vertical));
+            return flat * horizontal + Vector3.up * vertical;
         }
 
         public void ThrowIn(Vector3 direction, float power, float lift, Transform thrower)
@@ -159,22 +192,15 @@ namespace FC2026.Gameplay
             lastTouchTime = Time.time;
             cooldownUntil = Time.time + ReclaimDelay;
 
-            // Power is the total launch speed. More lift leaves less horizontal speed for the same kick.
             var speed = Mathf.Clamp(power, 2.5f, MaxSpeed);
             var lift01 = Mathf.Clamp(lift, -0.35f, 0.92f);
-            var verticalSpeed = speed * lift01;
-            var horizontalSpeed = Mathf.Sqrt(Mathf.Max(0.04f, speed * speed - verticalSpeed * verticalSpeed));
-
-            body.linearVelocity = flat * horizontalSpeed + Vector3.up * verticalSpeed;
+            body.linearVelocity = LaunchVelocity(flat, speed, lift01);
             body.angularVelocity = Vector3.up * Mathf.Clamp(curve, -14f, 14f);
             visual?.Launch(flat, speed, lift01);
 
             if (shot && kickerController != null)
             {
-                var position = Position;
-                var velocity = Velocity;
-                var onTarget = PitchBoundary.IsShotOnTarget(position.x, position.y, position.z,
-                    velocity.x, velocity.y, velocity.z, kickerController.TeamDirection, WorldRadius, Physics.gravity.y);
+                var onTarget = ReadFlight().TryAtGoal(kickerController.TeamDirection, out _);
                 var detail = isPenalty ? "Penalty" : isDirectFreeKick ? "Free kick" : header ? "Header" : "";
                 attribution.Shot(kickerController, onTarget, detail);
                 match?.RecordShot(kickerController.TeamId, onTarget);

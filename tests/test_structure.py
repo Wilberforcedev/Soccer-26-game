@@ -76,7 +76,7 @@ class ProjectLinks(unittest.TestCase):
         scripts = MATCH / "Assets/Scripts"
         core = scripts / "Core"
         required = set((scripts / "World").glob("*.cs"))
-        required.update(scripts / "Gameplay" / file for file in ("GoalAttribution.cs", "PitchBoundary.cs"))
+        required.update(scripts / "Gameplay" / file for file in ("GoalAttribution.cs", "PitchBoundary.cs", "ShotFlight.cs"))
         required.update(core / file for file in ("AcademyProspect.cs", "MatchGoalLog.cs"))
         for path in core.glob("Career*.cs"):
             if path.name.startswith("CareerHubManager") or path.name in unity_only:

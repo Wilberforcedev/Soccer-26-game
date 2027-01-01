@@ -213,6 +213,40 @@ public sealed partial class QuickMatchTests
         Assert.That(ball.IntendedReceiver, Is.Null, "Blocked passes become loose balls");
     }
 
+    private static IEnumerator CheckFirstTimeFouls(FootballPlayerController[] players,
+        BallController ball, MatchManager3D match)
+    {
+        // Let the kickoff travel clear of the taker before staging a second touch.
+        var taker = ball.Owner;
+        Assert.That(taker, Is.Not.Null);
+        Assert.That(match.IsKickoffTaker(taker), Is.True);
+        ball.Kick(Vector3.right, 12f, 0f, taker.transform);
+        yield return new WaitForSeconds(.3f);
+        Assert.That(ball.IsFree, Is.True);
+        taker.transform.position = new Vector3(ball.Position.x - .6f, 0f, ball.Position.z);
+        Assert.That(taker.AttemptClearance(), Is.False, "A clearance counts as a second touch");
+        Assert.That(match.Live, Is.False);
+        yield return WaitForLive(match);
+
+        var passer = ball.Owner;
+        Assert.That(passer, Is.Not.Null);
+        Assert.That(passer.TeamId, Is.Not.EqualTo(taker.TeamId));
+        Assert.That(match.IsIndirectFreeKickTaker(passer), Is.True);
+        var runner = players.First(p => p.TeamId == passer.TeamId && p != passer && !p.IsGoalkeeper);
+        runner.transform.position = new Vector3(2f, 0f, 50f * passer.TeamDirection);
+        ball.Kick(Vector3.forward * passer.TeamDirection, 15f, 0f, passer.transform);
+        Assert.That(match.IsPendingOffside(runner), Is.True);
+
+        // Skip the flight without disturbing the referee's snapshot of the pass.
+        ball.ResetBall(runner.transform.position + Vector3.up * .2f);
+        Assert.That(runner.AttemptShot(), Is.False, "A first-time finish still counts as offside");
+        Assert.That(match.Live, Is.False);
+        yield return WaitForLive(match);
+        Assert.That(ball.Owner, Is.Not.Null);
+        Assert.That(ball.Owner.TeamId, Is.EqualTo(taker.TeamId));
+        Assert.That(match.IsIndirectFreeKickTaker(ball.Owner), Is.True);
+    }
+
     private static void CheckOffsideRebound(FootballPlayerController[] players, BallController ball,
         MatchManager3D match, FootballPlayerController shooter)
     {

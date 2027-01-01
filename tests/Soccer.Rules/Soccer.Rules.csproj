@@ -33,6 +33,7 @@
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/MatchGoalLog.cs" Link="Core/MatchGoalLog.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Gameplay/GoalAttribution.cs" Link="Gameplay/GoalAttribution.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Gameplay/PitchBoundary.cs" Link="Gameplay/PitchBoundary.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Gameplay/ShotFlight.cs" Link="Gameplay/ShotFlight.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/World/WorldData.cs" Link="World/WorldData.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/World/WorldDatabase.cs" Link="World/WorldDatabase.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/World/WorldNames.cs" Link="World/WorldNames.cs" />

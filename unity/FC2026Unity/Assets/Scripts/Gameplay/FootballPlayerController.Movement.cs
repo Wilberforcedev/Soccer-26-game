@@ -113,35 +113,50 @@ namespace FC2026.Gameplay
                     rotationSpeed * 1.35f * Time.fixedDeltaTime);
         }
 
-        private void UpdateCornerPrepMovement()
+        private void UpdateCornerPrepMovement() =>
+            MoveCornerRunner(ReadMove(), ReadSprint(), mobileCornerShieldHeld || Input.GetKey(KeyCode.V));
+
+        internal void MoveCornerRunner(Vector2 move, bool sprintHeld, bool shielding)
         {
-            var move = ReadMove();
-            var shielding = mobileCornerShieldHeld || Input.GetKey(KeyCode.V);
-            var sprinting = ReadSprint() && move.sqrMagnitude > 0.02f && stamina > 0.04f && !shielding;
+            var sprinting = sprintHeld && move.sqrMagnitude > 0.02f && stamina > 0.04f && !shielding;
             var desired = MoveDirection(move);
 
             var speed = (sprinting ? sprintSpeed : moveSpeed) * paceMultiplier *
                         Mathf.Lerp(0.74f, 1f, stamina) * (shielding ? 0.68f : 1f);
-            var horizontal = Flat(body.linearVelocity);
-            if (desired.sqrMagnitude > 0.01f)
+            var moving = desired.sqrMagnitude > 0.01f;
+            var velocity = body.linearVelocity;
+            var target = moving ? desired * speed : Vector3.zero;
+            var rate = moving ? acceleration : acceleration * (shielding ? 1.5f : 0.85f);
+            body.linearVelocity = CornerRunVelocity(body.position, velocity, target, rate, Time.fixedDeltaTime);
+            if (moving)
             {
                 lastMoveDirection = desired.normalized;
-                var targetVelocity = desired * speed;
-                var changed = Vector3.MoveTowards(horizontal, targetVelocity, acceleration * Time.fixedDeltaTime);
-                var next = body.position + changed * Time.fixedDeltaTime;
-                next.x = Mathf.Clamp(next.x, -32.5f, 32.5f);
-                next.z = Mathf.Clamp(next.z, -51.5f, 51.5f);
-                body.position = next;
-                body.linearVelocity = new Vector3(changed.x, body.linearVelocity.y, changed.z);
-
                 FaceMoveDirection();
             }
-            else
-            {
-                Decelerate(acceleration * (shielding ? 1.5f : 0.85f));
-            }
 
-            UpdateStamina(sprinting, horizontal.magnitude);
+            UpdateStamina(sprinting, Flat(velocity).magnitude);
+        }
+
+        internal static Vector3 CornerRunVelocity(Vector3 position, Vector3 velocity, Vector3 target,
+            float rate, float step)
+        {
+            // Physics advances the runner once. Cap both running and braking by the
+            // space left on each axis so the player can keep moving along a line.
+            var next = Vector3.MoveTowards(Flat(velocity), Flat(target), rate * step);
+            next.x = LimitCornerAxis(position.x, next.x, PitchBoundary.PitchWidth * 0.5f - 1.5f, step);
+            next.z = LimitCornerAxis(position.z, next.z, PitchBoundary.PitchLength * 0.5f - 1f, step);
+            next.y = velocity.y;
+            return next;
+        }
+
+        private static float LimitCornerAxis(float position, float speed, float limit, float step)
+        {
+            // A collision can already have pushed the runner outside the staging
+            // area. Block further outward motion without launching them back in.
+            var room = limit - Mathf.Sign(speed) * position;
+            if (room <= 0f)
+                return 0f;
+            return Mathf.Abs(speed) * step <= room ? speed : Mathf.Sign(speed) * room / step;
         }
 
         private void Decelerate(float rate)

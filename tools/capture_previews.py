@@ -22,6 +22,10 @@ def capture(page, folder, screen, filename):
 
 
 def capture_phone(page, folder):
+    # Keep the same instant on screen through orientation changes. Advance the
+    # game's own timers between captures so the controls reflect live play.
+    page.clock.install(time="2026-01-01T12:00:00Z")
+    page.clock.pause_at("2026-01-01T12:01:00Z")
     page.goto(DEMO)
     page.locator(".player-art").evaluate("image => image.decode()")
 
@@ -55,16 +59,53 @@ def capture_phone(page, folder):
     navigate("home")
     page.locator(".hero-actions .primary").click()
     page.wait_for_load_state("networkidle")
+    expect(page.locator("#opponentStyle")).to_have_text("AWAY · POSSESSION")
     phone("prematch", "kickoff")
     page.locator("#kickoff").click()
-    for size in ({"width": 390, "height": 844}, {"width": 667, "height": 375}):
-        page.set_viewport_size(size)
-        for target in ("#pauseBtn", "#moveJoystick", "#pass", "#sprint", "#tackle", "#shoot"):
-            expect(page.locator(target)).to_be_in_viewport(ratio=1)
-        if size["width"] < size["height"]:
-            phone("match")
-        else:
-            capture(page, folder, "match", "ui-match-landscape.png")
+    check_match_controls(page)
+    expect(page.locator("#pass")).to_have_text("PASS")
+    phone("match")
+
+    # Let the keeper distribute a missed shot. This gives the gallery a
+    # defensive phase with a real ball carrier and the Switch action.
+    page.evaluate("Math.random = () => .99")
+    page.locator("#shoot").click()
+    # Move across to cover the left side while the keeper plays out.
+    page.clock.run_for(200)
+    page.keyboard.down("ArrowLeft")
+    page.clock.run_for(1800)
+    page.keyboard.up("ArrowLeft")
+    page.clock.run_for(600)
+    expect(page.locator("#pass")).to_have_text("SWITCH")
+    expect(page.locator("#tackle")).to_be_enabled()
+    expect(page.locator(".opponent.carrier")).to_have_count(1)
+    phone("match", "defending")
+    page.locator("#pauseBtn").click()
+    expect(page.locator("#resume")).to_be_visible()
+    phone("match", "pause")
+    page.locator("#resume").click()
+    page.set_viewport_size({"width": 667, "height": 375})
+    check_match_controls(page)
+    capture(page, folder, "match", "ui-match-landscape.png")
+
+
+def check_match_controls(page):
+    for target in ("#pauseBtn", "#moveJoystick", "#pass", "#sprint", "#tackle", "#shoot"):
+        expect(page.locator(target)).to_be_in_viewport(ratio=1)
+
+
+def capture_shootout(page, folder):
+    page.goto(DEMO)
+    page.locator('.mobile-nav [data-page="tournaments"]').click()
+    entry = page.locator(".tournament-row").filter(has_text="Penalty Shootout").locator("button")
+    entry.click()
+    entry.click()
+    page.locator("#kickoff").click()
+    expect(page.locator("#penaltyBanner")).to_be_visible()
+    expect(page.locator(".match-player:visible")).to_have_count(2)
+    expect(page.locator("#shoot")).to_have_text("TAKE PENALTY")
+    expect(page.locator("#shoot")).to_be_in_viewport(ratio=1)
+    capture(page, folder, "match", "ui-shootout-mobile.png")
 
 
 def seed_chances(page):
@@ -104,8 +145,7 @@ def capture_desktop(page, folder):
     page.locator("#shoot").click()  # A missed shot transfers the ball to the away keeper.
     expect(page.locator("#pass")).to_have_text("SWITCH")
     expect(page.locator("#shoot")).to_be_disabled()
-    for control in ("#pauseBtn", "#moveJoystick", "#pass", "#sprint", "#tackle", "#shoot"):
-        expect(page.locator(control)).to_be_in_viewport(ratio=1)
+    check_match_controls(page)
     capture(page, folder, "match", "ui-defending-desktop.jpg")
 
 
@@ -118,6 +158,7 @@ def capture_results(page, folder):
         page.locator("#simulate").click()
         page.locator("#confirmSimulate").click()
         if index == 4:
+            expect(page.locator("#reportStats")).to_contain_text("PASS ACCURACY")
             capture(page, folder, "report", "ui-report-mobile.png")
         page.locator("#reportContinue").click()
     expect(page.locator("#recentForm .result-mark")).to_have_count(5)
@@ -130,6 +171,7 @@ def capture_results(page, folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium", help="Use an existing Chromium executable")
+    parser.add_argument("--mobile-only", action="store_true", help="Keep the desktop previews unchanged")
     args = parser.parse_args()
 
     # Only replace the committed set after every screen has loaded successfully.
@@ -137,15 +179,17 @@ def main():
         folder = Path(tmp)
         browser = playwright.chromium.launch(executable_path=args.chromium)
         errors = []
-        desktop = browser.new_page(viewport={"width": 1363, "height": 936}, reduced_motion="reduce")
-        desktop.on("pageerror", lambda error: errors.append(str(error)))
-        capture_desktop(desktop, folder)
-        desktop.close()
+        if not args.mobile_only:
+            desktop = browser.new_page(viewport={"width": 1363, "height": 936}, reduced_motion="reduce")
+            desktop.on("pageerror", lambda error: errors.append(str(error)))
+            capture_desktop(desktop, folder)
+            desktop.close()
 
         # Give each route its own save. The live match stays in progress at
         # the end of capture_phone and would otherwise block simulation.
-        for route in (capture_phone, capture_results):
-            phone = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+        for route in (capture_phone, capture_results, capture_shootout):
+            phone = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True,
+                                     is_mobile=True, reduced_motion="reduce")
             phone.on("pageerror", lambda error: errors.append(str(error)))
             route(phone, folder)
             phone.close()

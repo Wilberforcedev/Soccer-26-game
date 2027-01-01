@@ -42,6 +42,8 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Hold Pass or E while aiming left and right. Check the green ring and the shirt number on the player strip agree. Check that the meter fills as the label changes to LOB, and yellow follows the actual receiver after release.
 - [ ] Pause while charging a pass or shot. Release while paused. Resume and confirm the player keeps the ball.
 - [ ] Pass, through-pass, shoot, chip, finesse and tackle.
+- [ ] Aim a finesse shot at each post from just outside the box. Repeat after changing ends. Check the initial angle, curl, keeper reaction and the shots on target count in Pause → Match Stats.
+- [ ] Play a pass to an offside runner and shoot first time. Confirm the whistle stops the shot. Take a restart and try to clear it again before another player touches it. Check both decisions give the opposition an indirect free kick.
 - [ ] Switch controlled players repeatedly, including while the ball is moving.
 - [ ] Confirm possession changes correctly after a pass, interception and tackle.
 - [ ] Score from a cross. Confirm the celebration shows the scorer and the player who crossed. Check the same minute, players and score in Pause → Goals after kickoff.
@@ -51,6 +53,7 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Cancel a restart and confirm the history stays intact. Confirm a restart clears both the goals and the score.
 - [ ] Finish a tied cup match. Verify shootout kicks appear separately and the winning team advances after saving.
 - [ ] Test a goal kick, corner and throw-in restart.
+- [ ] During corner setup, sprint diagonally into the edge of the positioning area. Keep moving along the line, release the stick and reverse. Check for a smooth stop and no jump in speed. Repeat with Shield held.
 - [ ] Pause and resume during live play; confirm no stuck movement/action input.
 - [ ] Open a phone overlay while charging a pass, then return. Confirm the live match stays paused until you tap Resume and the pass does not fire.
 - [ ] Drag off a tap button and release. Check the highlight disappears and the action is cancelled. Repeat with Sprint and confirm it remains active until release.

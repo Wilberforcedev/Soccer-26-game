@@ -17,7 +17,7 @@ namespace FC2026.Gameplay
         private const float ReclaimDelay = 0.24f;
         private const float PassReleaseDelay = 0.06f;
 
-        [SerializeField] private float magnusCoefficient = 0.026f;
+        [SerializeField] private float magnusCoefficient = ShotFlight.AirCurve;
         [SerializeField] private float rollingFriction = 0.85f;
 
         private Rigidbody body;
@@ -162,7 +162,7 @@ namespace FC2026.Gameplay
             body = GetComponent<Rigidbody>();
             body.mass = 0.43f;
             body.linearDamping = 0.12f;
-            body.angularDamping = 0.35f;
+            body.angularDamping = ShotFlight.SpinDamping;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             sphere = GetComponent<SphereCollider>();
@@ -214,6 +214,28 @@ namespace FC2026.Gameplay
             IsDirectGoalKickDelivery = false;
             IsDirectCornerDelivery = false;
             IsDirectKickoffDelivery = false;
+        }
+
+        internal bool TryBeginKick(FootballPlayerController player)
+        {
+            // A first-time kick skips Claim. Rule on the incoming pass before
+            // Launch replaces its offside snapshot and restart taker.
+            if (owner != null)
+                return owner == player;
+
+            return CanContest(player) && TryRegisterControlledTouch(player);
+        }
+
+        private bool TryRegisterControlledTouch(FootballPlayerController player)
+        {
+            var match = MatchManager3D.Instance;
+            if (match != null && (!MatchManager3D.IsLive || match.CheckOffsideContact(player, true)))
+                return false;
+            if (CheckRestartDoubleTouch(player))
+                return false;
+
+            match?.RegisterKickoffTouch(player);
+            return true;
         }
 
         private bool CheckRestartDoubleTouch(FootballPlayerController player)

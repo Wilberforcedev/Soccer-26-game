@@ -1,6 +1,6 @@
 # Soccer 27
 
-**[Play the browser demo](https://fc2026-ten.vercel.app/)** · [Unity screens](#unity-screens) · [Browser screenshots](#browser-screenshots) · [Run the 3D game](#open-and-run)
+**[Play the browser demo](https://fc2026-ten.vercel.app/)** · [Unity screens](#unity-screens) · [Mobile screenshots](#mobile-gallery) · [Desktop screenshots](#latest-desktop-gameplay) · [Run the 3D game](#open-and-run)
 
 Take a club through a season, build your squad and play the next fixture. The 3D Android game runs in **Unity 6.3 LTS**. The browser demo has its own 2D match engine and saves your club on this device.
 
@@ -39,7 +39,7 @@ These are layout previews rendered from the [Unity menu code](unity/FC2026Unity/
 
 ## Browser screenshots
 
-The current desktop screenshots below were captured from the deployed game. The mobile gallery still shows the earlier layout; use the live demo for the latest controls on a phone.
+Jump to the [phone gallery](#mobile-gallery) to compare the controls in attack and defence. The desktop screenshots come from the deployed browser game.
 
 [Open Soccer 27](https://fc2026-ten.vercel.app/) and select **Play Match → Kick Off**. On a phone, use the joystick and action buttons. On a keyboard, move with **WASD** or the arrow keys, pass (or switch defenders) with **Space**, shoot with **J** and tackle with **K**. **Shift** sprints toward goal in attack or toward the ball in defence.
 
@@ -65,9 +65,15 @@ For a quick result, choose **Play Match → Simulate → Confirm Simulation**. T
 
 ### Mobile gallery
 
+These screenshots come from the [browser game](public/index.html) running in Chromium with touch enabled at 390 × 844. Select a screenshot for the full-size view. The [landscape match](ui-previews/ui-match-landscape.png) shows the same defensive play at 667 × 375.
+
 | Club hub | Match preview | Live match |
 | --- | --- | --- |
 | [![Club hub with the next fixture and club budget](ui-previews/ui-home-mobile.png)](ui-previews/ui-home-mobile.png) | [![Match preview with both teams and the kick-off button](ui-previews/ui-kickoff-mobile.png)](ui-previews/ui-kickoff-mobile.png) | [![Browser match with clock, fitness, joystick and four actions](ui-previews/ui-match-mobile.png)](ui-previews/ui-match-mobile.png) |
+
+| Defending | Pause menu | Penalty shootout |
+| --- | --- | --- |
+| [![Barcelona in possession with Switch and Tackle active](ui-previews/ui-defending-mobile.png)](ui-previews/ui-defending-mobile.png) | [![Paused at 0–0 with options to resume, change the squad or open settings](ui-previews/ui-pause-mobile.png)](ui-previews/ui-pause-mobile.png) | [![The taker faces the keeper for the first penalty](ui-previews/ui-shootout-mobile.png)](ui-previews/ui-shootout-mobile.png) |
 
 Use **Match Preview → Squad & Tactics** to change the team and return to the same fixture. During a match, open **Pause → Squad & Tactics** or wait for half-time. When you resume, the ball stays where you left it, even after a reload.
 
@@ -75,7 +81,7 @@ Use **Match Preview → Squad & Tactics** to change the team and return to the s
 
 | Recent form | Results | Match report |
 | --- | --- | --- |
-| [![Career showing the last five results and upcoming fixtures](ui-previews/ui-career-mobile.png)](ui-previews/ui-career-mobile.png) | [![Five saved league results, newest first](ui-previews/ui-results-mobile.png)](ui-previews/ui-results-mobile.png) | [![Example match report with the previous statistics layout](ui-previews/ui-report-mobile.png)](ui-previews/ui-report-mobile.png) |
+| [![Career showing the last five results and upcoming fixtures](ui-previews/ui-career-mobile.png)](ui-previews/ui-career-mobile.png) | [![Five saved league results, newest first](ui-previews/ui-results-mobile.png)](ui-previews/ui-results-mobile.png) | [![A 2–0 win over Girona with possession, shots, passing accuracy, tackles and goals](ui-previews/ui-report-mobile.png)](ui-previews/ui-report-mobile.png) |
 
 <details>
 <summary><strong>See how to pick the starting XI, make a substitution and choose a captain</strong></summary>
@@ -126,6 +132,8 @@ python3 -B tools/test_browser_game.py
 python3 tools/capture_previews.py
 ```
 
+To update only the phone and landscape images, run `python3 tools/capture_previews.py --mobile-only`. The script plays through a change of possession, pauses the match and opens a separate penalty shootout.
+
 </details>
 
 ## Project status
@@ -156,7 +164,7 @@ The current 3D build includes:
 - A 32-panel match ball rolls with ground travel and shows backspin on lofted deliveries. A short trail follows fast shots.
 - Double-sided goal nets ripple where a scoring shot lands. The camera holds on the net, then arcs in front of the scorer for the celebration. The normal broadcast view returns at kickoff.
 - Rigidbody football physics, passing, shooting, tackling, goalkeeper behavior, and positional AI
-- Keepers shuffle facing upfield, time their dives to the incoming shot and reach with padded gloves before landing and recovering.
+- Keepers read the spin on a shot and time their dives for where the ball will reach them. A keeper off the line meets the ball earlier in its curve.
 - Goalkeepers catch some fast low shots based on defending skill and parry others into live rebound areas
 - Keepers cradle clean catches with both gloves through landing and recovery. Tackles cannot dislodge a held ball, and AI keepers drop the ball to their preferred boot before choosing a pass or clearance.
 - Outfield players cushion low passes with the near boot and lift a knee for bouncing deliveries. Queued one-touch actions take priority.
@@ -231,7 +239,7 @@ Open **Settings** from the home screen for the touch and keyboard controls. On s
 
 Steer left or right as you shoot to choose a side of the goal. Keep the stick centred or release the direction keys for assisted placement.
 
-Run with a through ball to cushion it and reduce the chance of a heavy touch. Both teams can contest a targeted pass after 0.06 seconds. The kicker still has to wait at least 0.24 seconds.
+Run with a through ball to cushion it and reduce the chance of a heavy touch. Both teams can contest a targeted pass after 0.06 seconds. The kicker still has to wait at least 0.24 seconds. First-time passes, shots, headers and clearances count as touches for offside and restart decisions.
 
 **Pass preview** — Hold **E** or **Pass** while in possession. The player strip shows the likely receiver’s shirt number and the radar draws a green ring around them. Steer to change the target. The meter fills until the pass becomes a lob. If you see **NO TARGET**, change your aim or wait for a teammate to get open. The game checks the lane again when you kick. Yellow marks the intended receiver once the ball is in flight.
 
@@ -247,6 +255,8 @@ Aim with the movement keys or joystick when passing. Aiming back lets you pick a
 
 **Headers** — Aim a cross near an onside teammate in the box. Use more power for a long delivery. Release Shoot in the last 0.35 seconds before the ball reaches them. The receiver uses your aim and power if the ball comes within 0.85 metres and is 1.25 to 2.35 metres high. A high delivery prompts a jump and a low one prompts a stoop. The receiver turns toward the incoming cross and nods along the shot direction. You take control after the header.
 
+**Finesse shots** — Aim for a corner. The shooter starts the ball inside the intended line to allow for curl. Pressure, shooting skill and the foot used still affect accuracy. The shot counter follows the predicted bend to the goal line.
+
 **First-time shots** — Release Shoot within 0.35 seconds before your intended teammate controls a pass. Aim as you release. The receiver uses your direction and charge on a clean reception. You can also tap Chip, Finesse or Low on mobile, or press B for a low shot on desktop. Your latest pass or shot replaces the previous command. Keep holding Shoot through reception to finish charging after the switch. The stamina strip briefly shows shot power or the queued first-time action.
 
 ### Android
@@ -258,7 +268,7 @@ Start a drag on the joystick and steer in the direction you want to move on scre
 - Hold **Shoot** for power or tap it to head a reachable cross. **Low**, **Finesse** and **Chip** provide other finishes. In wide attacking positions, hold **Cross** in place of **Chip**, aim and release.
 - Tap **Run** to send a teammate forward or **Follow** to run after your own pass. Hold **Shield** to protect possession.
 - Use **Tackle** to challenge for the ball, **Press** to call a teammate and **Jockey** to face the carrier as you move.
-- At corners, position the attacker, hold **Avoid** to slip through opponents or **Shield** to stand your ground, then tap **Deliver** to control the taker.
+- At corners, steer along the goal line or touchline to find space. Hold **Avoid** to slip through opponents or **Shield** to stand your ground, then tap **Deliver** to control the taker.
 - A mobile interruption pauses live play and clears charged actions. Tap **Resume** when you return. During corner setup, press the controls again to continue positioning the attacker.
 - Tap buttons dim if you slide off them. Release inside the button to confirm the tap. You can keep holding a sprint or charging a shot beyond the button edge.
 - Use the pause menu to change tactics, opponent difficulty and teammate difficulty independently.

@@ -360,18 +360,9 @@ namespace FC2026.Gameplay
 
         public void Steal(FootballPlayerController player)
         {
-            if (player == null || IsHeldByKeeper)
+            if (player == null || IsHeldByKeeper || !TryRegisterControlledTouch(player))
                 return;
 
-            var match = MatchManager3D.Instance;
-            if (match != null &&
-                (!MatchManager3D.IsLive || match.CheckOffsideContact(player, true)))
-                return;
-
-            if (CheckRestartDoubleTouch(player))
-                return;
-
-            match?.RegisterKickoffTouch(player);
             attribution.Reset();
             IntendedReceiver = null;
             ClearRestartFlags();
