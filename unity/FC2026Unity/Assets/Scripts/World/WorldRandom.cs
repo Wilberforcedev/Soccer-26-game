@@ -12,6 +12,7 @@ namespace FC2026.World
 
         public DeterministicRandom(uint seed)
         {
+            // All three shifts in NextUInt would keep a zero state at zero forever.
             state = seed == 0 ? 0x9E3779B9u : seed;
         }
 

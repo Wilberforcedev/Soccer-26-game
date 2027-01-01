@@ -36,6 +36,8 @@ class GamePage extends StatelessWidget {
                   fontWeight: FontWeight.w900,
                   letterSpacing: -.5)),
           const SizedBox(height: 14),
+          // This list scrolls vertically. Give nested horizontal lists, such as the
+          // squad bench, a finite height so their viewports can lay out.
           ...children,
         ],
       );

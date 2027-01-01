@@ -65,6 +65,8 @@ namespace FC2026
 
         public void RefreshFromCalendar()
         {
+            // The first unplayed fixture sets the window week. An empty calendar starts
+            // at week one, while a finished season moves past its final matchweek.
             var next = calendar?.NextFixture;
             int week = 1;
             if (next != null)

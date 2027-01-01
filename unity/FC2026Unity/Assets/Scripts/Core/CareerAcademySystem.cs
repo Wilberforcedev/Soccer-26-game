@@ -24,6 +24,8 @@ namespace FC2026.Core
             for (int slot = 0; slot < IntakeSize; slot++)
             {
                 string id = AcademyProspect.IdFor(club, save.season, slot);
+                // Selling or releasing a graduate leaves a move on file. Checking only the current squad
+                // would put that player back in the intake.
                 if (CareerTransferSystem.LatestMove(save, id) == null)
                     prospects.Add(AcademyProspect.Generate(save, club, save.season, slot));
             }
@@ -67,6 +69,8 @@ namespace FC2026.Core
             // Keep the original arrays until the save has been written.
             var moves = save?.playerMoves;
             var contracts = save?.contracts;
+            // A failed promotion must restore training progress as well as the squad. Development
+            // records can be edited in place, so keep copies of the individual records.
             var development = save?.playerDevelopment?.Select(record => record?.Copy()).ToArray();
             if (!Promote(save, playerId, out message))
                 return false;

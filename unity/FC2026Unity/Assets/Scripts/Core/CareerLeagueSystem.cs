@@ -177,9 +177,13 @@ namespace FC2026.Core
         {
             for (int pair = 0; pair < WorldDatabase.ClubsPerLeague / 2; pair++)
             {
+                // FixtureSlots indexes the season’s original table order. Sorting this table in place
+                // would change the remaining opponents.
                 var (home, away) = WorldDatabase.FixtureSlots(save.matchweek, pair);
                 var host = table[home];
                 var visitor = table[away];
+                // The match scene reports our goals first. RecordScore expects the actual home club
+                // first, so an away fixture reverses the two numbers.
                 if (managed && host.clubId == save.managedClubId)
                     RecordScore(host, visitor, userGoals, opponentGoals);
                 else if (managed && visitor.clubId == save.managedClubId)
@@ -259,6 +263,8 @@ namespace FC2026.Core
                     next.Round = tie.Round;
                     return next;
                 }
+                // Only a missing user tie reaches this fallback. Inspect cupRound and the stored
+                // opponents here if a pending cup game disappears.
                 save.cupPending = false;
             }
 
@@ -347,6 +353,8 @@ namespace FC2026.Core
                 : cupChampionId == save.managedClubId ? "cup winners" : "cup eliminated";
             save.lastSeasonSummary = $"Season {save.season}: league {PositionLabel(position, ranked.Length)}, {cupResult}.";
 
+            // Expiring contracts and retirements belong to the season that just ended. After the
+            // season counter changes, the same roster slots can resolve to different players.
             CareerTransferSystem.ProcessSeasonChange(save);
             int retired = CareerTransferSystem.GetSquad(save, save.managedClubId)
                 .Count(player => player.Age == CareerAgeSystem.RetirementAge - 1);
@@ -357,6 +365,8 @@ namespace FC2026.Core
             save.season++;
             CareerNationsCup.NewSeason(save);
             save.matchweek = 1;
+            // Rebind transferred players to their new season IDs before the AI window looks up
+            // available squads.
             CareerTransferSystem.RefreshRegistrations(save);
             save.transferBudget += SeasonBudgetReward;
             CareerTransferSystem.ProcessAiTransferWindow(save);

@@ -63,6 +63,8 @@ namespace FC2026.Core
         internal Rect Item(int index) =>
             new Rect(index % columns * (width + 6f), index / columns * step, width, height);
 
+        // Scroll offsets are in pixels. These bounds include partial rows and return card indices.
+        // Clamp the exclusive end to the number of results.
         internal int FirstVisible(float scroll) => Mathf.Max(0, Mathf.FloorToInt(scroll / step)) * columns;
         internal int EndVisible(float bottom) => Mathf.CeilToInt(bottom / step) * columns;
     }

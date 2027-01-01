@@ -14,6 +14,8 @@ namespace FC2026
 
         private void Awake()
         {
+            // The first bootstrap survives scene loads. Recreating its teams here on
+            // re-entry would discard lineup changes made in the hub.
             if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);

@@ -44,6 +44,7 @@ namespace FC2026.Core
                 homePrimary = CareerKitSystem.GetPrimary(homeClub.Id, activeKitSlot, homePrimary);
                 homeSecondary = CareerKitSystem.GetSecondary(homeClub.Id, activeKitSlot, homeSecondary);
             }
+            // Resolve clashes against the selected kit before passing the final shirt colours to the crowd.
             if (ColorDistance(awayPrimary, homePrimary) < 0.4f)
             {
                 var original = awayPrimary;
@@ -100,6 +101,7 @@ namespace FC2026.Core
                 if (!home)
                     start = new Vector3(-start.x, 0f, -start.z);
 
+                // A player filling in out of position follows the tactical role assigned to this formation slot.
                 var role = RoleForIndex(i, formationId);
                 var playerName = player != null ? player.Name : $"{side} Player {i + 1}";
                 var profile = BuildMatchProfile(player, home ? i : i + 11, playerName, numbers[i]);
@@ -372,6 +374,7 @@ namespace FC2026.Core
         {
             var goalDifference = awayScore - homeScore;
             var timeRemaining = RemainingMatchFraction;
+            // Start each check from the base tactic so a temporary chase or lead can end as the score changes.
             var tactic = opponentBaseTactic;
 
             if (goalDifference < 0 && (timeRemaining <= 0.42f || goalDifference <= -2))
@@ -485,6 +488,7 @@ namespace FC2026.Core
             // Manual switches can happen between the last Update and this physics tick.
             userPlayer = active;
             SetControlledPlayer(receiver);
+            // Switching clears the receiver's input queue. Copy held charges only after the switch.
             receiver.ContinueInputFrom(active);
             if (active.transform == passer)
                 active.GetComponent<SimpleFootballAI>()?.OfferReturnPass(receiver);

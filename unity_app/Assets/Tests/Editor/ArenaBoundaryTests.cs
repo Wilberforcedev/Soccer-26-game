@@ -45,6 +45,8 @@ namespace FC2026.Tests
         [Test]
         public void FastShotsUseTheCrossingPointEvenWhenTheFinalPositionSuggestsOtherwise()
         {
+            // The rising shot clears the line before it climbs above the bar. The falling
+            // shot drops below the bar only after it has crossed the opposite line.
             var rising = ArenaBoundary.Classify(new Vector3(3f, 2f, 52f), new Vector3(4f, 2.6f, 54f));
             var falling = ArenaBoundary.Classify(new Vector3(0f, 3f, -52f), new Vector3(0f, 2f, -54f));
             Assert.That(rising, Is.EqualTo(ArenaExit.HomeGoal));

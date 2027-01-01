@@ -29,6 +29,7 @@ namespace FC2026.Gameplay
             }
             else if (passInputHeld)
             {
+                // Only the release chooses pass or lob. Read the meter before clearing the hold time.
                 if (LobReady)
                     QueueLoftedPass();
                 else
@@ -224,6 +225,7 @@ namespace FC2026.Gameplay
 
         private void QueueStandardPass(bool lofted)
         {
+            // A buffered pass will fire on reception. Queuing it locally too would give the passer a second attempt.
             if (BufferAction(lofted ? OneTouchAction.Lob : OneTouchAction.Pass))
                 return;
             loftedPassQueued = lofted;

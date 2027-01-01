@@ -21,6 +21,8 @@ namespace FC2026
         [Range(1, 99)] public int dribbling = 75;
         [Range(1, 99)] public int defending = 50;
         [Range(1, 99)] public int physicality = 70;
+        // Arena switching checks this flag separately from position. Set both
+        // when constructing a goalkeeper or the keeper can be picked as an outfielder.
         public bool isGoalkeeper;
     }
 

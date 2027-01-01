@@ -119,6 +119,7 @@ namespace FC2026.Core
             if (ball == null)
                 return;
             ball.ResetBall(spot);
+            // Start the next boundary check here so it never traces the jump from the previous exit.
             previousBallPosition = spot;
             hasPreviousBallPosition = true;
         }
@@ -202,6 +203,7 @@ namespace FC2026.Core
         private IEnumerator RestartPlay(Vector3 spot, int awardedDirection, bool useGoalkeeper, float delay, string label)
         {
             ResetForRestart(spot);
+            // These labels drive the restart rules as well as the banner. Keep them in sync with the referee calls.
             if (label == "THROW-IN" || label == "CORNER" || label == "GOAL KICK")
                 offsideExemptionDirection = awardedDirection;
             penaltyPending = label == "PENALTY";
@@ -240,6 +242,7 @@ namespace FC2026.Core
             if (label == "CORNER" && taker != null && userPlayer != null && taker.TeamId == userPlayer.TeamId)
             {
                 BeginCornerPreparation(spot, awardedDirection, taker);
+                // For a user corner, confirming the setup takes the place of the normal restart delay.
                 yield return new WaitUntil(() => !cornerPrepActive || matchFinished);
             }
             else
@@ -427,6 +430,7 @@ namespace FC2026.Core
                 var position = throwPoint + direction * 2.15f;
                 position.x = Mathf.Clamp(position.x, -PitchWidth * 0.5f + 0.05f, PitchWidth * 0.5f - 0.05f);
                 position.z = Mathf.Clamp(position.z, -PitchLength * 0.5f + 0.05f, PitchLength * 0.5f - 0.05f);
+                // Near a corner, clamping to the pitch can put the marker back inside the two-metre exclusion zone.
                 var distance = Vector2.Distance(
                     new Vector2(position.x, position.z), new Vector2(throwPoint.x, throwPoint.z));
                 if (distance < 2.01f)
@@ -573,6 +577,7 @@ namespace FC2026.Core
                 return;
 
             cornerPrepActive = false;
+            // Update replaces this sentinel with a deadline once it sees the taker as the last kicker.
             cornerShapeHoldUntil = float.PositiveInfinity;
             if (cornerTaker != null)
                 SetControlledPlayer(cornerTaker);

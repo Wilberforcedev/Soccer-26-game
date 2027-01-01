@@ -60,6 +60,7 @@ public sealed class PlayerProfileLayoutTests
             Assert.That(view.Bio.width, Is.GreaterThanOrEqualTo(180f));
             Assert.That(view.Content.width, Is.LessThan(view.Viewport.width));
             var areas = new List<Rect> { view.Identity, view.BadgeTitle };
+            // A player without a signature style still needs the first badge slot for the empty message.
             for (int i = 0; i < Mathf.Max(1, count); i++)
             {
                 Assert.That(view.Badge(i).width, Is.GreaterThanOrEqualTo(90f));

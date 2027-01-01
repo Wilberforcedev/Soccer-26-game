@@ -66,6 +66,8 @@ namespace FC2026
         }
 
         public IReadOnlyList<SeasonFixture> FixturesForMatchweek(int matchweek) => fixtures.Where(item => item.matchweek == matchweek).ToList();
+        // This is the next unplayed game in the league. Several fixtures can share
+        // one matchweek, and the managed club may be absent from this pairing.
         public SeasonFixture NextFixture => fixtures.FirstOrDefault(item => !item.isPlayed);
         public ClubSeasonStanding StandingForClub(string clubId) => standings.FirstOrDefault(item => item.clubId == clubId);
 
@@ -74,6 +76,8 @@ namespace FC2026
             var fixture = fixtures.FirstOrDefault(item => item.fixtureId == fixtureId);
             if (fixture == null || fixture.isPlayed || homeGoals < 0 || awayGoals < 0)
                 return false;
+            // Check both rows before marking the fixture played. A missing standing
+            // must leave the result retryable after the table is repaired.
             var home = StandingForClub(fixture.homeClubId);
             var away = StandingForClub(fixture.awayClubId);
             if (home == null || away == null)

@@ -47,6 +47,8 @@ namespace FC2026.Core
                 !CareerDivisions.Valid(save) || !CareerLeagueSystem.IsClubInLeague(save, save.managedClubId))
                 return null;
 
+            // GetNextFixture can clear an invalid pending tie. Reject it first so the confirmation
+            // cannot silently switch to a league match.
             if (save.cupPending && (save.cupRound != CareerCupSystem.RoundForWeek(save.matchweek)
                 || CareerCupSystem.GetUserTie(save) == null))
                 return null;
@@ -107,6 +109,8 @@ namespace FC2026.Core
                 _ => 0
             };
 
+            // The managed team stays on the left even when playing away. Venue changes the odds
+            // without swapping the teams in the report.
             int venue = fixture.UserIsHome ? 1 : -1;
             int control = Math.Clamp(50 + (user.Passing - opponent.Passing) / 2 + 2 * venue + 2 * bias, 28, 72);
 
@@ -192,6 +196,8 @@ namespace FC2026.Core
                 Id = player.Id;
                 Identity = new GoalPlayer(team, number, player.Name, player.FaceVariant, player.SkinTone);
                 Fitness = fitness;
+                // These deductions affect the simulation only. Compare the selected role and kickoff
+                // fitness if the same player performs differently from their squad rating.
                 int penalty = (100 - fitness) / 2 + (role == player.Position ? 0 : 6);
                 Overall = player.Overall - penalty;
                 Shooting = player.Shooting - penalty;

@@ -64,6 +64,7 @@ public sealed class PassPreviewTests
     {
         var left = PlayerAt(-10f, 6f);
         var right = PlayerAt(10f, 6f);
+        // Take the random state after setup so only target previews can affect the comparison.
         var before = Random.state;
         Assert.That(passer.PreviewPassTarget(false, Vector2.left), Is.SameAs(left));
         Assert.That(passer.PreviewPassTarget(false, Vector2.right), Is.SameAs(right));
@@ -91,6 +92,7 @@ public sealed class PassPreviewTests
         var aim = Vector2.up * direction;
         Assert.That(passer.PreviewPassTarget(true, aim), Is.Null, "Runner is offside");
 
+        // Moving the second-last defender past the runner changes offside status without altering pass distance.
         defender.transform.position = new Vector3(-6f, 0f, 31f * direction);
         Assert.That(passer.PreviewPassTarget(false, aim), Is.Null, "Outside ground pass range");
         Assert.That(passer.PreviewPassTarget(true, aim), Is.SameAs(runner));

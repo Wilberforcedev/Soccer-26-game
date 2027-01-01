@@ -35,6 +35,8 @@ namespace FC2026.Core
             var headline = string.Empty;
             var headlineFee = 0;
 
+            // All clubs share one random stream. If two runs diverge, compare the first differing club
+            // and the number of attempts made by its predecessors.
             foreach (var club in clubs)
             {
                 var sales = random.Range(0, 3);
@@ -106,6 +108,8 @@ namespace FC2026.Core
             if (GetSquad(save, club.Id).Length >= MaxSquadSize)
                 return false;
 
+            // A club may finish the window without a signing. Each rejected seller uses one attempt,
+            // even when it has too few players to sell.
             for (var attempt = 0; attempt < 6; attempt++)
             {
                 var sellerClub = PickForeignClub(save, random);

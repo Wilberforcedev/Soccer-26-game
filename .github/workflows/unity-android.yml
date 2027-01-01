@@ -44,6 +44,8 @@ jobs:
           targetPlatform: Android
           buildMethod: FC2026.EditorTools.AndroidBuilder.BuildAndroid
 
+      # If Unity succeeds but upload fails, compare the output filename in
+      # AndroidBuilder.BuildAndroid with the path below.
       - name: Upload Unity APK
         uses: actions/upload-artifact@v4
         with:

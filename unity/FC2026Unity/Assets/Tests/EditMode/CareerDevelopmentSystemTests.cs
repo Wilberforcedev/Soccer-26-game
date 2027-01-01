@@ -66,6 +66,7 @@ namespace FC2026.Tests
                 Assert.IsTrue(CareerDevelopmentSystem.TrainPlayer(save, player.Id, CareerTrainingFocus.Pace, out _));
             }
 
+            // At 75 pace points the next session can change focus or earn a bonus. Both changes must roll back.
             save.matchweek = 4;
             foreach (var focus in new[] { CareerTrainingFocus.Passing, CareerTrainingFocus.Pace })
             {

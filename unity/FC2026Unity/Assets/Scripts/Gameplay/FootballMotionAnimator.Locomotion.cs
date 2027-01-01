@@ -131,6 +131,7 @@ namespace FC2026.Gameplay
             var moving = Mathf.InverseLerp(0.33f, 1.8f, speed);
             var direction = speed > 0.33f ? velocity / speed : Vector3.zero;
             var shuffle = Mathf.Abs(direction.x);
+            // A reception can suppress the jockey pose even while the player is still holding the control.
             var guard = kickTimer > 0f || receptionTimer > 0f ? 0f : jockeyWeight * (1f - brace);
             if (guard > 0f)
                 ApplyJockey(guard, direction.x * moving);
@@ -221,6 +222,7 @@ namespace FC2026.Gameplay
             var upper = -shin.localPosition.y;
             var lower = -foot.localPosition.y;
             var axis = delta.normalized;
+            // Stay just inside the leg's reach so the knee still has a bend at full extension.
             var reach = Mathf.Clamp(delta.magnitude, Mathf.Abs(upper - lower) + 0.001f, upper + lower - 0.001f);
             // Solve the knee in the forward bending plane, preserving both bone lengths.
             var along = (upper * upper - lower * lower + reach * reach) / (2f * reach);

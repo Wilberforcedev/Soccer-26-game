@@ -25,6 +25,8 @@ namespace FC2026.Core
             var actions = new Rect(x, confirming ? top : bottom - height, width, height);
             if (confirming)
                 top = actions.yMax + Gap;
+            // Only show the list if four 40-pixel rows fit beside the details. The arrows let players
+            // browse one prospect at a time on smaller screens.
             List = Previous = Page = Next = Cancel = Rect.zero;
             if (confirming)
             {

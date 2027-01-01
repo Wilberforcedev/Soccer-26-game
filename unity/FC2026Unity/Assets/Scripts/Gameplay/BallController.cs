@@ -66,6 +66,7 @@ namespace FC2026.Gameplay
             get => intendedReceiver;
             private set
             {
+                // A buffered command belongs to one delivery. Even clearing the receiver cancels it.
                 intendedReceiver = value;
                 keeperOutletUser = null;
                 nextAction = null;
@@ -245,6 +246,7 @@ namespace FC2026.Gameplay
                 return;
             }
 
+            // A successful header has already launched the shot on this tick. Its first free-flight update can wait.
             if (!TryBufferedHeader())
                 UpdateFreeBall();
         }

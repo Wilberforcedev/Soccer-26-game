@@ -116,6 +116,7 @@ namespace FC2026.Tests
 
             RejectWithoutWriting(review, Save.Load());
             Assert.IsTrue(review.Stale);
+            // Even a caller holding the original save cannot revive an offer once it has gone stale.
             RejectWithoutWriting(review, original);
             Assert.AreEqual(save.managedClubId, Transfers.ClubOf(Save.Load(), review.PlayerId));
         }

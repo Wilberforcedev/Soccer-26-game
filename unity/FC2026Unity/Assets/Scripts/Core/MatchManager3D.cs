@@ -164,6 +164,7 @@ namespace FC2026.Core
 
             var career = CareerSaveSystem.Load();
             careerSave = career;
+            // The hub hands off a national fixture once. Keep that snapshot for the lineup and the result screen.
             nationalMatch = GetComponent<CareerHubManager>()?.TakeNationalKickoff();
             formationId = nationalMatch != null ? CareerNationalSelection.Formation : career?.formationId ?? "4-3-3";
             homeFormation = CareerFormationSystem.GetPositions(formationId,
@@ -334,6 +335,7 @@ namespace FC2026.Core
 
         private void RestartMatch()
         {
+            // Undo the half-time rotation before resetting the half counter or the replay starts at the wrong end.
             if (half > 0)
                 SwitchSides();
 
@@ -484,6 +486,7 @@ namespace FC2026.Core
                     ai.FlipSides();
             }
 
+            // Kick-offs read these stored positions. Flipping only the live players would undo the switch at the next goal.
             for (var i = 0; i < playerStarts.Count; i++)
             {
                 var entry = playerStarts[i];
@@ -523,6 +526,7 @@ namespace FC2026.Core
             if (leavingMatch)
                 return;
             bool record = saveResult && (nationalMatch != null || careerSave != null);
+            // Leave the match intact on a failed write so the result screen can retry with the same goal log.
             if (record && !TrySaveResult())
                 return;
             leavingMatch = true;

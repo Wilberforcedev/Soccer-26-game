@@ -64,6 +64,7 @@ namespace FC2026.Core
         public MatchGoal Record(int teamId, int half, int elapsedMinute,
             GoalPlayer scorer, GoalPlayer assist, string detail)
         {
+            // The clock counts completed minutes from kick-off. A goal just after the break belongs to minute 46.
             int start = half * 45;
             int minute = Math.Min(start + 45, Math.Max(start + 1, elapsedMinute + 1));
             var goal = new MatchGoal(teamId, minute, HomeScore + (teamId == 1 ? 1 : 0),

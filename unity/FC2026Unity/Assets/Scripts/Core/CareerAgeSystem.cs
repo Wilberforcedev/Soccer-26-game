@@ -29,6 +29,8 @@ namespace FC2026.Core
         {
             if (string.IsNullOrEmpty(playerId))
                 return playerId;
+            // The root identifies the roster slot across retirements. Use the full ID when looking up
+            // a particular player’s training or contract.
             int marker = playerId.LastIndexOf(Suffix, StringComparison.Ordinal);
             return marker > 0 ? playerId.Substring(0, marker) : playerId;
         }
@@ -41,6 +43,8 @@ namespace FC2026.Core
             if (save == null)
                 return player;
 
+            // A graduate can join after the save was migrated. Starting at the later season prevents
+            // adding years before the player entered the game.
             int baseline = Math.Max(save.ageBaselineSeason, intakeSeason);
             long elapsed = Math.Max(0L, (long)save.season - baseline);
             long age = source.Age + elapsed;

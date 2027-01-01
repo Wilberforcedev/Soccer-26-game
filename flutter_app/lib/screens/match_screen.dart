@@ -93,6 +93,8 @@ class MatchScreen extends StatelessWidget {
       ]));
 
   Widget _joystick() => GestureDetector(
+        // The shell scales these pixel deltas into pitch coordinates. Passing an
+        // absolute touch position here would move the player again on every update.
         onPanUpdate: (details) => onMove(details.delta),
         onTap: () => onMove(const Offset(0, -22)),
         child: Container(

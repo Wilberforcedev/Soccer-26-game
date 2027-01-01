@@ -34,6 +34,7 @@ namespace FC2026.Tests
 
         private static void RejectWithoutWriting(CareerClubSimulation preview)
         {
+            // Compare the raw slot because loading it could repair data written by a stale preview.
             var before = PlayerPrefs.GetString(SaveKey);
             Assert.IsFalse(Save.TrySimulate(preview, out var updated));
             Assert.IsNull(updated);
@@ -74,6 +75,7 @@ namespace FC2026.Tests
                 new MatchGoalLog().Goals, 54, 6, 5, 2, 2, 4, 8);
             Assert.IsTrue(report.TryApply(save));
             save.schemaVersion = 14;
+            // Strip the flag in either JSON field position to reproduce reports saved before simulation existed.
             var legacy = JsonUtility.ToJson(save).Replace("\"simulated\":false,", "")
                 .Replace(",\"simulated\":false", "");
             Assert.IsFalse(legacy.Contains("\"simulated\""));

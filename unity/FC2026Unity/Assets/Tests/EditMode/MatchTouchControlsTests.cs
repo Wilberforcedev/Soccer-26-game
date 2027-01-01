@@ -51,6 +51,7 @@ public sealed class MatchTouchControlsTests
         var stick = controls.StickCenter + Vector2.right * (Radius / 2f);
         var shot = controls.Area(Shoot).center;
         Frame(TouchContext.Carrying, (19, Began, stick), (2, Began, shot));
+        // Swap the array order while both fingers stay still. Each hold must follow its finger ID.
         Frame(TouchContext.Carrying, (2, Stationary, shot), (19, Stationary, stick));
         Assert.That(controls.Move, Is.EqualTo(Vector2.right * .5f));
         Assert.That(controls.Held(Shoot), Is.True);
@@ -219,6 +220,7 @@ public sealed class MatchTouchControlsTests
         var point = controls.Area(original).center;
         Frame(before, (3, Began, point));
         Assert.That(controls.Held(original), Is.True);
+        // Release at the original point after the action changes so movement cannot explain the cancellation.
         Frame(after, (3, Ended, point));
         Assert.That(controls.Area(replacement).Contains(point), Is.True);
         Assert.That(controls.Canceled(original), Is.True);

@@ -19,6 +19,8 @@ namespace FC2026
 
         private void Update()
         {
+            // Clients display the replicated clock. Advancing it here on every peer
+            // would make clients write a server-owned value.
             if (!IsServer || !MatchRunning.Value)
                 return;
             MatchSeconds.Value += Time.deltaTime;
@@ -29,6 +31,8 @@ namespace FC2026
         [ServerRpc(RequireOwnership = false)]
         public void StartMatchServerRpc()
         {
+            // Start always clears the scores. A paused session resumes through the
+            // pause toggle so it keeps its elapsed time.
             ResetMatch();
             MatchRunning.Value = true;
         }

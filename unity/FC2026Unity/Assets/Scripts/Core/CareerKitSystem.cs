@@ -46,6 +46,8 @@ namespace FC2026.Core
         {
             if (string.IsNullOrEmpty(clubId))
                 return 0;
+            // Only the three outfield slots can be active. The keeper has a separate palette at slot
+            // 3, even when the team wears its away kit.
             return Mathf.Clamp(PlayerPrefs.GetInt($"FC2026.Kit.Active.{clubId}", 0), 0, 2);
         }
 
@@ -68,6 +70,8 @@ namespace FC2026.Core
         public static Color GetPrimary(string clubId, int slot, Color fallback)
         {
             var preset = GetPreset(clubId, slot);
+            // Preset zero means use the club colour. Reading the array directly here would turn the
+            // default shirt transparent.
             return preset == 0 ? fallback : Primary[preset];
         }
 

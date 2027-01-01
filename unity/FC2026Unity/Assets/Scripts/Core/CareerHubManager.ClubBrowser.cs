@@ -17,6 +17,8 @@ namespace FC2026.Core
                 : WorldDatabase.GetLeagueForCountry(browserCountryId);
             float top = DrawHeader(panel, "BROWSE WORLD", league?.Name ?? "Choose a confederation and country",
                 true, BackFromClubBrowser);
+            // The header can change the country during this event. The league above still belongs to
+            // the previous selection until the next draw.
             if (showHomeScreen || country != browserCountryId)
                 return;
 
@@ -103,6 +105,8 @@ namespace FC2026.Core
                 if (!FittedButton(rect, $"{club.Name}{separator}STR {club.Strength}", buttonStyle))
                     continue;
 
+                // A first career can start immediately. With a save present, hold only the club ID until
+                // the player confirms replacement.
                 if (save == null)
                     careerStartFailed = !StartCareer(club.Id);
                 else
@@ -186,6 +190,8 @@ namespace FC2026.Core
                 tacticalStyle = CareerFormationSystem.TacticalStyles[0]
             };
 
+            // Keep the live career and the pending selection intact on failure so the player can
+            // cancel or retry without losing the old squad.
             if (!CareerSaveSystem.Save(newCareer))
             {
                 notice = "Could not save the new career. Please try again.";

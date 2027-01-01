@@ -44,6 +44,8 @@ namespace FC2026.Core
                 return null;
 
             string original = JsonUtility.ToJson(save);
+            // Run the same transaction used by the game on a copy. The balance and squad count shown
+            // during review already include the proposed move.
             var candidate = JsonUtility.FromJson<CareerSaveData>(original);
             bool accepted = action switch
             {
@@ -71,6 +73,8 @@ namespace FC2026.Core
                 return false;
             }
 
+            // Save normalization can mutate its argument before the write fails. Deserialize a fresh
+            // proposal for each retry.
             var candidate = JsonUtility.FromJson<CareerSaveData>(proposal);
             if (!persist(candidate))
                 return false;

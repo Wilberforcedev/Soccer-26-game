@@ -18,6 +18,7 @@ public sealed class GoalAttributionTests
         play.Contact(striker);
         play.Control(striker);
         play.Shot(striker, true, "");
+        // These are deflections. A keeper taking control would end the striker's claim to the goal.
         play.Contact(defender);
         play.Contact(keeper);
         play.FrameContact();

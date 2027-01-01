@@ -4,6 +4,8 @@ namespace FC2026.Core
 {
     public static class CareerSchema
     {
+        // A version change also needs a migration path in CareerSaveSystem. Older builds reject
+        // saves with a higher version before attempting recovery.
         public const int Version = 14;
     }
 
@@ -23,6 +25,8 @@ namespace FC2026.Core
         public CareerFixtureKind Kind;
         public string OpponentClubId = string.Empty;
         public bool UserIsHome;
+        // For league fixtures this is the matchweek. For cup ties it is the one-based knockout
+        // round.
         public int Round;
 
         public bool IsValid => !string.IsNullOrEmpty(OpponentClubId);

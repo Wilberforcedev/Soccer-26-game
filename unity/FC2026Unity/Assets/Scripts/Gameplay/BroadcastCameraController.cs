@@ -106,6 +106,7 @@ namespace FC2026.Gameplay
 
         private void FramePlay(float dt, bool snap)
         {
+            // An intended receiver takes priority in the framing before control actually switches to that player.
             var receiver = matchBall != null ? matchBall.IntendedReceiver : null;
             var support = receiver != null ? receiver.transform : controlledPlayer;
             var gap = support != null ? support.position - ball.position : Vector3.zero;

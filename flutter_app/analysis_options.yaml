@@ -10,6 +10,8 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  # The web bootstrap falls outside this analysis. Check browser errors separately when the
+  # page stays blank.
   exclude:
     - build/**
     - web/**

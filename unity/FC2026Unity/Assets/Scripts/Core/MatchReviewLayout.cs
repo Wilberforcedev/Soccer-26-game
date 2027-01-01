@@ -64,6 +64,7 @@ namespace FC2026.Core
 
             float minRow = Mathf.Clamp(h * .135f, 42f, 64f);
             int capacity = Mathf.Max(1, Mathf.FloorToInt(Content.height / minRow));
+            // If the goals overflow, reserve the pager first and recalculate how many full rows still fit.
             Pager = goalCount > capacity
                 ? new Rect(Content.x, Content.yMax - tabHeight, column, tabHeight) : Rect.zero;
             Rows = Pager.height > 0f

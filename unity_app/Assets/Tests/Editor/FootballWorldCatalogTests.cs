@@ -105,6 +105,8 @@ namespace FC2026.Tests
                 Asset("{\"leagues\":[{\"id\":\"l1\",\"clubCount\":1}]}"),
                 Asset("{\"competitions\":[]}"));
             Assert.That(loader.LastLoadSucceeded, Is.True);
+            // Hold the original object across the failed reload. Comparing only its ID
+            // would miss a replacement that invalidates references held by the UI.
             var originalPlayer = database.players.Single();
 
             if (brokenReference)

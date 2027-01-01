@@ -69,6 +69,7 @@ namespace FC2026.Tests
             var goals = new MatchGoalLog();
             int side = promoted ? 1 : -1;
             goals.Record(side, 0, 12, new GoalPlayer(side, 9, "Kato", 1, 2), default, "Header");
+            // The winning club plays every cup round. The losing club exits in round one.
             int games = WorldDatabase.MatchweeksPerSeason + (promoted ? CareerCupSystem.Rounds : 1);
             for (int i = 0; i < games; i++)
             {
@@ -140,6 +141,7 @@ namespace FC2026.Tests
             save = Reload(save);
             Assert.IsTrue(League.CompleteNextFixture(save, 0, 0));
             Assert.IsTrue(CareerSaveSystem.Save(save));
+            // Damage only the primary slot. The backup still has one game played in each division.
             save.otherStandings = System.Array.Empty<CareerClubStanding>();
             PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(save));
 

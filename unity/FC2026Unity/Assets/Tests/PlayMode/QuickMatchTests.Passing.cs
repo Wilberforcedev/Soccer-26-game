@@ -116,6 +116,7 @@ public sealed partial class QuickMatchTests
             ball.ResetBall(finishSpot);
             ball.Kick(Vector3.right, 5f, 0f, supplier.transform);
             ball.SetIntendedReceiver(shooter);
+            // Queue both commands before the catch. The receiver must execute the later shot on the first touch.
             supplier.QueuePass();
             switch (i)
             {
@@ -187,6 +188,7 @@ public sealed partial class QuickMatchTests
         blocker.transform.position = blockerStart;
         passer.transform.position = passerStart;
 
+        // The first path clips the right post and the second clips the bar. Neither contact changes the kicker.
         foreach (var start in new[] { new Vector3(3.72f, 1f, 51f), new Vector3(0f, 2.5f, 51f) })
         {
             ball.ResetBall(start);

@@ -49,6 +49,8 @@ namespace FC2026
                 transform.forward = Vector3.Slerp(transform.forward, currentVelocity.normalized, 12f * Time.deltaTime);
             var step = currentVelocity * Time.deltaTime;
             var position = transform.position;
+            // Clamp the destination, then convert it back to a displacement for Move.
+            // This lets a diagonal run continue along the touchline.
             step.x = Mathf.Clamp(position.x + step.x, -ArenaBoundary.HalfWidth, ArenaBoundary.HalfWidth) - position.x;
             step.z = Mathf.Clamp(position.z + step.z, -ArenaBoundary.HalfLength, ArenaBoundary.HalfLength) - position.z;
             motor.Move(step + Physics.gravity * Time.deltaTime);
@@ -62,6 +64,8 @@ namespace FC2026
             return Vector3.Distance(ball.transform.position, contact) <= controlRadius;
         }
 
+        // The cooldown gates dribbling too. Otherwise Carry could pull a pass back
+        // toward the player on the very next step.
         public bool CanKick(BallController ball) => actionCooldown <= 0f && CanControlBall(ball);
 
         public void Dribble(BallController ball)

@@ -29,6 +29,7 @@ namespace FC2026.Gameplay
             if (miss > reach * reach)
                 return false;
 
+            // Predict the first instant within heading range. Waiting for closest approach would put the jump late.
             timeToContact = Mathf.Max(0f, closest - Mathf.Sqrt((reach * reach - miss) / velocity.sqrMagnitude));
             if (timeToContact >= 0.32f)
                 return false;
@@ -265,6 +266,7 @@ namespace FC2026.Gameplay
 
         public void TriggerKick(float intensity = 1f, bool leftFoot = false)
         {
+            // Both passes and shots start here. Clear the last strike before applying the new foot angle and lift.
             receptionTimer = 0f;
             backheel = false;
             bootOpening = 0f;

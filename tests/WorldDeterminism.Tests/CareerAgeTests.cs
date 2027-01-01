@@ -52,6 +52,7 @@ public sealed class CareerAgeTests
         save.season = 14;
         var older = CareerAgeSystem.Current(save, veteran);
         Assert.Equal((39, 72, 79), (older.Age, older.Pace, older.Overall));
+        // This graduate joined one year after migration, so only one season counts towards his age.
         var graduate = Source(17);
         graduate.Id = "uga-00-YA-13-1";
         Assert.Equal(18, CareerAgeSystem.Current(save, graduate, 13).Age);

@@ -23,6 +23,7 @@ namespace FC2026.Core
             float height = panel.yMax - inset - y;
             bool beside = height < 215f;
             rows = !beside && (width + gap) / paletteCount >= 100f ? 1 : 2;
+            // Round up so an odd number of palettes still leaves a cell for the final colour.
             columns = (paletteCount + rows - 1) / rows;
             if (beside)
             {

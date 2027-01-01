@@ -35,6 +35,8 @@ class SegmentedTabs extends StatelessWidget {
     final active = index == selected;
     final radius = BorderRadius.circular(9);
     return InkWell(
+      // The parent owns the active tab. The highlight follows the selected index
+      // it passes back on the next build.
       onTap: () => onSelect(index),
       borderRadius: radius,
       child: Container(

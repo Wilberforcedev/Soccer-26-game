@@ -40,6 +40,8 @@ namespace FC2026.Core
             Season = HubLayout.Cell(cards, 0, 2, 1, gap);
             Fixture = HubLayout.Cell(cards, 1, 2, 1, gap);
             float bottom = Notice.y;
+            // The transfer summary takes its space from the action grid. Short panels keep that space
+            // for the buttons.
             if (showTransfer && panel.height >= 600f)
             {
                 Transfer = new Rect(x, bottom - 20f, width, 20f);

@@ -16,6 +16,8 @@ namespace FC2026.Core
             gap = HubLayout.Gap(panel);
             float width = panel.width - 2f * inset;
             float x = panel.x + inset;
+            // Stacking the two lists cuts their height in half. Keep them side by side on short
+            // screens to leave room for a player below each heading.
             Stacked = width < 350f && panel.height >= 320f;
             rows = Stacked && actions == 4 ? 2 : 1;
             columns = actions / rows;

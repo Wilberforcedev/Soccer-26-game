@@ -41,6 +41,8 @@ namespace FC2026.Core
             var ids = new HashSet<string>(StringComparer.Ordinal);
             var ranked = squad.Where(p => p != null).OrderByDescending(p => p.Overall)
                 .Where(p => string.IsNullOrEmpty(p.Id) || ids.Add(p.Id)).ToArray();
+            // A nomination is resolved against the current squad. A missing ID falls back to normal
+            // selection even if the save still contains the old pick.
             var nominee = string.IsNullOrEmpty(nextStarterId) ? null : Array.Find(ranked, p => p.Id == nextStarterId);
             int replacement = -1;
             for (int i = 0; i < lineup.Length; i++)
@@ -94,6 +96,8 @@ namespace FC2026.Core
             return numbers;
         }
 
+        // The pitch preview and match simulation both use this slot mapping. Compare it with
+        // CareerFormationSystem if a player appears on the wrong line.
         public static PlayerPosition RoleForIndex(int index, string formation)
         {
             if (index == 0)

@@ -10,6 +10,7 @@ public sealed class LineupCollection { }
 [Collection(nameof(CareerLineupTests))]
 public sealed class CareerLineupTests
 {
+    // Reversing the squad puts the weakest players first, exposing selection by input order.
     private static WorldPlayer[] Squad() => Enum.GetValues<PlayerPosition>()
         .SelectMany(role => Enumerable.Range(1, 6).Select(rank => new WorldPlayer
         {

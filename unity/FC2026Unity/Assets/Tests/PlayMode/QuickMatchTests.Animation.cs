@@ -97,6 +97,7 @@ public sealed partial class QuickMatchTests
             for (int i = 0; i < 20; i++)
                 Pose();
             Assert.That(head.forward.x, Is.LessThan(-.2f));
+            // Put the ball almost directly behind the runner, where a slight sideways shift can flip the yaw sign.
             ball.transform.position = new Vector3(.02f, 1f, -6f);
             for (int i = 0; i < 15; i++)
                 Pose();
@@ -200,6 +201,7 @@ public sealed partial class QuickMatchTests
                 foreach (var height in new[] { 0.2f, 2.2f })
                 {
                     root.transform.rotation = Quaternion.LookRotation(Vector3.forward * direction);
+                    // Turning to face the opposite end swaps which glove reaches the same side of the pitch.
                     var localSide = side * direction;
                     var lead = localSide > 0 ? rig.RightHand : rig.LeftHand;
                     motion.TriggerGoalkeeperDive(localSide, height, 0.3f);
@@ -309,6 +311,7 @@ public sealed partial class QuickMatchTests
         body.linearVelocity = root.transform.forward * 4f;
         Pose(0f);
         var planted = rig.LeftFoot.position;
+        // Advance the root by one pose step. A planted boot should hold its world position as the hips move.
         root.transform.position += body.linearVelocity * 0.02f;
         Pose(0.02f);
         Assert.That(Vector3.Distance(planted, rig.LeftFoot.position), Is.LessThan(0.005f));

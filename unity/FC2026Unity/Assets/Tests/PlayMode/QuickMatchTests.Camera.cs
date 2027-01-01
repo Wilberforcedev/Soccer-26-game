@@ -20,6 +20,7 @@ public sealed partial class QuickMatchTests
         Assert.That(map.xMax, Is.LessThan(board.xMin));
         Assert.That(map.yMax, Is.LessThan(safe.yMax - 30f - radius * (1f + Mathf.Sqrt(2.6f))));
         Assert.That(TacticalRadar.Project(map, Vector3.up * 12f), Is.EqualTo(map.center));
+        // The radar uses GUI coordinates, where moving north decreases y and ball height has no effect.
         var north = TacticalRadar.Project(map, new Vector3(34f, 0f, 52.5f));
         var south = TacticalRadar.Project(map, new Vector3(-34f, 0f, -52.5f));
         Assert.That(map.Contains(north) && map.Contains(south), Is.True);
@@ -85,6 +86,7 @@ public sealed partial class QuickMatchTests
                         {
                             support.position = new Vector3(0f, 0f, end * 52.5f);
                             target.position = new Vector3(wing * 34f, height, end * distance);
+                            // Reset between positions so camera smoothing cannot carry over from the previous wing.
                             rig.ResetView();
                             CheckVisible(camera, target.position);
                             if (aspect >= 1f)

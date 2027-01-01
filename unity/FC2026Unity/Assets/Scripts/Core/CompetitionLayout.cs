@@ -28,6 +28,7 @@ namespace FC2026.Core
                 return HubLayout.Cell(MenuContent, index, 1, 5, Gap);
             if (index == 0)
                 return HubLayout.Cell(MenuContent, 0, 1, 3, Gap);
+            // Reports occupies both cells in the first row, so menu item 1 starts at cell 2.
             return HubLayout.Cell(MenuContent, index + 1, 2, 3, Gap);
         }
 
@@ -95,6 +96,7 @@ namespace FC2026.Core
             float fit = Mathf.FloorToInt(Viewport.height / Mathf.Max(clubs, 1));
             rowHeight = Compact ? 44f : Mathf.Clamp(fit, 24f, 34f);
             Content = CompetitionLayout.ScrollContent(Viewport, clubs * rowHeight);
+            // Match the header to the usable table width, which shrinks when the scrollbar appears.
             Header = new Rect(area.x, top, Content.width, headerHeight);
         }
 

@@ -81,6 +81,7 @@ namespace FC2026.Gameplay
 
         private static void PrintNumber(Color32[] pixels, int number, int x, int y, int sx, int sy, Color32 ink)
         {
+            // The glyphs have a one-column gap between digits. Leave the trailing gap out when centring the number.
             var count = number >= 10 ? 2 : 1;
             var left = x - (count * 6 - 1) * sx / 2;
             var bottom = y - 7 * sy / 2;

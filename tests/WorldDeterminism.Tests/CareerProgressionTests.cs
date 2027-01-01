@@ -127,6 +127,7 @@ public sealed class CareerProgressionTests
                 Assert.True(names.Add(prospect.Player.Name));
         }
 
+        // The current intake is season 16. Even 016-0 must fail or the same graduate could have two IDs.
         foreach (string suffix in new[] { "16-4", "17-0", "016-0", "-1-0", "1--1", "0-0", "1-0-0" })
         {
             var id = save.managedClubId + "-YA-" + suffix;
@@ -245,6 +246,7 @@ public sealed class CareerProgressionTests
             Play(save);
         save = Reload(save);
         Assert.True(save.cupPending);
+        // The league report and pending cup tie share week 8. Matching on week alone would accept the replay.
         var before = Snapshot(save);
         Assert.False(save.matchReports[0].TryApply(save));
         Assert.Equal(before, Snapshot(save));

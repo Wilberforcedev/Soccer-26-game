@@ -54,6 +54,7 @@ namespace FC2026.Tests
             var save = Career(38, 38);
             var original = WorldDatabase.GetSquad(save.managedClubId);
             save.schemaVersion = 11;
+            // Remove the field entirely so the loader has to infer the baseline from the old save.
             var legacy = JsonUtility.ToJson(save).Replace("\"ageBaselineSeason\":38,", "");
             StringAssert.DoesNotContain("ageBaselineSeason", legacy);
             PlayerPrefs.SetString(SaveKey, legacy);
@@ -130,6 +131,7 @@ namespace FC2026.Tests
             string originalId = source.Id;
             int originalAge = source.Age;
             int originalPace = source.Pace;
+            // Season one uses the generated age. This puts the signing at 39 just before the next rollover.
             var save = Career(40 - originalAge);
             Assert.IsTrue(Transfers.SignPlayer(save, originalId, out var message), message);
             if (release)

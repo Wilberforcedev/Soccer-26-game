@@ -36,6 +36,8 @@ class ProjectLinks(unittest.TestCase):
         scene = MATCH / "Assets/Scenes/Bootstrap.unity"
         self.assertTrue(scene.is_file())
         metadata = read(scene.with_suffix(".unity.meta"))
+        # A recreated scene can keep its path but get a new GUID. Compare the .meta file with the
+        # enabled build entry.
         guid = re.search(r"^guid: (\w+)", metadata, re.MULTILINE)
         self.assertIsNotNone(guid, "Bootstrap scene metadata has no GUID")
         self.assertRegex(
@@ -51,6 +53,8 @@ class ProjectLinks(unittest.TestCase):
         for name in ("unity-android.yml", "unity-android-release.yml"):
             with self.subTest(workflow=name):
                 workflow = read(ROOT / ".github/workflows" / name)
+                # These method names are strings in the workflows. A C# rename can compile successfully
+                # and still leave the Android job pointing at a missing entry point.
                 methods = re.findall(r"buildMethod: FC2026\.EditorTools\.AndroidBuilder\.(\w+)", workflow)
                 self.assertTrue(methods)
                 self.assertEqual(re.findall(r"unityVersion: (\S+)", workflow), [version] * len(methods))
@@ -90,6 +94,8 @@ class ProjectLinks(unittest.TestCase):
                 page = project / output / "index.html"
                 self.assertTrue(page.is_file())
                 pages.append(read(page))
+        # Deploying from the repo root and from flutter_app reads separate copies of the same
+        # page. Check both when only one deployment shows a fix.
         if len(pages) == 2:
             self.assertEqual(pages[0], pages[1], "The two Vercel deployments should serve the same game")
 

@@ -41,6 +41,7 @@ public sealed class CareerClubSimulationTests
             var save = Career(seed, home);
             var squad = CareerTransferSystem.GetSquad(save, save.managedClubId);
             var automatic = CareerLineup.Select(squad, save.formationId);
+            // A goal by this reserve will expose a scorer lookup that still uses the automatic XI.
             save.nextStarterId = squad.First(p => p.Position == PlayerPosition.Forward && !automatic.Contains(p)).Id;
             var before = Snapshot(save);
             var preview = CareerClubSimulation.Prepare(save);
@@ -140,6 +141,7 @@ public sealed class CareerClubSimulationTests
     {
         var save = Career(17);
         var squad = CareerTransferSystem.GetSquad(save, save.managedClubId);
+        // Keep every keeper. With only nine outfield players, one keeper must fill an outfield slot.
         foreach (var player in squad.Where(p => p.Position != PlayerPosition.Goalkeeper)
                      .Take(squad.Length - CareerTransferSystem.MinimumSquadSize))
             Assert.True(CareerTransferSystem.ReleasePlayer(save, player.Id, out _));
@@ -169,6 +171,7 @@ public sealed class CareerClubSimulationTests
         {
             save.tacticalStyle = tactic;
             int shots = 0, against = 0, possession = 0;
+            // Replay the same seeds for each tactic so the totals reflect the change in tactics.
             for (int i = 1; i <= 256; i++)
             {
                 save.worldSeed = i;

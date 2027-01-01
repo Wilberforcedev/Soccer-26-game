@@ -62,6 +62,7 @@ public sealed partial class QuickMatchTests
         Assert.That(taker, Is.Not.Null);
         Assert.That(taker.TeamId, Is.EqualTo(1));
         Assert.That(taker.IsUserControlled);
+        // The match is live at kickoff, but the clock waits for the taker's first kick.
         var clock = match.RemainingMatchFraction;
         yield return new WaitForSeconds(0.2f);
         Assert.That(match.RemainingMatchFraction, Is.EqualTo(clock));
@@ -107,6 +108,7 @@ public sealed partial class QuickMatchTests
         CheckKeeperSaves(players, ball);
         var north = root.transform.Find("North goal net").GetComponent<MeshFilter>().sharedMesh;
         var south = root.transform.Find("South goal net").GetComponent<MeshFilter>().sharedMesh;
+        // Keep a copy of the untouched mesh to detect a goal that accidentally deforms both nets.
         var rest = north.vertices;
         Assert.That(south.vertices, Is.EqualTo(rest));
         ball.ResetBall(new Vector3(2.9f, 1f, 51.5f));
@@ -328,6 +330,7 @@ public sealed partial class QuickMatchTests
         foreach (var player in players)
         {
             var position = player.transform.position;
+            // Multiplying by the attack direction makes a player's own half negative at either end.
             Assert.That(position.z * player.TeamDirection, Is.LessThanOrEqualTo(0f));
             Assert.That(match.ShouldHoldForSetPiece(player), Is.EqualTo(player != ball.Owner));
             if (player.TeamId != ball.Owner.TeamId)

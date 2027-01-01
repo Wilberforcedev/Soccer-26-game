@@ -27,6 +27,7 @@ namespace FC2026.Gameplay
             if (HandleSetPiece(ballFlat, goal))
                 return;
 
+            // The action timer delays the next decision while the dribble continues.
             MoveTowards(AvoidCrowding(ballFlat + direction * 6f), moveSpeed * 0.96f, 20f);
             if (actionTimer > 0f)
                 return;
@@ -127,6 +128,7 @@ namespace FC2026.Gameplay
             var shotTarget = new Vector3(shotTargetX, 0f, goalZ);
             var clearShootingLane = opponentDistance > 2.4f &&
                                     HasClearShootingLane(ballFlat, shotTarget);
+            // Near the corner, the ball can be close to the goal line but still a long way from the goalmouth.
             var shootingDistance = Vector3.Distance(ballFlat, goal);
             var viableShotAngle = HasShootingAngle(ballFlat, goalZ);
             var closeRange = shootingDistance < 18f;

@@ -22,6 +22,7 @@ namespace FC2026.World
             }
         }
 
+        // The numeric value of NameStyle indexes this array directly. Keep both declarations in the same order.
         private static readonly NameStyleData[] Styles =
         {
             new(

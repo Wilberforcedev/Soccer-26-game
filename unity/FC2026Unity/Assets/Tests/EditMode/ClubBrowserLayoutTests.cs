@@ -35,6 +35,7 @@ public sealed class ClubBrowserLayoutTests
             LayoutAssert.Separate(body, controls);
             Assert.That(layout.Viewport.height, Is.GreaterThanOrEqualTo(layout.Item(0).height));
 
+            // Use an odd country count so a partially filled final row still contributes its full height.
             int count = countries ? 43 : WorldDatabase.ClubsPerLeague;
             var items = new List<Rect>();
             for (int i = 0; i < count; i++)

@@ -11,6 +11,8 @@ namespace FC2026.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
+            // The runtime root survives scene loads. If the hub never appears, check which existing
+            // manager caused this early return before creating another root.
             if (Object.FindFirstObjectByType<CareerHubManager>() != null ||
                 Object.FindFirstObjectByType<MatchManager3D>() != null)
                 return;

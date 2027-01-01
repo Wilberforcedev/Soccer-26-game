@@ -29,6 +29,7 @@ public sealed partial class QuickMatchTests
 
         var start = Vector3.up * 0.12f;
         ball.ResetBall(start);
+        // Moving by a quarter circumference should rotate only the visible panels through 90 degrees.
         var quarterTurn = Mathf.PI * ball.WorldRadius * 0.5f;
         ball.transform.position = start + Vector3.forward * quarterTurn;
         shell.SendMessage("LateUpdate", SendMessageOptions.RequireReceiver);
@@ -81,6 +82,7 @@ public sealed partial class QuickMatchTests
             var uv = mesh.uv;
             for (var ring = 0; ring < 7; ring++)
             {
+                // Each ring duplicates the seam vertex so the same position can have both texture coordinates.
                 var start = ring * 21;
                 Assert.That(positions[start], Is.EqualTo(positions[start + 20]));
                 Assert.That(uv[start].x, Is.Zero);
@@ -103,6 +105,7 @@ public sealed partial class QuickMatchTests
         for (int i = 0; i < moved.Length; i++)
         {
             Assert.That(mesh.bounds.Contains(moved[i]), Is.True);
+            // Each row starts with the pinned vertex and has twelve segments across the flag.
             if (i % 13 == 0)
                 Assert.That(moved[i], Is.EqualTo(initial[i]));
             else

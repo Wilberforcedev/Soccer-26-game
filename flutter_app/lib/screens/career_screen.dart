@@ -243,6 +243,8 @@ class CareerScreen extends StatelessWidget {
                 color: gold, fontWeight: FontWeight.w900, fontSize: 11))
       ]),
       const SizedBox(width: 8),
+      // The shell remembers the scouted name across tab changes.
+      // Both actions use the same callback.
       SmallButton(scoutedPlayer == name ? 'SIGN' : 'SCOUT',
           () => onTransfer(player, fee)),
     ]));

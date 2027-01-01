@@ -28,6 +28,7 @@ namespace FC2026.Core
             var lastDirection = LastTouchDirection();
             var exit = PitchBoundary.Classify(previousPosition.x, previousPosition.y, previousPosition.z,
                 position.x, position.y, position.z, ball.WorldRadius, out var crossing);
+            // At the whistle only a goal needs a ruling before the half can end.
             if (atWhistle && exit != PitchExit.Goal)
                 return;
             if (exit == PitchExit.Touchline)
@@ -135,6 +136,7 @@ namespace FC2026.Core
             if (passer == null)
                 return;
 
+            // The exemption covers the restart delivery alone. The next pass takes a normal offside snapshot.
             if (offsideExemptionDirection == passer.TeamDirection)
             {
                 offsideExemptionDirection = 0;
@@ -191,6 +193,7 @@ namespace FC2026.Core
                 return false;
 
             var isOffside = IsPendingOffside(player);
+            // An incidental deflection leaves flagged runners in the snapshot until someone gains control.
             if (isOffside || playerHasControl)
             {
                 offsideCandidates.Clear();
@@ -256,6 +259,7 @@ namespace FC2026.Core
                     : null;
                 var opponentHasBall = currentOwner != null &&
                                       currentOwner.TeamDirection != awardedDirection;
+                // During a pass there is no owner. Use the last touch to distinguish a pass in flight from a turnover.
                 var opponentLastTouchedLooseBall = currentOwner == null &&
                     currentLastKicker != null && currentLastKicker.TeamDirection != awardedDirection;
                 if (opponentHasBall || opponentLastTouchedLooseBall)
@@ -371,6 +375,7 @@ namespace FC2026.Core
             offsideCandidates.Clear();
             offsideTeamDirection = 0;
             offsideExemptionDirection = 0;
+            // Here homeGoal identifies the south net. The half determines which team scored there.
             var scoringTeamId = MatchGoalLog.ScoringTeam(homeGoal, half);
             var credit = ball != null ? ball.GoalCredit(scoringTeamId) : default;
             var goal = goalLog.Record(scoringTeamId, half, CurrentMinute(),

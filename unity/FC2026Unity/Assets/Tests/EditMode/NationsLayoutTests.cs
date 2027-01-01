@@ -47,6 +47,7 @@ public sealed class NationsLayoutTests
         var overview = new NationsLayout(panel, header.BodyTop, 4);
         var review = new NationsLayout(panel, header.BodyTop, 2);
         LayoutAssert.Separate(review.Footer, new[] { review.Cancel, review.Confirm });
+        // Simulate uses slot 2. Keep Confirm over Kick Off in slot 3, even when the footer wraps.
         Assert.That(review.Confirm.Overlaps(overview.Action(2)), Is.False);
         Assert.That(review.Cancel.Contains(overview.Action(2).center), Is.True);
         Assert.That(review.Confirm.Contains(overview.Action(3).center), Is.True);

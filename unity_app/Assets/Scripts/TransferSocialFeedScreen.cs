@@ -194,6 +194,8 @@ namespace FC2026
             if (world == null)
                 return;
             var player = new PlayerData { id = world.id, displayName = world.displayName, overall = world.overall, position = Enum.TryParse(world.position, true, out PlayerPosition position) ? position : PlayerPosition.CM, pace = world.pace, shooting = world.shooting, passing = world.passing, dribbling = world.dribbling, defending = world.defending, physicality = world.physicality };
+            // The badge text also routes the action. Renaming the scouting badge without
+            // changing this comparison would open negotiations instead.
             if (post.badge == "SCOUT REPORT")
                 status.text = scouting != null && scouting.AssignScout(player, ScoutRegion.Europe, 2) ? $"SCOUT ASSIGNED  /  {player.displayName.ToUpperInvariant()}  /  REPORT IN 2 WEEKS" : "SCOUTING NETWORK BUSY OR BUDGET TOO LOW";
             else

@@ -20,6 +20,7 @@ namespace FC2026.Gameplay
             crossing = 0f;
             if (float.IsPositiveInfinity(side) && float.IsPositiveInfinity(end))
                 return PitchExit.InPlay;
+            // A diagonal step can clear both lines at a corner. An exact tie goes to the touchline.
             if (side <= end)
             {
                 crossing = fromZ + (z - fromZ) * side;

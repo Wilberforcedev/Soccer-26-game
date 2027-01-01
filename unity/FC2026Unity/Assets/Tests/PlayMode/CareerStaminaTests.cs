@@ -23,6 +23,7 @@ public sealed class CareerStaminaTests
             tick.Invoke(controller, new object[] { true, 9f });
             float afterSprint = controller.Stamina01;
             Assert.That(afterSprint, Is.LessThan(limit));
+            // The sprint cost survives half-time. Later recovery should stop at the player's starting fitness.
             controller.FlipSides();
             Assert.That(controller.Stamina01, Is.EqualTo(afterSprint));
 

@@ -11,6 +11,8 @@ namespace FC2026
         {
             if (assigned != null)
                 return assigned;
+            // A missing Resources asset silently creates a theme with default colours.
+            // Check the asset name if a scene loses its palette at runtime.
             var bundled = Resources.Load<FC2026UITheme>("FC2026UITheme");
             return bundled != null ? bundled : ScriptableObject.CreateInstance<FC2026UITheme>();
         }

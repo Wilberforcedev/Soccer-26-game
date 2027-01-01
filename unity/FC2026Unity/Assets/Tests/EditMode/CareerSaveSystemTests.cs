@@ -60,6 +60,7 @@ namespace FC2026.Tests
             save.transferBudget = 8000000;
             Assert.IsTrue(CareerSaveSystem.Save(save));
 
+            // The second save puts 8 million in the backup. The recovered balance tells us which slot was read.
             save.transferBudget = 3000000;
             Assert.IsTrue(CareerSaveSystem.Save(save));
 

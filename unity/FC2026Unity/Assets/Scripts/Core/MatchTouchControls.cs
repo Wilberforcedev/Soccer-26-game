@@ -176,6 +176,7 @@ namespace FC2026.Core
                 else if (contact.Finger != finger)
                     continue;
 
+                // A control can disappear during a hold. Treat the missing hit area like a canceled touch.
                 bool canceled = phase == TouchPhase.Canceled || (!stick && contact.Area.width <= 0f);
                 if (canceled || phase == TouchPhase.Ended)
                 {

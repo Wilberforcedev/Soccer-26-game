@@ -41,6 +41,7 @@ Shader "Soccer/Supporters"
                     float secondsSinceCheer = _Time.y - _Goal.y - fan.x * 0.28;
                     float cheerEnvelope = smoothstep(0.0, 0.18, secondsSinceCheer)
                                         * (1.0 - smoothstep(1.7, 2.8, secondsSinceCheer));
+                    // Only matching team signs produce a positive product. A zero goal sign leaves both stands swaying.
                     float cheer = cheerEnvelope * saturate(_Goal.x * fan.z);
                     float sway = sin(_Time.y * 2.1 + phase);
                     float bounce = abs(sin(secondsSinceCheer * 6.0));

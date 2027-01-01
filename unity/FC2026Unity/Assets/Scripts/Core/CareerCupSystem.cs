@@ -137,6 +137,8 @@ namespace FC2026.Core
         /// <summary>Deterministic seeded draw used for the whole season.</summary>
         public static string[] BracketOrder(CareerSaveData save)
         {
+            // The same seed reproduces the bracket only with the same input order. Check the saved
+            // fixture slots after promotion or relegation.
             var clubs = CareerLeagueSystem.GetClubs(save);
             var order = new string[clubs.Length];
             for (var i = 0; i < clubs.Length; i++)
@@ -206,6 +208,8 @@ namespace FC2026.Core
             var index = round - 1;
             EnsureArrays(save);
 
+            // The opponent ID marks a completed round, including a scoreless draw. Index all score and
+            // penalty arrays with the same zero-based slot.
             save.cupOpponentIds[index] = tie.OpponentFor(save.managedClubId);
             save.cupUserGoals[index] = userGoals;
             save.cupOpponentGoals[index] = opponentGoals;
@@ -220,6 +224,8 @@ namespace FC2026.Core
             save.cupUserPenalties[index] = shootout.UserScore;
             save.cupOpponentPenalties[index] = shootout.OpponentScore;
 
+            // Fitness uses the nominated starting eleven. Clearing the pick before this call would
+            // charge the automatic lineup instead.
             CareerFitnessSystem.CompleteFixture(save);
             save.nextStarterId = string.Empty;
             save.cupPending = false;
@@ -387,6 +393,8 @@ namespace FC2026.Core
                         ? save.managedClubId
                         : tie.OpponentFor(save.managedClubId);
 
+                // A tied score with no decisive penalty record falls back to the seeded shootout. Check
+                // the stored penalties first when replaying an older cup run.
                 var shootout = SimulateShootout(save, tie, round);
                 return shootout.UserWon ? save.managedClubId : tie.OpponentFor(save.managedClubId);
             }

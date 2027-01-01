@@ -19,5 +19,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Image paths in lib are relative to this package. Check filename case here and on disk if
+  # a portrait fails to load on Android.
   assets:
     - assets/images/

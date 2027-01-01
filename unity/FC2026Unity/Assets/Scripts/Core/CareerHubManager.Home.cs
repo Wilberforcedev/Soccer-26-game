@@ -13,6 +13,8 @@ namespace FC2026.Core
         {
             var club = save == null ? null : CareerLeagueSystem.GetManagedClub(save);
             var next = club == null ? null : CareerLeagueSystem.GetNextFixture(save);
+            // A save can exist without a playable fixture. The fixture card needs a valid opponent,
+            // while Play Match also works before a career exists.
             var view = new HomeLayout(panel, next != null && next.IsValid);
             string season = save == null ? "NEW CAREER" : $"SEASON {save.season}  •  WEEK {save.matchweek}";
             string subtitle = view.ShowCards || club == null ? "YOUR CLUB. YOUR STORY." : $"{club.Name}  •  {season}";
@@ -79,6 +81,8 @@ namespace FC2026.Core
 
         private void OpenKitRoom()
         {
+            // Start both entry points on the active outfield shirt, even if the last edit was to the
+            // goalkeeper palette.
             selectedKitSlot = CareerKitSystem.GetActiveMatchSlot(save.managedClubId);
             showKitRoom = true;
         }

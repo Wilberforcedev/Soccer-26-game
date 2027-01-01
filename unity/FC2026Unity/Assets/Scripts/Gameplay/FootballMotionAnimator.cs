@@ -129,6 +129,7 @@ namespace FC2026.Gameplay
             var previousGaze = ballGaze;
             ballGaze = Quaternion.identity;
 
+            // Timers can overlap. The first matching branch owns the pose while the other timers keep counting down.
             if (playerController != null && held != null && held.Owner == playerController &&
                 MatchManager3D.Instance != null && MatchManager3D.Instance.IsThrowInTaker(playerController))
                 ApplyThrowIn(true);
@@ -165,6 +166,7 @@ namespace FC2026.Gameplay
             {
                 PositionArm(rig.LeftUpperArm, rig.LeftLowerArm, -1f);
                 PositionArm(rig.RightUpperArm, rig.RightLowerArm, 1f);
+                // Once the drop starts, the physics step moves the ball and the hands follow the drop.
                 if (held.KeeperDropProgress > 0f)
                     ApplyKeeperDrop(held.KeeperDropProgress);
                 else

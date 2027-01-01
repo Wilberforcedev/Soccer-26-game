@@ -46,6 +46,8 @@ namespace FC2026.Tests
             }
 
             Assert.That(manager.NextFixture, Is.Null);
+            // All home teams won 1-0. If a return leg keeps the original home side,
+            // that club gains an extra win and its opponent an extra loss.
             foreach (var club in manager.Standings)
             {
                 Assert.That(club.wins, Is.EqualTo(clubCount - 1));

@@ -14,6 +14,7 @@ namespace FC2026.Tests
 
             Assert.AreEqual(countries.Count, countries.Select(country => country.Id).Distinct().Count());
 
+            // GetLeagueForCountry covers only the top tier, giving 128 leagues of 16 clubs.
             var totalClubs = 0;
             foreach (var country in countries)
             {

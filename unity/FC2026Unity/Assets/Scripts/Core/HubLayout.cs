@@ -17,6 +17,8 @@ namespace FC2026.Core
             return new Rect(panel.x + inset, panel.yMax - Gap(panel) - height, panel.width - 2f * inset, height);
         }
 
+        // Count cells left to right, then top to bottom. A scroll view passes a local area here so
+        // its screen offset is applied only once.
         internal static Rect Cell(Rect area, int index, int columns, int rows, float gap)
         {
             float width = (area.width - (columns - 1) * gap) / columns;
@@ -39,6 +41,8 @@ namespace FC2026.Core
             float side = Mathf.Clamp(panel.height * .075f, 40f, 46f);
             Back = new Rect(panel.x + inset, top, side, side);
             float x = showBack ? Back.xMax + 8f : Back.x;
+            // When a title overlaps a control on the right, check the width the caller reserved for
+            // it.
             float width = panel.xMax - inset - rightReserve - x;
             float title = Mathf.Clamp(panel.height * .055f, 24f, 36f);
             float subtitle = hasSubtitle ? (compact ? 16f : 20f) : 0f;

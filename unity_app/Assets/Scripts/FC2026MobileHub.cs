@@ -173,6 +173,8 @@ namespace FC2026
 
         private void Open(Page next)
         {
+            // CloseMatch needs the outgoing page. It detaches the live HUD and ends
+            // the session before the stadium backdrop takes over again.
             if (page == Page.Match)
                 CloseMatch();
 
@@ -206,6 +208,8 @@ namespace FC2026
                     BuildStore();
                     break;
                 case Page.Match:
+                    // The shell is hidden during play. Parent the HUD directly to the canvas
+                    // so hiding the menu leaves match controls active.
                     var overlay = new GameObject("Live match controls", typeof(RectTransform));
                     overlay.transform.SetParent(canvas.transform, false);
                     matchHud = overlay.AddComponent<LiveMatchHud>();
@@ -408,6 +412,8 @@ namespace FC2026
                 SetStatus("SQUAD MANAGER NOT AVAILABLE");
                 return;
             }
+            // The first tap rebuilds the page. Keep the selected slot on the hub so
+            // the replacement cards can finish or cancel the swap.
             if (selectedSquadSlot < 0)
             {
                 selectedSquadSlot = slot;
@@ -450,6 +456,8 @@ namespace FC2026
             }, Vector2.zero, new Vector2(0, 50));
             ActionButton(content, "EQUIP THIS KIT", theme.focus, () =>
             {
+                // The arrows only change the preview. If the shirt stays unchanged after
+                // Equip, check UserTeam first. The status below appears even without a team.
                 if (Game?.UserTeam != null)
                     Game.UserTeam.primaryColor = kitColors[selectedKit];
                 SetStatus(kitNames[selectedKit] + " EQUIPPED");
@@ -568,6 +576,8 @@ namespace FC2026
             else
                 Modes?.OpenKickoff();
 
+            // The HUD reads arena.Play when the match page opens, so the arena and
+            // its input controller need to exist before navigation.
             arena.BuildArena();
             Match.StartMatch(new MatchConfig
             {
@@ -658,6 +668,8 @@ namespace FC2026
         {
             var button = Button(parent, label, accent, action);
             var rect = button.GetComponent<RectTransform>();
+            // The scroll layout owns the heights of its direct children. Nested buttons
+            // use the two offsets as edges inside their card instead.
             if (parent == content)
             {
                 rect.sizeDelta = new Vector2(0, Mathf.Max(48, offsetMax.y));
@@ -780,6 +792,8 @@ namespace FC2026
 
         private void UpdateWallet()
         {
+            // A missing career still displays the starting budget. Check the manager
+            // reference if the wallet never reflects a signing.
             if (walletLabel != null)
                 walletLabel.text = "FC  •  " + RuntimeUI.FormatMoney(Career?.TransferBudget ?? CareerManager.StartingTransferBudget);
         }

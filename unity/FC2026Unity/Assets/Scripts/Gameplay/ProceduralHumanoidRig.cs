@@ -103,6 +103,7 @@ namespace FC2026.Gameplay
             RightUpperArm = CreateBone("Right Upper Arm", Chest, new Vector3(0.30f * WidthScale, 0.12f * HeightScale, 0f));
             RightLowerArm = CreateBone("Right Lower Arm", RightUpperArm, new Vector3(0f, -0.29f * HeightScale, 0f));
 
+            // The foot solver reads the knee and ankle offsets as bone lengths. Scale those offsets with the mesh.
             LeftUpperLeg = CreateBone("Left Upper Leg", Hips, new Vector3(-0.13f * WidthScale, -0.09f * HeightScale, 0f));
             LeftLowerLeg = CreateBone("Left Lower Leg", LeftUpperLeg, new Vector3(0f, -0.40f * HeightScale, 0f));
             LeftFoot = CreateBone("Left Foot", LeftLowerLeg, new Vector3(0f, -0.35f * HeightScale, 0f));
@@ -325,6 +326,7 @@ namespace FC2026.Gameplay
             if (faceTexture == null)
                 return;
 
+            // Only SquadFaces is a grid. Both standalone images use the same fixed crop.
             var region = atlas ? PortraitUV(faceVariantIndex) : new Rect(.12f, .06f, .76f, .88f);
             var centre = region.center;
             var crop = region.size;
@@ -518,6 +520,7 @@ namespace FC2026.Gameplay
                     uvs[ring * stride + side] = new Vector2(side / (float)sides, ring / (float)(rings.Length - 1));
                 }
 
+            // The final two vertices close the ends. Keep their indices outside the side rings.
             var bottomCenter = vertices.Length - 2;
             var topCenter = vertices.Length - 1;
             vertices[bottomCenter] = new Vector3(0f, rings[0].x * HeightScale, rings[0].w * WidthScale);

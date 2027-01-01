@@ -17,6 +17,7 @@ public sealed class MatchReviewLayoutTests
         Inside(safe, MatchReviewLayout.GoalCard(safe));
         int capacity = new MatchReviewLayout(safe, 0).Rows;
         Assert.That(capacity, Is.Positive);
+        // One goal beyond the initial capacity introduces a pager that can itself reduce the row count.
         foreach (int goals in new[] { 0, capacity, capacity + 1, 23 })
         {
             var view = new MatchReviewLayout(safe, goals);

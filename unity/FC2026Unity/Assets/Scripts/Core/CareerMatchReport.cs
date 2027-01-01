@@ -117,6 +117,8 @@ namespace FC2026.Core
         {
             var result = new MatchGoal[goals.Length];
             int user = 0, opponent = 0;
+            // The running score is reconstructed in event order. Team 1 is the managed club at either
+            // venue, and shootout kicks are stored separately.
             for (int i = 0; i < goals.Length; i++)
             {
                 var goal = goals[i];
@@ -142,6 +144,8 @@ namespace FC2026.Core
                 (next.Kind == CareerFixtureKind.Cup ? next.Round : 0) != cupRound)
                 return false;
 
+            // Compute penalties while the original tie is still pending. Completing the fixture can
+            // advance the round or start a new season.
             var penalties = Shootout(save);
             if (penalties.UserScore != userPenalties || penalties.OpponentScore != opponentPenalties ||
                 !CareerLeagueSystem.CompleteNextFixture(save, userGoals, opponentGoals))
@@ -160,6 +164,8 @@ namespace FC2026.Core
         {
             if (save == null)
                 return;
+            // A league result and a cup result can share the same week. The round separates those two
+            // reports while filtering duplicate saves.
             var seen = new HashSet<(int season, int week, int round)>();
             save.matchReports = (save.matchReports ?? Array.Empty<CareerMatchReport>())
                 .Where(r => r != null && r.IsValid(save) &&

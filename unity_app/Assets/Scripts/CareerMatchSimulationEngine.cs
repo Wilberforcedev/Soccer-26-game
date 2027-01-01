@@ -66,6 +66,8 @@ namespace FC2026
             if (!isRunning || IsComplete)
                 return;
             minuteAccumulator += Time.deltaTime * gameMinutesPerSecond * SimulationSpeed;
+            // A long frame can cover several minutes at high speed. Simulate each one
+            // so the fixture consumes the same random draws as SkipToFullTime.
             while (minuteAccumulator >= 1f && CurrentMinute < FullTime)
             {
                 minuteAccumulator -= 1f;
@@ -168,6 +170,8 @@ namespace FC2026
             CurrentMinute = FullTime;
             AddEvent(FullTime, CareerMatchEventType.FullTime,
                 $"Full-time. {HomeClub.displayName} {homeScore}–{awayScore} {AwayClub.displayName}.");
+            // The calendar records the result first. MatchCompleted listeners can
+            // already see the next fixture when they process this one.
             calendar?.RecordResult(fixture.fixtureId, homeScore, awayScore);
             MatchCompleted?.Invoke(fixture);
             StateChanged?.Invoke();

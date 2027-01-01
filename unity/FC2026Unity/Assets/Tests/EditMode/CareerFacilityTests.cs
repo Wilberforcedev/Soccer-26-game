@@ -26,6 +26,7 @@ namespace FC2026.Tests
             }
 
             Assert.IsTrue(Facilities.UpgradeAndSave(save, facility, 1, CareerSaveSystem.Save, out _));
+            // Reuse the level-one quote to reproduce a second tap after the first purchase succeeded.
             Assert.IsFalse(Facilities.UpgradeAndSave(save, facility, 1, CareerSaveSystem.Save, out _));
             var loaded = CareerSaveSystem.Load();
             Assert.AreEqual(2, Facilities.Level(loaded, facility));

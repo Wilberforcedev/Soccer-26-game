@@ -66,6 +66,8 @@ namespace FC2026.Core
             Viewport = new Rect(left, listTop, width, Hint.y - gap - listTop);
 
             float minWidth = countries ? 156f : 204f;
+            // Reserve the scrollbar before counting columns. Otherwise the last card can sit under the
+            // bar when the width is just enough for another column.
             columns = Mathf.Clamp(Mathf.FloorToInt((width - Scrollbar + gap) / (minWidth + gap)), 1, countries ? 4 : 2);
             rowHeight = Mathf.Clamp(panel.height * .09f, countries ? 42f : 48f, 62f);
         }

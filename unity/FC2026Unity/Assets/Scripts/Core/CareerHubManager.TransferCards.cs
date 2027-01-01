@@ -7,6 +7,8 @@ namespace FC2026.Core
     {
         private void DrawTransferGrid(Rect area, TransferTarget[] offers, WorldPlayer[] squad, TransferBudget budget)
         {
+            // A null offer list selects the contract view. An empty offer list is a valid market
+            // search with no results.
             int count = offers?.Length ?? squad.Length;
             var grid = new TransferGridLayout(area, count);
             transferScroll = GUI.BeginScrollView(area, transferScroll, grid.Content);
@@ -52,6 +54,8 @@ namespace FC2026.Core
             if (premium > 0)
                 price += $" (+{premium}%)";
 
+            // A dim card still accepts taps. ReviewTransfer runs the signing rules and can explain
+            // which budget or squad limit blocked the deal.
             var previous = GUI.color;
             if (!available)
                 GUI.color = new Color(1f, 1f, 1f, DisabledRowAlpha);

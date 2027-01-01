@@ -25,12 +25,15 @@ class FootballWorldTests(unittest.TestCase):
                 self.assertEqual(self.errors(), [])
 
     def test_invalid_rating_names_the_player(self):
+        # Python treats True as an int. A range check alone would accept it as a rating of 1.
         for rating in (0, 100, 4.5, "84", None, True):
             with self.subTest(rating=rating):
                 self.players["captain"]["overall"] = rating
                 self.assertEqual(self.errors(), [f"Player captain has invalid overall {rating}"])
 
     def test_all_broken_references_are_reported_together(self):
+        # Moving the only club breaks two checks at once. Its new league is unknown and the old
+        # league is now one club short.
         self.clubs["city"]["leagueId"] = "missing"
         self.players["captain"]["clubId"] = "gone"
         self.competitions["cup"]["eligibleLeagueIds"] = ["missing"]

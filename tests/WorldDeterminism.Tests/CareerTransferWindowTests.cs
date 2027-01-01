@@ -38,6 +38,7 @@ public sealed class CareerTransferWindowTests
         {
             Assert.NotEqual(save.managedClubId, move.clubId);
             Assert.DoesNotContain(move.playerId, before);
+            // The world database holds the original player. Rebuild this season's successor before checking the move.
             var source = WorldDatabase.GetPlayer(CareerAgeSystem.SourceId(move.playerId));
             Assert.Equal(CareerAgeSystem.Current(save, source).Id, move.playerId);
             Assert.DoesNotContain(CareerTransferSystem.GetSquad(save, source.ClubId), p => p.Id == move.playerId);

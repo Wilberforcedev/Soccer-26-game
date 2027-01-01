@@ -36,6 +36,7 @@ Shader "Soccer/GoalMesh"
                 float2 cordStart = max(-0.045, distanceToCord - 0.5 * footprint);
                 float2 cordEnd = min(0.045, distanceToCord + 0.5 * footprint);
                 float2 coverage = saturate((cordEnd - cordStart) / footprint);
+                // At a distance, blend toward the average cord width to keep the net from shimmering.
                 coverage = lerp(coverage, float2(0.09, 0.09), saturate(footprint * 2.0 - 1.0));
                 float opacity = 1.0 - (1.0 - coverage.x) * (1.0 - coverage.y);
                 return fixed4(0.91, 0.96, 1.0, opacity * 0.82);

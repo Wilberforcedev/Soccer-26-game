@@ -29,6 +29,8 @@ namespace FC2026
 
         private void Update()
         {
+            // The hub creates new labels on page changes. A legacy title can reappear
+            // until the next scan, even while gameplay is paused.
             if (Time.unscaledTime < nextRefresh)
                 return;
             nextRefresh = Time.unscaledTime + 0.5f;

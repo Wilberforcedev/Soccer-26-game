@@ -62,6 +62,7 @@ namespace FC2026.Tests
             string reserve = pool.Last(p => p.Position == PlayerPosition.Goalkeeper).Id;
             ids[0] = reserve;
             Assert.IsTrue(Cup.SaveStarters(save, ids, CareerSaveSystem.Save));
+            // Edit the caller's array before saving again. A shared array would silently undo the keeper change.
             ids[0] = pool.First(p => p.Position == PlayerPosition.Goalkeeper).Id;
             Assert.AreEqual(reserve, save.nations.starters[0]);
             Assert.IsFalse(Cup.SaveStarters(save, ids, _ => false));
@@ -98,6 +99,7 @@ namespace FC2026.Tests
             Assert.IsTrue(CareerLeagueSystem.CompleteMatchweek(save, 2, 0));
             var fixture = CareerLeagueSystem.GetNextFixture(save);
             Assert.AreEqual(CareerFixtureKind.Cup, fixture.Kind);
+            // Nominate a club starter so accidental consumption of the pending fixture is visible after reload.
             string id = CareerTransferSystem.GetSquad(save, save.managedClubId).Last().Id;
             Assert.IsTrue(CareerLineup.SetNextStarter(save, id, CareerSaveSystem.Save, out _));
             int fitness = CareerFitnessSystem.StaminaPercent(save, id);

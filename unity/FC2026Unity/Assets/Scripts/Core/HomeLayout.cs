@@ -13,6 +13,7 @@ namespace FC2026.Core
 
         internal HomeLayout(Rect panel, bool hasFixture)
         {
+            // These thresholds apply to the panel after safe area and margin adjustments.
             ShowCards = panel.width >= 680f && panel.height >= 500f;
             bool shortScreen = panel.height < 340f;
             float pad = HubLayout.Inset(panel);
@@ -42,6 +43,7 @@ namespace FC2026.Core
             if (ShowCards)
             {
                 menuWidth = width * .51f;
+                // Without an upcoming fixture the club card fills the entire column.
                 float clubHeight = hasFixture ? (height - 10f) * .59f : height;
                 Club = new Rect(x + menuWidth + 14f, top, width - menuWidth - 14f, clubHeight);
                 if (hasFixture)

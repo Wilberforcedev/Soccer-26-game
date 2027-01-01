@@ -98,6 +98,8 @@ namespace FC2026.Core
             var chipGap = 8f;
             var chipHeight = Mathf.Clamp(footerY - chipY - 8f, 24f, 34f);
             var chipWidth = (width - chipGap) * 0.5f;
+            // Calculate the fitness warning from the actual starting XI. A tired substitute only
+            // affects this minimum if selected to start.
             var starters = CareerLineup.Select(CareerTransferSystem.GetSquad(save, save.managedClubId),
                 save.formationId, save.nextStarterId);
             int minimum = 100;
@@ -187,6 +189,8 @@ namespace FC2026.Core
         {
             if (clubSimulation == null)
                 return;
+            // TrySimulate reloads the career before applying the result. A changed fixture or lineup
+            // can reject confirmation even when storage is writable.
             if (!CareerSaveSystem.TrySimulate(clubSimulation, out var updated))
             {
                 simulationError = true;

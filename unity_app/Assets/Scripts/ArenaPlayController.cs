@@ -92,6 +92,8 @@ namespace FC2026
                 return;
             }
 
+            // Control switches as soon as the pass leaves the foot. The receiver may
+            // still be too far from the ball for the next kick.
             Controlled.Pass(ball, receiver.transform.position);
             Select(receiver);
         }
@@ -143,6 +145,8 @@ namespace FC2026
             if (defender != null)
             {
                 var next = defender.GetComponent<TacticalAI>();
+                // Only one defender should chase at a time. Release the old presser when
+                // the nearest outfielder changes.
                 if (presser != next)
                 {
                     if (presser != null)

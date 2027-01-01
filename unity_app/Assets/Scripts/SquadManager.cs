@@ -35,6 +35,8 @@ namespace FC2026
                 return SigningResult.AlreadyInSquad;
             if (fee < 0 || (career != null && !career.SpendTransferBudget(fee)))
                 return SigningResult.InsufficientFunds;
+            // Signing places the player in the full roster. The starting eleven has
+            // its own slots and stays unchanged until a lineup edit.
             players.Add(player);
             return SigningResult.Signed;
         }

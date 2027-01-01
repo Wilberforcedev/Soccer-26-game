@@ -43,6 +43,7 @@ public sealed class CareerDivisionTests
             {
                 Assert.True(save.cupPending);
                 Assert.False(League.CompleteMatchweek(save, 1, 0));
+                // Leave the final pending so we can capture both tables before promotion and relegation.
                 if (week < 30)
                     Assert.True(League.CompleteNextFixture(save, 1, 0));
             }

@@ -15,6 +15,8 @@ namespace FC2026
 
         private void Awake()
         {
+            // StartClient checks the singleton again later. If it appears only after
+            // Awake, a connection can start without the callbacks that update the status.
             subscribedManager = NetworkManager.Singleton;
             if (subscribedManager == null)
                 return;

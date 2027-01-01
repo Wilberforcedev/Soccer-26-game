@@ -98,6 +98,8 @@ namespace FC2026
         {
             if (standingsText == null)
                 return;
+            // The same warning covers a missing catalog. If the calendar is assigned,
+            // check that the world loader supplied a database when this screen started.
             if (calendar == null || database == null)
             {
                 standingsText.text = "NO SEASON CALENDAR ASSIGNED";

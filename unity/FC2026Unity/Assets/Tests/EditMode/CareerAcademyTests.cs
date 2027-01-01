@@ -27,6 +27,7 @@ namespace FC2026.Tests
             var id = CareerAcademySystem.Intake(save)[0].Player.Id;
             Assert.IsFalse(CareerAcademySystem.PromoteAndSave(save, id, _ => false, out _));
 
+            // Check the live career first. Reloading alone could hide a leftover contract or development record.
             foreach (var career in new[] { save, CareerSaveSystem.Load() })
             {
                 Assert.IsTrue(CareerAcademySystem.Intake(career).Any(p => p.Player.Id == id));

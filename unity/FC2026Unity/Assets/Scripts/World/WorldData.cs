@@ -116,6 +116,7 @@ namespace FC2026.World
 
     public sealed class WorldPlayer
     {
+        // A transfer can change ClubId. The generated Id still points back to the original squad slot.
         public string Id;
         public string ClubId;
         public string Name;
@@ -152,6 +153,7 @@ namespace FC2026.World
             AwayClubId = awayClubId;
         }
 
+        // Fixture lookup returns the default struct for a missing match. Check the IDs before using its week.
         public bool IsValid => !string.IsNullOrEmpty(HomeClubId) && !string.IsNullOrEmpty(AwayClubId);
     }
 

@@ -91,6 +91,7 @@ namespace FC2026.Tests
             Assert.AreEqual(100, Fitness.StaminaPercent(save, omitted.Id));
             Assert.IsTrue(CareerLineup.SetNextStarter(save, id, CareerSaveSystem.Save, out _));
             save = CareerSaveSystem.Load();
+            // Training cost 15 points and the league match cost 5. Recovery waits until the cup tie ends the week.
             Assert.AreEqual(80, Fitness.StaminaPercent(save, id));
             Assert.IsTrue(CareerLeagueSystem.CompleteNextFixture(save, 1, 0));
             Assert.AreEqual(87, Fitness.StaminaPercent(save, id));

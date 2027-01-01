@@ -51,6 +51,7 @@ namespace FC2026.EditorTools
 
         private static void ApplySettingsOnce()
         {
+            // The stamp is local to this editor. A new checkout path or a revision bump triggers the setup again.
             var stamp = Application.dataPath + "|" + SettingsRevision;
             if (EditorPrefs.GetString(SettingsStampKey, string.Empty) == stamp)
                 return;
@@ -188,6 +189,7 @@ namespace FC2026.EditorTools
         {
             var keystorePath = Environment.GetEnvironmentVariable("FC2026_KEYSTORE_PATH");
             var keystoreBase64 = Environment.GetEnvironmentVariable("FC2026_KEYSTORE_BASE64");
+            // An explicit keystore path wins, even if the file is missing and the base64 variable is set.
             if (string.IsNullOrWhiteSpace(keystorePath) && !string.IsNullOrWhiteSpace(keystoreBase64))
             {
                 try
@@ -308,6 +310,7 @@ namespace FC2026.EditorTools
                     options = development ? BuildOptions.Development : BuildOptions.None
                 };
 
+                // Unity can return a failed report without throwing. Look in the editor log for the first build error.
                 var report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != BuildResult.Succeeded)
                     throw new Exception($"Android build failed: {report.summary.result} ({report.summary.totalErrors} errors)");

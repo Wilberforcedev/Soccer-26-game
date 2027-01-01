@@ -92,6 +92,8 @@ class TournamentsScreen extends StatelessWidget {
                             fontSize: 10,
                             fontWeight: FontWeight.w700))
                   ])),
+              // The title doubles as the saved selection. Two cups with the
+              // same title would both display Continue.
               SmallButton(enteredTournament == title ? 'CONTINUE' : action,
                   () => onEnter(title)),
             ])),

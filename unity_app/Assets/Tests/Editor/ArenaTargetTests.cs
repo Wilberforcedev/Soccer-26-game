@@ -47,6 +47,8 @@ namespace FC2026.Tests
         public void SwitchCanSkipTheCurrentPlayerAndLeavesTheKeeperInGoal()
         {
             var current = Player(1, -40);
+            // Put the keeper directly under the ball so distance alone would select
+            // the wrong player on both switches.
             Player(0, -40, true);
             var defender = Player(4, -38);
             var ball = new Vector3(0, .3f, -40);

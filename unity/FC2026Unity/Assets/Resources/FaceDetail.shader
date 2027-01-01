@@ -29,6 +29,7 @@ Shader "Soccer/FaceDetail"
             half mask = 1.0h - smoothstep(0.68h, 0.99h, dot(facePosition, facePosition));
             // Crop background and ears. Blend the cheeks into the head material.
             half3 portrait = tex2D(_MainTex, _FaceRect.xy + facePosition * (0.5 * _FaceRect.zw)).rgb;
+            // A pixel matching the reference midtone should reproduce the skin colour exactly.
             half3 detail = portrait / max(_Reference.rgb, 0.02h);
             output.Albedo = saturate(_Skin.rgb * lerp(half3(1, 1, 1), detail, mask));
             output.Smoothness = 0.22h;

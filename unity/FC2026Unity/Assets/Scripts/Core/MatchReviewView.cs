@@ -29,6 +29,7 @@ namespace FC2026.Core
             awayTeamName = away?.Name ?? "AWAY";
             Goals = goals;
             portraitCache = portraits;
+            // This view survives report changes. Start each match on its newest goals or show stats at 0-0.
             showGoals = Goals.Count > 0;
             goalPage = 0;
         }
@@ -194,6 +195,7 @@ namespace FC2026.Core
                 Label(layout.Content, "No goals yet", font, HubTheme.SecondaryTextColor);
                 return;
             }
+            // A larger display can fit more rows per page. Clamp the old page before counting back from the newest goal.
             goalPage = Mathf.Clamp(goalPage, 0, layout.Pages - 1);
             int latest = Goals.Count - 1 - goalPage * layout.Rows;
             for (int row = 0; row < layout.Rows && latest >= row; row++)

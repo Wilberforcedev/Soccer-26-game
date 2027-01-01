@@ -40,12 +40,16 @@ namespace FC2026.Core
             if (record == null || save == null || record.fitnessSeason != save.season ||
                 record.fitnessWeek < 1 || record.fitnessWeek > save.matchweek)
                 return 0;
+            // The stored fatigue is a snapshot from the last load. Inspect the week difference before
+            // diagnosing missing recovery after a league game and a cup tie.
             int weeks = save.matchweek - record.fitnessWeek;
             return Math.Clamp(record.fatigue - weeks * WeeklyRecovery, 0, MaxFatigue);
         }
 
         internal static void AddLoad(CareerSaveData save, CareerPlayerDevelopment record, int cost)
         {
+            // Settle recovery against the previous stamp first. Moving the stamp earlier would erase
+            // any rest since the last session.
             record.fatigue = Math.Min(MaxFatigue, Fatigue(save, record) + cost);
             record.fitnessSeason = save.season;
             record.fitnessWeek = save.matchweek;

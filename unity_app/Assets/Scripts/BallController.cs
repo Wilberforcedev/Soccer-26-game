@@ -36,6 +36,8 @@ namespace FC2026
 
         public void Carry(Vector3 playerPosition, Vector3 direction, float pace)
         {
+            // Skip the dribble correction during a fast rise or fall. Otherwise a nearby
+            // player can pull a lofted pass sideways in flight.
             if (body.linearVelocity.y > 1.5f || body.linearVelocity.y < -1.5f)
                 return;
 
@@ -96,6 +98,7 @@ namespace FC2026
             {
                 float elapsed = Time.time - kickedAt;
                 bool clear = (body.position - kicker.transform.position).sqrMagnitude > 1.6f * 1.6f;
+                // The timeout restores contact even if a blocked shot never clears the kicker.
                 if (elapsed >= .6f || (elapsed >= .1f && clear))
                     RestoreKicker();
             }

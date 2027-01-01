@@ -33,6 +33,7 @@ namespace FC2026.Tests
             var player = CareerTransferSystem.GetSquad(save, save.managedClubId).First(p => p.Age <= 29);
             var record = Record(save, player.Id);
             record.focus = (int)CareerTrainingFocus.Pace;
+            // Level two adds 35 points, leaving 25 after the gain. Two passing bonuses make pace the third gain.
             record.trainingPoints = 90;
             record.passingBonus = 2;
             Assert.IsTrue(CareerSaveSystem.Save(save));

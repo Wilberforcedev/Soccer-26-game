@@ -83,6 +83,8 @@ namespace FC2026.Core
             }
 
             int level = Level(save, facility);
+            // A confirmation carries the level shown when the price was quoted. Reject a stale quote
+            // before recalculating the fee or touching the budget.
             if (level != expectedLevel)
             {
                 message = "The level has changed. Review the new price.";
@@ -115,6 +117,8 @@ namespace FC2026.Core
                 var seasons = new int[level + 1];
                 Array.Copy(save.academyUpgradeSeasons, seasons, level);
                 seasons[level] = save.season + 1;
+                // The activation season controls which intake gets the bonus. Keep earlier entries so
+                // past graduates can still be reconstructed.
                 save.academyUpgradeSeasons = seasons;
                 message = $"Academy level {level + 1} starts with the season {save.season + 1} intake.";
             }

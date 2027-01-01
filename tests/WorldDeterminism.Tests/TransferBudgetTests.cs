@@ -42,6 +42,7 @@ public sealed class TransferBudgetTests
         var exact = new TransferTarget { Price = budget.Balance, Wage = room };
         var free = new TransferTarget { Price = 0, Wage = room };
         var tooExpensive = new TransferTarget { Price = budget.Balance + 1, Wage = room };
+        // A zero fee isolates the wage check. One unit over the remaining wage budget must still fail.
         var highWage = new TransferTarget { Price = 0, Wage = room + 1 };
         Assert.Equal(new[] { exact, free }, budget.Filter(new[] { exact, tooExpensive, highWage, free }, null, true));
     }

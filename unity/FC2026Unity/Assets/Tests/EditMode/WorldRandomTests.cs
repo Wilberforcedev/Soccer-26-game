@@ -54,6 +54,7 @@ namespace FC2026.Tests
         {
             var random = new DeterministicRandom(2027);
 
+            // Both endpoints fit in an int, but subtracting them in signed 32-bit arithmetic would overflow.
             for (var i = 0; i < 512; i++)
             {
                 var value = random.Range(int.MinValue, int.MaxValue);

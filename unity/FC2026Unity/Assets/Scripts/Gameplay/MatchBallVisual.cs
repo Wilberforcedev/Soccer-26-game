@@ -49,6 +49,7 @@ namespace FC2026.Gameplay
             previousPosition = position;
             var radius = ball.WorldRadius;
             var dt = Time.deltaTime;
+            // A restart can move the ball across the pitch in one frame. Skip that distance when rolling the panels.
             if (dt > 0f && travel.sqrMagnitude <= Mathf.Pow(40f * dt + 0.3f, 2f))
             {
                 var spin = ball.Body.angularVelocity;

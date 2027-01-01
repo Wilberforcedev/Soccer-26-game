@@ -39,6 +39,8 @@ namespace FC2026.Tests
             engine.Configure(database, calendar);
             Assert.That(engine.StartNextMatch(), Is.True);
 
+            // Skipping runs the remaining simulation synchronously. If the final event
+            // exists but isPlayed is false, check the handoff to the season calendar.
             engine.SkipToFullTime();
 
             Assert.That(engine.IsComplete, Is.True);

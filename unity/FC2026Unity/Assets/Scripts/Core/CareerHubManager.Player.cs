@@ -16,6 +16,8 @@ namespace FC2026.Core
             }
 
             var development = CareerDevelopmentSystem.Find(save, selectedPlayer.Id);
+            // Reset the controls on a change of player ID. A successful training session replaces the
+            // player object while keeping the same selection.
             if (trainingFocusPlayerId != selectedPlayer.Id)
             {
                 selectedTrainingLoad = CareerTrainingLoad.Normal;
@@ -139,6 +141,8 @@ namespace FC2026.Core
             var session = CareerDevelopmentSystem.Preview(save, selectedPlayer, development,
                 selectedTrainingFocus, selectedTrainingLoad);
             int points = session.Points;
+            // The progress bar belongs to the saved focus until training succeeds. A new focus in the
+            // selector is still a preview.
             var progressFocus = points > 0 ? (CareerTrainingFocus)development.focus : selectedTrainingFocus;
             bool changingFocus = progressFocus != selectedTrainingFocus;
             int target = CareerDevelopmentSystem.PointsPerAttributeGain;
@@ -184,6 +188,8 @@ namespace FC2026.Core
                 bool saved = CareerDevelopmentSystem.TrainAndSave(save, id, selectedTrainingFocus,
                     CareerSaveSystem.Save, out notice, selectedTrainingLoad);
                 trainingNotice = saved ? notice : "Training save failed. Try again.";
+                // Training invalidates the squad cache. Read back the new copy so updated attributes
+                // appear without reopening the profile.
                 if (saved)
                     selectedPlayer = FindSquadPlayer(CareerTransferSystem.GetSquad(save, save.managedClubId), id);
             }

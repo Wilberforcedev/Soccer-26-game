@@ -54,6 +54,7 @@ public sealed class CompetitionLayoutTests
     {
         var panel = new Rect(56, 27, width, height);
         var page = new CompetitionLayout(panel, new HubHeaderLayout(panel, true, true).BodyTop);
+        // Two tabs switch divisions. Saving a previous season adds another pair to switch years.
         foreach (int tabs in new[] { 0, 2, 4 })
         {
             int count = WorldDatabase.ClubsPerLeague;
@@ -97,6 +98,7 @@ public sealed class CompetitionLayoutTests
             rows.Add(layout.Honour(content, i));
         LayoutAssert.Separate(content, rows);
         Assert.That(rows[count - 1].yMax, Is.EqualTo(content.height).Within(.001f));
+        // The list should give up horizontal space only when it needs a vertical scrollbar.
         Assert.That(content.width < layout.Body.width, Is.EqualTo(content.height > layout.Body.height));
     }
 }

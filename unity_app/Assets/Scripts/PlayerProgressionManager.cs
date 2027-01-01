@@ -37,6 +37,8 @@ namespace FC2026
         {
             if (player == null)
                 return null;
+            // The first lookup sets the potential for this ID. Even a form or morale
+            // query can create the record before a caller supplies a custom ceiling.
             var record = records.FirstOrDefault(item => item.playerId == player.id);
             if (record != null)
                 return record;
@@ -114,6 +116,8 @@ namespace FC2026
 
         private void ApplyEarnedPoints(PlayerData player, PlayerProgressionRecord record, TrainingFocus focus)
         {
+            // Match appearances and training share one XP balance. Whichever one
+            // crosses the threshold sets the focus for the upgrade.
             while (record.trainingXp >= xpPerAttributePoint && player.overall < record.potential)
             {
                 record.trainingXp -= xpPerAttributePoint;

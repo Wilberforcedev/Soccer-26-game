@@ -38,6 +38,8 @@ namespace FC2026.Core
             int face = Mathf.Clamp(variant, 0, 24);
             int tone = Mathf.Clamp(skinTone, 0, 4);
             var uv = ProceduralHumanoidRig.PortraitUV(face);
+            // A missing portrait shader still gives us the original face, but without the skin tone
+            // adjustment.
             if (portraitMaterial == null)
             {
                 GUI.DrawTextureWithTexCoords(bounds, portraitAtlas, uv);
@@ -45,6 +47,8 @@ namespace FC2026.Core
             }
 
             var key = (face, tone);
+            // A device can lose the GPU texture while the cache still holds its C# object. Redraw the
+            // thumbnail on the next repaint in that case.
             if (!portraits.TryGetValue(key, out var thumbnail) || !thumbnail.IsCreated())
             {
                 if (thumbnail == null)

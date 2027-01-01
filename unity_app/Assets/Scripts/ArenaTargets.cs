@@ -45,6 +45,8 @@ namespace FC2026
             var shortest = float.PositiveInfinity;
             foreach (var player in team)
             {
+                // Manual switching and the defending AI share this search. The keeper
+                // stays in goal even when closest to a loose ball.
                 if (player == null || player == exclude || player.Player.isGoalkeeper)
                     continue;
 

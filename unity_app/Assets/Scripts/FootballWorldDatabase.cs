@@ -142,6 +142,8 @@ namespace FC2026
                 foreach (var leagueId in competition.eligibleLeagueIds ?? Array.Empty<string>())
                     if (!leagueIds.Contains(leagueId))
                         report.Error($"Competition '{competition.id}' references missing league '{leagueId}'.");
+            // Club membership comes from each club's leagueId. A stale declared count
+            // produces a warning and leaves that membership intact.
             foreach (var league in leagues)
             {
                 var actualCount = clubs.Count(item => item.leagueId == league.id);

@@ -50,6 +50,7 @@ namespace FC2026
             var hostStartAttempted = false;
             try
             {
+                // Lobby capacity includes the host. Relay only needs slots for the other players.
                 var allocation = await RelayService.Instance.CreateAllocationAsync(maxPlayers - 1);
                 RelayJoinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
                 ConfigureHostRelay(allocation);
@@ -73,6 +74,8 @@ namespace FC2026
                     SetStatus("Host failed");
                     return false;
                 }
+                // This status displays the Relay code. JoinLobbyAndClientAsync expects the
+                // lobby code first, so copying this value into the invite field can fail.
                 SetStatus($"Hosting {CurrentLobby.Name} • Code {RelayJoinCode}");
                 LobbyChanged?.Invoke(CurrentLobby);
                 return true;
@@ -95,6 +98,8 @@ namespace FC2026
             var clientStartAttempted = false;
             try
             {
+                // The invite identifies a lobby. Only after joining can this client read
+                // the member-only Relay code used to connect the transport.
                 CurrentLobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode.Trim().ToUpperInvariant());
                 lobbyJoined = true;
                 if (!CurrentLobby.Data.TryGetValue(RelayJoinCodeKey, out var relayData))
@@ -184,6 +189,8 @@ namespace FC2026
 
             try
             {
+                // Only a failed host owns the newly created lobby. A failed client should
+                // release its own slot and leave the other members connected.
                 if (deleteLobby)
                     await LobbyService.Instance.DeleteLobbyAsync(lobby.Id);
                 else if (AuthenticationService.Instance.IsSignedIn)
@@ -208,6 +215,8 @@ namespace FC2026
         {
             if (CurrentLobby == null || !AuthenticationService.Instance.IsSignedIn)
                 return;
+            // These timers use scaled game time. If heartbeat and polling both stop
+            // while a menu is open, check whether the HUD paused Time.timeScale.
             heartbeatTimer += Time.deltaTime;
             lobbyPollTimer += Time.deltaTime;
             if (NetworkManager.Singleton.IsHost && heartbeatTimer >= HeartbeatIntervalSeconds)

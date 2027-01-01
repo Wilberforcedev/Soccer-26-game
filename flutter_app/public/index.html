@@ -1541,6 +1541,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(saveKey));
         if (!saved) return freshState();
+        // Older saves may have only some match or settings fields. Merging those objects
+        // separately keeps the defaults for missing fields.
         const base = freshState();
         return {
           ...base,
@@ -1558,6 +1560,8 @@
           settings: { ...base.settings, ...saved.settings },
         };
       } catch {
+        // A storage error and malformed JSON both land here. Check the raw save before
+        // the next action writes a fresh game over it.
         return freshState();
       }
     }
@@ -1634,6 +1638,8 @@
         renderMatchPlayers(false);
         game.match.paused = false;
         saveGame();
+        // Returning from a half-time substitution should reopen the break screen.
+        // Only the second-half button clears the flag.
         if (game.match.halftime) byId('halftime').classList.add('open');
         else runClock();
       }
@@ -1709,6 +1715,8 @@
       const incoming = game.bench[benchIndex],
         outgoing = game.players[selectedPlayer];
       if (!incoming || !outgoing) return;
+      // Control follows the slot. Refresh the live stamina before replacing the starter
+      // so the substitute starts with their own fitness.
       if (game.match.inProgress && controlledPlayerIndex() === selectedPlayer) {
         game.match.playerName = incoming.name;
         game.match.stamina = incoming.fitness ?? 100;
@@ -1911,6 +1919,8 @@
         fixture = activeFixture(m.opponentIndex),
         club = game.season.standings.find(row => row.name === 'Real Madrid'),
         opponent = game.season.standings.find(row => row.name === fixture.opponent);
+      // Both names must match the standings. A missing row also prevents the fixture
+      // index from advancing, so the same opponent will appear again.
       if (!club || !opponent) return;
       club.played++;
       opponent.played++;
@@ -2145,6 +2155,8 @@
     function purchasePack(cost) {
       if (game.gems < cost) return toast(`You need ${(cost - game.gems).toLocaleString()} more gems`);
       game.gems -= cost;
+      // Every price tier needs at least one eligible offer. An empty pool leaves
+      // pick undefined after the gems have already been deducted.
       const pool = offers.filter(p => p.rating >= (cost >= 2500 ? 88 : cost >= 1000 ? 84 : 75)),
         pick = pool[Math.floor(Math.random() * pool.length)],
         existing = ownsPlayer(pick.name);
@@ -2332,6 +2344,8 @@
     }
 
     function runClock() {
+      // Kickoff and show('match') can both start the clock. Leaving the first interval
+      // running would double the speed and drain stamina twice.
       clearInterval(clockTimer);
       if (!game.match.inProgress || game.match.halftime || game.match.shootoutOnly) return;
       clockTimer = setInterval(() => {
@@ -2457,6 +2471,8 @@
         if (player.name !== game.match.playerName) player.fitness = Math.max(40, player.fitness - 8);
       });
       const draw = game.match.home === game.match.away;
+      // Only a league result advances nextFixture. Cup draws need a winner before
+      // recordCupResult decides which round comes next.
       if (game.match.mode === 'tournament') {
         if (draw) {
           const penalties = simulatePenaltyShootout();
@@ -2606,6 +2622,8 @@
       if (!target || target === current) return;
       const oldIndex = controlledPlayerIndex(),
         oldPlayer = game.players[oldIndex];
+      // Stamina belongs to the controlled player. Write it back before loading the
+      // next player's fitness or switching away would undo the last sprint.
       if (oldPlayer) oldPlayer.fitness = Math.round(Math.min(oldPlayer.fitness, game.match.stamina));
       current?.classList.remove('controlled');
       current?.removeAttribute('id');
@@ -2923,6 +2941,8 @@
         positionJoystick(event);
       }
     });
+    // Movement repeats on its own timer. A cancelled gesture or a window losing
+    // focus can skip pointerup and leave the player running.
     joystick.addEventListener('pointerup', stopJoystick);
     joystick.addEventListener('pointercancel', stopJoystick);
     window.addEventListener('blur', stopJoystick);

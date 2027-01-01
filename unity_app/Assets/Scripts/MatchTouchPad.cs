@@ -57,6 +57,8 @@ namespace FC2026
         private bool TryOffset(PointerEventData data, out Vector2 offset)
         {
             offset = Vector2.zero;
+            // Travel is the space left for the thumb on either side. A thumb as wide
+            // as its pad leaves no distance to turn into an input value.
             if (Travel <= 0f || !RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 pad, data.position, data.pressEventCamera, out var local))
                 return false;

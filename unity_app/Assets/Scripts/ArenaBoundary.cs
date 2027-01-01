@@ -13,6 +13,8 @@ namespace FC2026
         public const float GoalHeight = 2.44f;
         public const float BallRadius = .225f;
 
+        // These limits track the ball's centre. At the painted line the trailing
+        // edge is still in play, so the centre must travel another radius.
         private const float SideLimit = HalfWidth + BallRadius;
         private const float EndLimit = HalfLength + BallRadius;
 

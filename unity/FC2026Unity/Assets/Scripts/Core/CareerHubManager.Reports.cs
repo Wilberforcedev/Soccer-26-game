@@ -20,6 +20,8 @@ namespace FC2026.Core
         {
             reportIndex = index;
             var report = save.matchReports[index];
+            // The archive stores player snapshots with each goal. Rebuilding the scorers from current
+            // squads would change old reports after transfers.
             reportView.SetMatch(WorldDatabase.GetClub(report.managedClubId),
                 WorldDatabase.GetClub(report.opponentClubId), report.ReadGoals(), portraitCache);
         }
@@ -56,6 +58,8 @@ namespace FC2026.Core
 
         private void DrawReportPicker(MatchReviewLayout layout, CareerMatchReport[] reports, int font)
         {
+            // The last action row pages through matches. Derive the page from the selected report so
+            // it stays visible when the screen rotates.
             int perPage = layout.ActionCount - 1;
             int page = reportIndex / perPage;
             int start = page * perPage;
@@ -67,6 +71,7 @@ namespace FC2026.Core
                 var report = reports[index];
                 var opponent = WorldDatabase.GetClub(report.opponentClubId);
                 int margin = report.userGoals - report.opponentGoals;
+                // A shootout changes the win marker but leaves the displayed match score level.
                 if (margin == 0)
                     margin = report.userPenalties - report.opponentPenalties;
                 string result = margin > 0 ? "W" : margin < 0 ? "L" : "D";

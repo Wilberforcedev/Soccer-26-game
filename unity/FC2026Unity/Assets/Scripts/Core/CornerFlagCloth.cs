@@ -54,6 +54,8 @@ namespace FC2026.Core
                 for (int column = 0; column <= Columns; column++)
                 {
                     int i = row * Stride + column;
+                    // Both faces share the same bend. Updating just one copy would split the flag when
+                    // viewed from behind.
                     points[i] = points[i + FaceSize] = point;
                     if (column == Columns)
                         break;

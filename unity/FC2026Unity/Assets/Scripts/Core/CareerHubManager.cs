@@ -168,6 +168,8 @@ namespace FC2026.Core
         {
             // A detail page can sit above its parent. Draw just the top page
             // even when a button changes the selection during this GUI event.
+            // Several flags can be true during a drill-down. The first matching branch owns input. If
+            // Back opens the wrong page, inspect the parent flags left set below it.
             if (nationalDraw != null && save != null)
                 DrawNationsCup(panel);
             else if (showReports && save != null)
@@ -208,6 +210,8 @@ namespace FC2026.Core
 
         private void InitStyles()
         {
+            // Style font sizes depend on the screen dimensions. A stale size after rotation usually
+            // means a cached style missed this reset.
             if (styleScreenWidth != Screen.width || styleScreenHeight != Screen.height)
             {
                 styleScreenWidth = Screen.width;
@@ -375,6 +379,8 @@ namespace FC2026.Core
         {
             if (squad == null || squad.Length == 0)
                 return 0;
+            // The rating averages the best eleven overall scores. Formation, fitness and the nominated
+            // starter can produce a different eleven on the pitch.
             var selected = squad.Where(player => player != null)
                 .OrderByDescending(player => player.Overall)
                 .Take(11)
@@ -413,6 +419,8 @@ namespace FC2026.Core
         private void StartQuickMatch()
         {
             showHomeScreen = false;
+            // The hub and match share this GameObject. Disable only the hub so the match can receive
+            // input and later return control to the same career.
             enabled = false;
             if (GetComponent<MatchManager3D>() == null)
                 gameObject.AddComponent<MatchManager3D>();
@@ -435,6 +443,8 @@ namespace FC2026.Core
 
         private void ApplyLoadedCareer(CareerSaveData loaded, bool matchResultSaved)
         {
+            // A reload can replace every player object. Clear open reviews and selections here before
+            // another screen can act on the previous save.
             save = loaded;
             CloseMatchPreview();
             ResetTransferBrowser();

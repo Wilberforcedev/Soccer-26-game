@@ -73,6 +73,8 @@ namespace FC2026.Core
             if (save == null || persist == null || !IsValidFormation(formation) || !IsValidTacticalStyle(style))
                 return false;
 
+            // The screen reads both selections from the live save. Preserve the pair so a failed write
+            // cannot leave one of the new tactics highlighted.
             var previousFormation = save.formationId;
             var previousStyle = save.tacticalStyle;
             if (previousFormation == formation && previousStyle == style)
@@ -98,6 +100,8 @@ namespace FC2026.Core
                 _ => Formation433
             };
 
+            // The presets are shared across teams and previews. Applying width or depth changes
+            // directly to a preset would move players further on every redraw.
             var positions = (Vector3[])source.Clone();
             var style = NormalizeTacticalStyle(tacticalStyle);
             var forwardShift = style == "Attacking" ? 5f : style == "Defensive" ? -5f : 0f;

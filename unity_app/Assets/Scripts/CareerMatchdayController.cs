@@ -66,6 +66,8 @@ namespace FC2026
 
         public bool ProcessMatchdayResult(SeasonFixture fixture, int homeGoals, int awayGoals)
         {
+            // The calendar may already mark the fixture complete when this callback
+            // runs. Track which IDs have actually awarded playing time here.
             if (fixture == null || string.IsNullOrWhiteSpace(fixture.fixtureId) ||
                 processedFixtures.Contains(fixture.fixtureId) || homeGoals < 0 || awayGoals < 0 ||
                 squad?.CurrentTeam?.players == null || career == null || progression == null)

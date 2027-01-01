@@ -19,6 +19,8 @@ namespace FC2026
         [ServerRpc]
         public void SetIdentityServerRpc(string displayName, int teamSide)
         {
+            // Substring counts UTF-16 code units. The network field has a byte limit,
+            // so a short name with multibyte characters can still exceed its capacity.
             DisplayName.Value = displayName.Substring(0, Mathf.Min(displayName.Length, 64));
             TeamSide.Value = Mathf.Clamp(teamSide, 0, 1);
         }

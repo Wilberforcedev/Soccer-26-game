@@ -142,6 +142,8 @@ namespace FC2026.Core
             GUI.enabled = enabled && !complete && affordable && !pendingFacility.HasValue;
             if (FittedButton(button, action, buttonStyle))
             {
+                // Remember the level behind the displayed price. UpgradeAndSave checks it again before
+                // charging the shared transfer budget.
                 quotedLevel = level;
                 pendingFacility = facility;
                 clubNotice = null;
@@ -180,12 +182,16 @@ namespace FC2026.Core
                 RefreshTraining();
             }
             int pages = Mathf.Max(1, (squadTraining.Length + view.Rows - 1) / view.Rows);
+            // A resize changes the number of players per page. Clamp before deriving the first row so
+            // the last page cannot become empty.
             trainingPage = Mathf.Clamp(trainingPage, 0, pages - 1);
             DrawSessionRow(view.Columns, null, view.Font);
             int first = trainingPage * view.Rows;
             for (int row = 0; row < view.Rows && first + row < squadTraining.Length; row++)
                 DrawSessionRow(view.Row(row), squadTraining[first + row], view.Font);
 
+            // Only the visible rows are drawn above. This count and the final training action cover
+            // eligible players on every page.
             int available = squadTraining.Count(session => session.Eligible);
             ClubStatus(view, available > 0 || restingPlayers.Count > 0
                 ? "Tap to rest a player. Train covers all pages."

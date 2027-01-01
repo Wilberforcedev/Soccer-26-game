@@ -45,6 +45,8 @@ namespace FC2026.Core
             var dark = new Color(0.085f, 0.365f, 0.17f);
             var light = new Color(0.15f, 0.455f, 0.215f);
             var worn = new Color(0.48f, 0.44f, 0.23f);
+            // Use a local seed so the grass grain repeats across matches without consuming gameplay
+            // random numbers.
             var random = new System.Random(27);
             for (var y = 0; y < height; y++)
             {
@@ -79,6 +81,8 @@ namespace FC2026.Core
 
         public static Material CreateCrowdMaterial()
         {
+            // StadiumGeometry stores palette indices as UVs. Reordering these colours also changes
+            // which shirts and seats use them.
             var texture = new Texture2D(16, 1, TextureFormat.RGBA32, false)
             {
                 name = "Stand palette",
@@ -206,6 +210,7 @@ namespace FC2026.Core
         {
             var shader = Shader.Find("Standard") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
             var material = new Material(shader) { color = color };
+            // The built-in Standard shader and URP Lit expose smoothness under different names.
             if (material.HasProperty("_Glossiness"))
                 material.SetFloat("_Glossiness", smoothness);
             if (material.HasProperty("_Smoothness"))

@@ -79,6 +79,8 @@ namespace FC2026.Core
                 resolved.Add(player);
             }
 
+            // The first pass covered the original roster. Incoming transfers and academy graduates
+            // join here. Match full player IDs when tracing a missing registration.
             if (save?.playerMoves != null)
             {
                 foreach (var move in save.playerMoves)
@@ -94,6 +96,8 @@ namespace FC2026.Core
                 }
             }
 
+            // Shirt numbers follow this ordering, before training bonuses are applied. A change in
+            // displayed overall alone need not change the shirt number.
             var ordered = resolved
                 .OrderBy(player => player.Position)
                 .ThenByDescending(player => player.Overall)
@@ -156,6 +160,8 @@ namespace FC2026.Core
         public static string ClubOf(CareerSaveData save, string playerId)
         {
             var move = LatestMove(save, playerId);
+            // An existing move with an empty club ID records a release. Falling through to the
+            // original roster would send the free agent back to their old team.
             if (move != null)
                 return move.clubId ?? string.Empty;
 
@@ -224,6 +230,8 @@ namespace FC2026.Core
 
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var kept = new List<CareerPlayerMove>(moves.Length);
+            // Read backwards so the most recent destination wins when older saves contain several
+            // moves for one player. Restore chronological order after filtering.
             for (var i = moves.Length - 1; i >= 0; i--)
             {
                 var move = moves[i];

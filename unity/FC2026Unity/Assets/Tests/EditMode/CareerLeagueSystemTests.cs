@@ -91,6 +91,7 @@ namespace FC2026.Tests
             save.cupOpponentIds = new[] { "old-1", "old-2", "old-3", "old-4" };
 
             CareerTransferSystem.EnsureContracts(save);
+            // Use an outfield player so the last-goalkeeper rule cannot block the contract expiry.
             var expiringPlayer = CareerTransferSystem.GetSquad(save, save.managedClubId)
                 .Where(player => player.Position != PlayerPosition.Goalkeeper)
                 .OrderBy(player => player.Overall)

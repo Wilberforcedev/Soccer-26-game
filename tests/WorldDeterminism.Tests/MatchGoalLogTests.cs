@@ -26,6 +26,7 @@ public class MatchGoalLogTests
     [InlineData(1, 90, 90)]
     public void ReportsThePlayingMinuteWithinEachHalf(int half, int clock, int minute)
     {
+        // A clock reading of 45 can mean minute 45 or 46, depending on which half is active.
         var goal = log.Record(1, half, clock, striker, winger, "Header");
         Assert.Equal(minute, goal.Minute);
         Assert.Equal(7, goal.Assist.Number);

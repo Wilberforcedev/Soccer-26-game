@@ -98,6 +98,8 @@ namespace FC2026
                 return;
             if (showPlayers)
             {
+                // Only the first 80 player matches get cards. Narrowing the search can
+                // reveal a valid player missing from the initial view.
                 foreach (var player in database.players.Where(MatchesSearch).Take(80))
                     cards.Add(PlayerCard(player));
             }

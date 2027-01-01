@@ -100,6 +100,8 @@ namespace FC2026
 
         public bool CompleteSigning(TransferOffer offer, int weeklyWage)
         {
+            // An accepted offer reserves neither the player nor the budget. A second
+            // deal or a closing window can still prevent completion.
             if (!IsTransferWindowOpen || offer == null || !offers.Contains(offer) || offer.status != TransferOfferStatus.Accepted ||
                 career == null || weeklyWage <= 0 || !career.CanAfford(offer.offeredFee))
                 return false;
@@ -111,6 +113,8 @@ namespace FC2026
                 return false;
             if (!career.AddPlayerToSquad(player, weeklyWage))
             {
+                // The budget was debited before the squad accepted the player. Refund the
+                // fee before returning so a retry cannot charge the club twice.
                 career.CreditTransferBudget(offer.offeredFee);
                 return false;
             }

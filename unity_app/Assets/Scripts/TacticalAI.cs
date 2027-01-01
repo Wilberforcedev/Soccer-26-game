@@ -32,6 +32,8 @@ namespace FC2026
             var tacticalTarget = homePosition + Vector3.ClampMagnitude(ballOffset * 0.18f, 4.5f);
             if (opponent != null && Vector3.Distance(transform.position, ball.transform.position) < pressDistance)
                 tacticalTarget = Vector3.Lerp(tacticalTarget, opponent.position, 0.22f);
+            // The designated presser can leave the formation. Setting this target last
+            // overrides both the usual 4.5 unit limit and the opponent adjustment.
             if (ChaseBall)
             {
                 tacticalTarget = ball.Position;

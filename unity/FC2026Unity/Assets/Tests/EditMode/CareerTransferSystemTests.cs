@@ -143,6 +143,7 @@ namespace FC2026.Tests
                 }
             };
 
+            // The same club ID in a fresh career should still include the player who left in the first save.
             var secondCareer = CreateCareer();
             var secondSquad = CareerTransferSystem.GetSquad(secondCareer, secondCareer.managedClubId);
 
@@ -203,6 +204,7 @@ namespace FC2026.Tests
             foreach (var other in keepers.Skip(1))
                 Assert.IsTrue(CareerTransferSystem.ReleasePlayer(save, other.Id, out _));
 
+            // At age 38 the last keeper can extend only through age 39, when his final season ends.
             save.season += 38 - player.Age;
             CareerTransferSystem.RefreshRegistrations(save);
             CareerTransferSystem.EnsureContracts(save);

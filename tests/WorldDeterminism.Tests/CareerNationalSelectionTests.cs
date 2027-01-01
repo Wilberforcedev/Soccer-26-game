@@ -23,6 +23,7 @@ public sealed class CareerNationalSelectionTests
             new CareerPlayerMove { playerId = local[1].Id, clubId = "", season = 1 },
             new CareerPlayerMove { playerId = foreign.Id, clubId = save.managedClubId, season = 1 }
         };
+        // Give all three the same bonus. Only players currently at the managed club should receive it.
         save.playerDevelopment = new[] { local[0], local[2], foreign }.Select(p =>
             new CareerPlayerDevelopment { playerId = p.Id, potential = 99, overallBonus = 2 }).ToArray();
         var before = JsonSerializer.Serialize(save, Fields);

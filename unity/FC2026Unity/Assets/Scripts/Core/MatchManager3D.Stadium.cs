@@ -69,6 +69,7 @@ namespace FC2026.Core
             var renderer = meshObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Inspect generated vertices before this call. Uploading with true frees the CPU copy.
             mesh.UploadMeshData(true);
             return meshObject;
         }
@@ -217,6 +218,7 @@ namespace FC2026.Core
         private GoalNet CreateGoal(int side, Material material, Material cords)
         {
             var z = side * PitchLength / 2f;
+            // Half a post width puts the inner faces exactly on the scoring limits used by PitchBoundary.
             var left = -GoalWidth / 2f - 0.06f;
             var right = GoalWidth / 2f + 0.06f;
 
@@ -246,6 +248,7 @@ namespace FC2026.Core
         private void CreateBall()
         {
             var ballObject = new GameObject("FC2026 Match Ball");
+            // Scaling the ball to 0.22 gives the collider a world radius of 0.11 metres for boundary checks.
             ballObject.AddComponent<SphereCollider>().radius = 0.5f;
             ballObject.transform.SetParent(transform);
             ballObject.transform.position = new Vector3(0f, 0.14f, 0f);

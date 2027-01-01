@@ -25,6 +25,8 @@ namespace FC2026
 
         private void Awake()
         {
+            // Leaving all four slots empty skips loading. Assigning even one triggers
+            // validation of the whole set, including the unassigned slots.
             if (playersJson != null || clubsJson != null || leaguesJson != null || competitionsJson != null)
                 LoadIntoDatabase();
         }
@@ -40,6 +42,8 @@ namespace FC2026
             {
                 database.ReplaceCatalogs(bundle.Players.players, bundle.Clubs.clubs, bundle.Leagues.leagues, bundle.Competitions.competitions);
             }
+            // A failed load can still return a previously populated database. Callers
+            // need LastLoadSucceeded to tell whether the new catalogs took effect.
             LastLoadSucceeded = LastReport.IsValid;
             LogReport(LastReport);
             return database;

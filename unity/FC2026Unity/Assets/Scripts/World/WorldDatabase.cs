@@ -291,6 +291,7 @@ namespace FC2026.World
         {
             if (string.IsNullOrEmpty(clubId))
                 return Array.Empty<WorldPlayer>();
+            // The cache hands every caller the same players. Copy a player before applying career-specific changes.
             if (Squads.TryGetValue(clubId, out var cached))
                 return cached;
 
@@ -322,6 +323,7 @@ namespace FC2026.World
                 var passing = Clamp(overall + PassingOffset(position) + random.Range(-6, 7), 34, 96);
                 var defending = Clamp(overall + DefendingOffset(position) + random.Range(-6, 7), 28, 96);
                 var physical = Clamp(overall + PhysicalOffset(position) + random.Range(-4, 5), 40, 96);
+                // Key extra attributes by slot so adding a rating consumes no random draws for later players.
                 var playerKey = clubId + "-p" + i;
                 var balance = Clamp((physical * 2 + defending) / 3 + WorldHash.Index(playerKey + "|balance", 9) - 4, 40, 96);
                 var agility = Clamp((pace * 2 + passing) / 3 + WorldHash.Index(playerKey + "|agility", 9) - 4, 40, 96);
@@ -402,6 +404,7 @@ namespace FC2026.World
 
             var fixtures = GetFixtures(leagueId);
             var perWeek = ClubsPerLeague / 2;
+            // Weeks start at one. Each occupies a contiguous block of fixtures in the order used by BuildFixtures.
             var start = (Math.Max(1, matchweek) - 1) * perWeek;
             for (var i = start; i < start + perWeek && i < fixtures.Length; i++)
             {

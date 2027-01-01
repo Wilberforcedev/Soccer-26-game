@@ -52,6 +52,8 @@ jobs:
           testMode: editmode
           artifactsPath: editmode-results
 
+      # After a failed run, check the Editor log for compilation errors before interpreting an
+      # empty test report.
       - name: Upload test results and Editor logs
         if: always()
         uses: actions/upload-artifact@v4

@@ -18,6 +18,7 @@ public sealed class DeterministicRandomTests
     public void ZeroSeedUsesStableNonZeroFallback()
     {
         var zeroSeed = new DeterministicRandom(0u);
+        // Pin the fallback seed so a change to worlds generated with seed zero fails on the first differing draw.
         var fallbackSeed = new DeterministicRandom(0x9E3779B9u);
 
         for (var i = 0; i < 100; i++)

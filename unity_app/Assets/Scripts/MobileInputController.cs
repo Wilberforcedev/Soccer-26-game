@@ -12,6 +12,8 @@ namespace FC2026
         private Vector2 stickMove;
         private bool keyboardSprint;
 
+        // A held stick takes priority even at its centre. Releasing that pointer
+        // reveals any keyboard direction that is still held.
         public Vector2 Move => stickPointer.HasValue ? stickMove : keyboardMove;
         public bool SprintHeld => sprintPointer.HasValue || keyboardSprint;
         public event Action PassPressed;

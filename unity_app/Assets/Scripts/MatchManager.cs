@@ -51,6 +51,8 @@ namespace FC2026
             if (State == MatchState.Menu)
                 return;
 
+            // Full time leaves the result available for the HUD. Returning to the menu
+            // clears it here, so read the final score before calling EndMatch.
             Config = null;
             ResetScoreboard();
             SetState(MatchState.Menu);

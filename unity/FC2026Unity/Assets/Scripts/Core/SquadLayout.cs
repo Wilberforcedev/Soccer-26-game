@@ -40,6 +40,8 @@ namespace FC2026.Core
 
             footer = HubLayout.Footer(panel);
             Body = new Rect(left, mentalities.yMax + gap, width, footer.y - mentalities.yMax - 2f * gap);
+            // The pitch shares the screen with the tactics tabs and footer. Check the space between
+            // them when the pitch toggle disappears.
             CanShowPitch = Body.width >= 560f && Body.height >= 250f;
         }
 

@@ -62,6 +62,7 @@ namespace FC2026.Tests
             log.Record(-1, 1, 58, defender, default, "");
             log.Record(1, 1, 89, Striker, default, "Penalty");
             var report = Capture(save, log);
+            // Clear the live log before applying the report to expose any shared goal list.
             log.Clear();
             Assert.IsTrue(report.TryApply(save));
             Assert.IsTrue(CareerSaveSystem.Save(save));
@@ -130,6 +131,7 @@ namespace FC2026.Tests
             var tie = CareerCupSystem.GetUserTie(save);
             Assert.AreEqual(CareerCupSystem.Rounds, tie.Round);
             var expected = CareerCupSystem.SimulateShootout(save, tie, tie.Round);
+            // An empty goal log makes the final a draw, forcing the shootout across the season boundary.
             Assert.IsTrue(Capture(save, new MatchGoalLog()).TryApply(save));
             Assert.AreEqual(2, save.season);
             Assert.AreEqual(1, save.matchweek);

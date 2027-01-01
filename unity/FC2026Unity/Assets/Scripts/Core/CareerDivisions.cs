@@ -58,6 +58,8 @@ namespace FC2026.Core
             if (save.cupPending && (save.cupRound < 1 ||
                 CareerCupSystem.RoundForWeek(save.matchweek) != save.cupRound))
                 return false;
+            // A pending cup tie holds the calendar on a week whose league results are already in both
+            // tables.
             var rounds = save.matchweek - 1 + (save.cupPending ? 1 : 0);
             return TablesValid(save.standings, save.otherStandings, league.CountryId, rounds)
                 && CareerLeagueSystem.IsClubInLeague(save, save.managedClubId);
@@ -70,6 +72,8 @@ namespace FC2026.Core
                 second?.Length != WorldDatabase.ClubsPerLeague || countryId == null)
                 return false;
 
+            // One ID set spans both divisions. A club appearing once in each table is still a
+            // duplicate.
             var seen = new HashSet<string>(StringComparer.Ordinal);
             return TableValid(first) && TableValid(second);
 
@@ -149,6 +153,8 @@ namespace FC2026.Core
                 (top[down], second[up]) = (second[up], top[down]);
             }
 
+            // The active table follows the managed club. Check both the array swap and leagueId if the
+            // hub shows the old division after a move.
             if (save.otherStandings.Any(row => row.clubId == save.managedClubId))
             {
                 (save.standings, save.otherStandings) = (save.otherStandings, save.standings);

@@ -26,6 +26,8 @@ namespace FC2026
         // Check references before changing a live database or an editor asset.
         public FootballWorldValidationReport Validate()
         {
+            // Failed files leave empty catalogs in the bundle. Report the parse error
+            // first to avoid a flood of missing references to those empty lists.
             if (!Report.IsValid)
                 return Report;
             return FootballWorldDatabase.ValidateCatalogs(Players.players, Clubs.clubs, Leagues.leagues, Competitions.competitions);

@@ -25,6 +25,7 @@ namespace FC2026.World
             var homeExpected = Clamp(BaseHomeGoals + strengthGap * HomeStrengthWeight, 0.15f, 4.2f);
             var awayExpected = Clamp(BaseAwayGoals - strengthGap * AwayStrengthWeight, 0.15f, 4.2f);
 
+            // The away club gets a different weight so reversing the fixture also changes the random sequence.
             var fixtureSeed = unchecked((uint)seed
                 ^ WorldHash.Combine(home.Id)
                 ^ (WorldHash.Combine(away.Id) * 2654435761u));

@@ -74,6 +74,8 @@ namespace FC2026.Core
 
         private void DrawLeagueTable(Rect panel)
         {
+            // Resolve the caption and the standings using the same two switches. Last season’s managed
+            // division can differ after promotion.
             var league = CareerDivisions.TableLeague(save, showLastSeason, showOtherDivision);
             bool second = CareerDivisions.IsSecond(league);
             string title = showLastSeason ? $"SEASON {save.season - 1} FINAL" : $"SEASON {save.season}";
@@ -92,6 +94,8 @@ namespace FC2026.Core
             GUI.DrawTexture(view.Header, tableHeaderTexture);
             for (int i = 0; i < LeagueHeaders.Length; i++)
             {
+                // The compact rows put the form statistics on a second line with their own labels. Only
+                // rank, club and points keep a column heading.
                 if (view.Compact && i >= 2 && i <= 6)
                     continue;
                 string label = LeagueHeaders[i];
@@ -181,6 +185,8 @@ namespace FC2026.Core
             {
                 int round = i + 1;
                 var row = view.Round(i);
+                // The UI counts rounds from one, but the result arrays start at zero. Only completed
+                // rounds have an opponent and score stored at i.
                 var item = new CupRoundLayout(row, round <= played);
                 string label = item.ShortName ? CareerCupSystem.ShortRoundName(round) : CareerCupSystem.RoundName(round);
                 GUI.Box(row, GUIContent.none, round <= played ? heroCardStyle : cardStyle);

@@ -34,6 +34,8 @@ namespace FC2026.Core
         {
             float top = DrawHeader(panel, "SETTINGS", null, true, CloseSettings);
             var view = new SettingsLayout(panel, top, Controls.Length);
+            // Rotation can fit more instructions on each page. Clamp the old page number before
+            // calculating the first visible topic.
             settingsPage = Mathf.Min(settingsPage, view.PageCount - 1);
             int first = settingsPage * view.CardsPerPage;
             for (int i = 0; i < view.CardsPerPage && first + i < Controls.Length; i++)

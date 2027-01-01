@@ -142,6 +142,7 @@ class PlayerScreen extends StatelessWidget {
               child: ClipRRect(
                   borderRadius: BorderRadius.circular(5),
                   child: LinearProgressIndicator(
+                      // A maxed attribute is 99, so its bar should reach the end.
                       value: value / 99,
                       minHeight: 6,
                       color: cyan,

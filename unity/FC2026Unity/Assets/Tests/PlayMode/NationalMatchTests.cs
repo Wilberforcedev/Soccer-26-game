@@ -82,6 +82,7 @@ public sealed class NationalMatchTests
         Assert.IsNotNull(match);
         var players = root.GetComponentsInChildren<FootballPlayerController>();
         CheckLineup(players, -1, CareerLineup.Select(CareerTransferSystem.GetSquad(loaded, opponent), loaded.formationId));
+        // The simulated league match already cost 5% stamina. Recovery waits until after this cup tie.
         Assert.That(players.First(p => p.TeamId == 1).Stamina01, Is.EqualTo(.95f).Within(.0001f));
         yield return FinishAtKickoff(match);
         loaded = CareerSaveSystem.Load();
@@ -196,6 +197,7 @@ public sealed class NationalMatchTests
         Assert.IsEmpty(loaded.matchReports);
         Assert.AreEqual(keeper.Id, loaded.nextStarterId);
 
+        // Read the hub's draw directly. Rebuilding it from the save would hide a stale bracket on screen.
         var field = typeof(CareerHubManager).GetField("nationalDraw", BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.IsNotNull(field);
         var draw = (NationalTie[][])field.GetValue(hub);

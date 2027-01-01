@@ -29,6 +29,7 @@ public sealed class AcademyLayoutTests
             if (confirming)
             {
                 regions.Add(view.Cancel);
+                // Compare both screens at the same coordinates so a second tap on Promote cannot confirm the signing.
                 Assert.That(view.Promote.Overlaps(intake.Promote), Is.False);
             }
             else if (view.ShowList)

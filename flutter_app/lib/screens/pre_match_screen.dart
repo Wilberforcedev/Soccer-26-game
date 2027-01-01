@@ -19,6 +19,8 @@ class PreMatchScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GamePage(
+        // Home and Tournaments share this screen. If a cup title persists after
+        // returning home, check when the shell clears enteredTournament.
         eyebrow: enteredTournament == null
             ? 'LA LIGA  •  MATCHDAY 32'
             : '${enteredTournament!.toUpperCase()}  •  ROUND OF 16',

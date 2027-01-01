@@ -25,6 +25,8 @@ namespace FC2026.Tests
             var player = new PlayerData { id = "p1", displayName = "Ari Vale", overall = 70, passing = 70 };
             var startingPassing = player.passing;
 
+            // Intensity three adds 30 fatigue. After three sessions the player has 90
+            // fatigue and further attempts are refused.
             for (var i = 0; i < 6; i++)
                 manager.TrainPlayer(player, TrainingFocus.Passing, 3);
 
@@ -119,6 +121,8 @@ namespace FC2026.Tests
             Assert.That(career.ContractFor(player).starts, Is.EqualTo(1));
             Assert.That(career.ContractFor(player).weeksRemaining, Is.EqualTo(103));
 
+            // Replay the same completion callback. Check both the appearance count and
+            // the contract term because different managers own those changes.
             Assert.That(controller.ProcessMatchdayResult(fixture, 1, 1), Is.False);
             Assert.That(record.matchesPlayed, Is.EqualTo(1));
             Assert.That(career.ContractFor(player).weeksRemaining, Is.EqualTo(103));
@@ -224,6 +228,8 @@ namespace FC2026.Tests
             Assert.That(market.CompleteSigning(offer, 12000), Is.True);
             Assert.That(team.players.Count, Is.EqualTo(1));
             Assert.That(team.players[0].displayName, Is.EqualTo("Sam Striker"));
+            // The accepted counter costs 110% of the one million asking price. A balance
+            // of 14.2 million would mean the original bid was charged instead.
             Assert.That(career.TransferBudget, Is.EqualTo(13900000));
             Assert.That(offer.status, Is.EqualTo(TransferOfferStatus.Completed));
         }
@@ -278,6 +284,8 @@ namespace FC2026.Tests
             var market = managerObject.AddComponent<TransferMarketManager>();
             market.Configure(worldDatabase, career, "home", window);
 
+            // These queries leave the current week at one. The market should still
+            // reject an offer even after checking an open week.
             Assert.That(window.IsWindowOpenFor(6), Is.True);
             Assert.That(window.IsWindowOpenFor(12), Is.False);
             Assert.That(market.IsTransferWindowOpen, Is.False);

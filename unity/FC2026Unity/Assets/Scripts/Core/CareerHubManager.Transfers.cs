@@ -24,6 +24,8 @@ namespace FC2026.Core
 
         private void SelectTransferTab(TransferTab tab)
         {
+            // A pending contract and the Scout path belong to the previous tab. Reset both before the
+            // next list processes a tap.
             transferTab = tab;
             selectedTransferPlayerId = string.Empty;
             scoutCountryId = scoutClubId = string.Empty;
@@ -128,6 +130,8 @@ namespace FC2026.Core
                 visibleTargets = null;
                 transferNotice = null;
             }
+            // Null requests a fresh filter pass. Keep a genuine empty result cached until the player
+            // changes a filter or the underlying offers change.
             if (visibleTargets == null)
             {
                 visibleTargets = budget.Filter(targets, transferPosition, affordableOnly);

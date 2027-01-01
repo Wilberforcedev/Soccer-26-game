@@ -69,6 +69,8 @@ namespace FC2026.Core
             var countries = WorldDatabase.GetCountries().Where(c => c.Id != id).ToArray();
             var random = new DeterministicRandom(WorldHash.Combine(id, Seed(save)));
             var teams = new WorldCountry[8];
+            // Draw and result validation follow the managed country through tie zero. Only the seven
+            // opponents are sampled.
             teams[0] = WorldDatabase.GetCountry(id);
             for (int i = 1; i < teams.Length; i++)
             {
@@ -91,6 +93,8 @@ namespace FC2026.Core
                 for (int i = 0; i < count; i++)
                 {
                     var tie = ties[i] = new NationalTie { Home = teams[i * 2], Away = teams[i * 2 + 1] };
+                    // An unresolved earlier tie leaves a gap in the next round. Keep that gap so the draw
+                    // can display a pending opponent.
                     if (tie.Home == null || tie.Away == null)
                         continue;
                     if (tie.Home.Id == CountryId(save))
@@ -161,6 +165,8 @@ namespace FC2026.Core
             if (cup.results.Any(result => result == null))
                 return false;
 
+            // Rebuild the draw from the saved seed and season. A result can have a valid score but
+            // still belong to a different opponent or an unopened round.
             var bracket = Draw(save);
             int previous = 0;
             for (int i = 0; i < cup.results.Length; i++)

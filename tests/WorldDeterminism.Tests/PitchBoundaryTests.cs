@@ -45,6 +45,7 @@ public sealed class PitchBoundaryTests
     [InlineData(-1f)]
     public void WholeBallMustClearLine(float sign)
     {
+        // At this centre position the trailing edge still touches the line. The next millimetre clears it.
         var limit = 52.5f + 0.11f;
         Assert.Equal(PitchExit.InPlay, PitchBoundary.Classify(0, 1, sign * 52, 0, 1, sign * limit, .11f, out _));
         Assert.Equal(PitchExit.Goal, PitchBoundary.Classify(0, 1, sign * limit, 0, 1, sign * (limit + .001f), .11f, out _));
@@ -109,6 +110,7 @@ public sealed class PitchBoundaryTests
     [Fact]
     public void FastShotUsesHeightAndWidthAtCrossing()
     {
+        // The shot ends high and wide but passes inside both limits at the scoring plane.
         var result = PitchBoundary.Classify(3, 2, 52, 4, 2.6f, 54, .11f, out var x);
         Assert.Equal(PitchExit.Goal, result);
         Assert.InRange(x, 3.30f, 3.31f);

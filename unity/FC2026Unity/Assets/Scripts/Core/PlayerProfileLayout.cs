@@ -56,6 +56,7 @@ namespace FC2026.Core
             Bio = new Rect(textX, Club.yMax, textWidth, detail);
 
             BadgeTitle = new Rect(0f, Identity.yMax + gap, width, 20f);
+            // Even a player with no badges needs one cell so the row calculation has a valid divisor.
             int cells = Mathf.Max(1, badgeCount);
             badgeColumns = Mathf.Clamp(Mathf.FloorToInt(width / 98f), 1, cells);
             badgeRows = (cells + badgeColumns - 1) / badgeColumns;

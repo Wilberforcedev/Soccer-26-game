@@ -16,6 +16,7 @@ namespace FC2026.Gameplay
                 return existingMotion;
             }
 
+            // Take the snapshot before Build adds renderers, or the cleanup below will hide the new rig too.
             var originalRenderers = player.GetComponentsInChildren<Renderer>(true);
             var capsule = player.GetComponent<CapsuleCollider>();
             var heightScale = capsule != null ? Mathf.Clamp(capsule.height / 1.82f, 0.88f, 1.18f) : 1f;

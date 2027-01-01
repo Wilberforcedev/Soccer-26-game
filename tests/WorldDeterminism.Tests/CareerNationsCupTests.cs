@@ -92,6 +92,7 @@ public sealed class CareerNationsCupTests
             Assert.True(Cup.Valid(save));
         }
 
+        // All rounds are open by week 30. A missing winner here points to a broken draw after elimination.
         save.matchweek = 30;
         Assert.True(Cup.Eliminated(save.nations));
         Assert.False(Cup.Ready(save));
@@ -184,6 +185,7 @@ public sealed class CareerNationsCupTests
         void Reject(CareerSaveData target)
         {
             var before = Snapshot(target);
+            // Throw on any write so a rejected result cannot pass by saving and then rolling back.
             Assert.False(prepared.SaveResult(target, 1, 0, false, _ => throw new InvalidOperationException()));
             Assert.Equal(before, Snapshot(target));
         }

@@ -40,6 +40,8 @@ namespace FC2026
 
         public Color CardTierColor(int overall)
         {
+            // The first matching tier wins. Keep thresholds in descending order so
+            // a rating of 90 reaches the elite colour before the gold check.
             if (overall >= 90)
                 return eliteCard;
             if (overall >= 80)

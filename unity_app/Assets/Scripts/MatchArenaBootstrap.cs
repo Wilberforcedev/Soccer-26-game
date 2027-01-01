@@ -166,6 +166,8 @@ namespace FC2026
 
         private Material ArenaMaterial(Material assigned, Color color)
         {
+            // Only materials created below belong to this arena. Putting an assigned
+            // material in generatedMaterials would destroy it on the way back to the hub.
             if (assigned != null)
                 return assigned;
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
@@ -198,6 +200,8 @@ namespace FC2026
         {
             if (result == ArenaExit.HomeGoal || result == ArenaExit.AwayGoal)
                 match.RegisterGoal(result == ArenaExit.HomeGoal);
+            // Every exit restarts at the centre, including a shot that went wide.
+            // Only the goal cases above change the scoreboard.
             ResetForKickoff();
         }
     }

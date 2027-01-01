@@ -64,6 +64,7 @@ class KitRoomScreen extends StatelessWidget {
                   top: 0,
                   bottom: 0,
                   child: Center(
+                      // Dart's % wraps the first kit back to the last one.
                       child: GameIconButton(Icons.chevron_left,
                           () => onSelect((selectedKit - 1) % kits.length)))),
               Positioned(
@@ -78,6 +79,8 @@ class KitRoomScreen extends StatelessWidget {
                   top: 14,
                   child: GameBadge(
                       '${kits[selectedKit].name.toUpperCase()} KIT', cyan)),
+              // The arrows and thumbnails only change the preview. The shell
+              // updates equippedKit when the user taps Equip.
               if (equippedKit == selectedKit)
                 Positioned(
                     right: 14,

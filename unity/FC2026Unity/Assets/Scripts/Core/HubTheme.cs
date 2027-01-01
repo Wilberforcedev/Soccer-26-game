@@ -130,6 +130,7 @@ namespace FC2026.Core
                 var size = style.CalcSize(measuredText);
                 if (size.x > rect.width || size.y > rect.height)
                 {
+                    // CalcSize includes padding. Only the text shrinks when we reduce the font size.
                     var pad = style.padding;
                     float horizontal = (rect.width - pad.horizontal) / Mathf.Max(1f, size.x - pad.horizontal);
                     float vertical = (rect.height - pad.vertical) / Mathf.Max(1f, size.y - pad.vertical);
@@ -155,6 +156,7 @@ namespace FC2026.Core
             var safe = Screen.safeArea;
             var width = Mathf.Min(maxWidth, Mathf.Max(0f, safe.width - margin * 2f));
             var height = Mathf.Min(maxHeight, Mathf.Max(0f, safe.height - margin * 2f));
+            // Screen.safeArea measures from the bottom, while IMGUI draws from the top.
             var top = Screen.height - safe.yMax;
             return new Rect(
                 safe.xMin + (safe.width - width) * 0.5f,
@@ -608,6 +610,8 @@ namespace FC2026.Core
 
         private static Texture2D RoundedTexture(Color32 top, Color32 bottom, Color32 edge, int radius)
         {
+            // Controls of different sizes reuse the same texture. Any new detail baked into the pixels
+            // also needs to be part of RoundKey.
             var key = new RoundKey(top, bottom, edge, radius);
             if (RoundCache.TryGetValue(key, out var cached) && cached != null)
                 return cached;

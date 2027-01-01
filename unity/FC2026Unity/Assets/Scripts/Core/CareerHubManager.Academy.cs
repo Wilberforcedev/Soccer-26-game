@@ -27,6 +27,8 @@ namespace FC2026.Core
 
         private void SelectProspect(int index)
         {
+            // The current intake shrinks after each promotion. Wrap over the remaining prospects
+            // rather than the original four slots.
             prospectIndex = (index + academy.Length) % academy.Length;
             academyError = null;
         }
@@ -100,6 +102,8 @@ namespace FC2026.Core
                 return;
             }
             academy = null;
+            // Promotion changes both squad capacity and the wage bill. Discard old offers and open the
+            // newly registered player using the saved ID.
             marketCache = scoutCache = null;
             selectedPlayer = FindSquadPlayer(CareerTransferSystem.GetSquad(save, save.managedClubId), player.Id);
             showSquadManagement = false;

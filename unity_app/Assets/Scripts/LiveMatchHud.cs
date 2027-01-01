@@ -83,6 +83,8 @@ namespace FC2026
         private void ShowState(MatchState state)
         {
             bool playing = state == MatchState.Playing;
+            // A finger can still be down when the controls disappear at half-time.
+            // Clear its input now so a missed release cannot carry into the restart.
             play.Controls.ResetInput();
             controls.SetActive(playing);
             marker.gameObject.SetActive(playing);

@@ -17,6 +17,8 @@ namespace FC2026.Core
             float bottom = panel.yMax - gap;
             float step = 88f + gap;
             Page = Previous = Next = Rect.zero;
+            // The last card needs no trailing gap. Counting one would add a pager when the cards fit
+            // exactly.
             if (bottom - top + gap < count * step)
             {
                 float height = Mathf.Clamp(panel.height * .09f, 42f, 52f);

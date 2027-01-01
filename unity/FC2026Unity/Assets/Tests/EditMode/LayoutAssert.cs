@@ -6,6 +6,7 @@ internal static class LayoutAssert
 {
     internal static void Inside(Rect parent, Rect child)
     {
+        // Allow rounding at the outer edge. Separate still rejects overlap between neighbouring controls.
         const float tolerance = .001f;
         Assert.That(child.width > 0f && child.height > 0f, Is.True, $"Empty area {child}");
         Assert.That(child.xMin >= parent.xMin - tolerance && child.xMax <= parent.xMax + tolerance &&

@@ -87,6 +87,8 @@ class OutlineAction extends StatelessWidget {
           onPressed: onTap,
           icon: Icon(icon, size: 15),
           label: Text(label,
+              // Profile actions share one row. The fixed icon and padding
+              // leave less room for the label on narrow phones.
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style:

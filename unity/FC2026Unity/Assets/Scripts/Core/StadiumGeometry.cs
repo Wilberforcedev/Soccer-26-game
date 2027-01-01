@@ -17,6 +17,7 @@ namespace FC2026.Core
         {
             vertices.Add(point);
             motion?.Add(fan);
+            // Sample the centre of a swatch in the 16-colour strip built by CreateCrowdMaterial.
             uv.Add(new Vector2((swatch + 0.5f) / 16f, 0.5f));
             return vertices.Count - 1;
         }
@@ -187,6 +188,8 @@ namespace FC2026.Core
             var mesh = new Mesh { name = name };
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, uv);
+            // The Supporters shader reads movement from the second UV channel. Check its vertex count
+            // if the crowd moves out of sync.
             if (motion != null)
                 mesh.SetUVs(1, motion);
             mesh.SetTriangles(indices, 0);

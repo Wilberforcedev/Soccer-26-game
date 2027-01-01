@@ -130,6 +130,8 @@ class MatchPlayersPainter extends CustomPainter {
       canvas.drawCircle(point, 8, kit);
     }
 
+    // Replace one home marker with the moving player. Drawing both would leave
+    // a stationary copy at the player's starting position.
     const controlledIndex = 5;
     for (var i = 0; i < home.length; i++) {
       final controlled = i == controlledIndex;
@@ -177,6 +179,7 @@ class MiniMapPainter extends CustomPainter {
         Offset(size.width / 2, size.height - 3), markings);
     canvas.drawCircle(Offset(size.width / 2, size.height / 2), 9, markings);
 
+    // The mini-map shows a fixed formation. Live positions only go to MatchPlayersPainter.
     final home = Paint()..color = Colors.white;
     final away = Paint()..color = const Color(0xFFFF755B);
     for (var i = 0; i < 7; i++) {

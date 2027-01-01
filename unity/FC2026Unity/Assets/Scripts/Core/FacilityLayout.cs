@@ -29,6 +29,7 @@ namespace FC2026.Core
 
             Columns = new Rect(left, Body.y, width, Mathf.Clamp(Body.height * .094f, 18f, 32f));
             float available = Body.yMax - Columns.yMax;
+            // Allow 40 pixels per tap target plus the two pixels that Row leaves between entries.
             Rows = Mathf.Clamp(Mathf.FloorToInt(available / 42f), 1, 8);
             rowHeight = available / Rows;
         }

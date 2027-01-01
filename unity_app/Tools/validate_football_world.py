@@ -23,6 +23,8 @@ def load_catalogue(directory, name):
         key = row.get("id") if isinstance(row, dict) else None
         if not isinstance(key, str) or not key.strip():
             raise ValueError(f"{path.name} row {number} needs a non-empty string ID")
+        # Reject duplicates before indexing. Overwriting the first row could hide a broken
+        # club or league reference when validate walks the dictionary.
         if key in records:
             raise ValueError(f"{path.name} row {number} repeats ID '{key}'")
         records[key] = row
@@ -57,6 +59,8 @@ def validate(leagues, clubs, players, competitions):
             if not isinstance(league, str) or league not in leagues:
                 yield f"Competition {key} references unknown league {league}"
 
+    # The Unity importer warns about mismatched counts. This offline check also fails
+    # the command so stale league totals surface before import.
     for key, league in leagues.items():
         declared = league.get("clubCount")
         if type(declared) is not int or declared != counts[key]:

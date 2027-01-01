@@ -12,6 +12,7 @@ namespace FC2026.Gameplay
             var receiver = ball.IntendedReceiver;
             var press = FootballPlayerController.SecondaryPressPlayer;
             var user = FootballPlayerController.ActiveUserPlayer;
+            // A pass or a control switch can invalidate the plan within the same physics tick.
             if (Time.inFixedTimeStep && plan.Ball == ball && plan.Tick == Time.fixedTimeAsDouble &&
                 plan.Owner == owner && plan.Receiver == receiver && plan.Press == press && plan.User == user)
                 return plan;
@@ -196,6 +197,7 @@ namespace FC2026.Gameplay
                         Mathf.Lerp(0.74f, 1f, controller.Stamina01) * controller.ContactSpeedFactor;
             var best = ballFlat;
             var smallestGap = float.PositiveInfinity;
+            // If none of the samples is reachable, the smallest gap still gives the runner a useful target.
             for (var step = 0; step <= 28; step++)
             {
                 var time = step * 0.05f;

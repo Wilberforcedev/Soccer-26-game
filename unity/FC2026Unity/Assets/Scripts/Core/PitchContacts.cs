@@ -34,6 +34,7 @@ namespace FC2026.Core
                 hips[i] = rig != null ? rig.Hips : null;
             }
 
+            // Each player keeps a fixed quad, even when inactive. The ball always uses the last one.
             var count = players.Length + 1;
             corners = new Vector3[count * 4];
             var indices = new int[count * 6];
@@ -99,6 +100,8 @@ namespace FC2026.Core
             var first = index * 4;
             for (var i = first; i < first + 4; i++)
             {
+                // The PitchContacts shader reads the corner from xy, shadow opacity from z and the
+                // selection ring flag from w.
                 var uv = data[i];
                 uv.z = opacity;
                 uv.w = selected ? 1f : 0f;

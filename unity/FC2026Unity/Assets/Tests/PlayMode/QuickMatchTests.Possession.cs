@@ -72,6 +72,7 @@ public sealed partial class QuickMatchTests
             for (var step = 0; step < 24; step++)
             {
                 motion.SendMessage("UpdatePose", 0.025f, SendMessageOptions.RequireReceiver);
+                // Use signed separation along the player's right axis. Distance alone would miss crossed feet.
                 var gap = Vector3.Dot(rig.RightFoot.position - rig.LeftFoot.position, carrier.transform.right);
                 Assert.That(gap, Is.GreaterThan(0.1f), "Keep the boots apart during a defensive shuffle");
             }
@@ -131,6 +132,7 @@ public sealed partial class QuickMatchTests
             Assert.That((rig.LeftFoot.position.z - rig.RightFoot.position.z) * side,
                 Is.GreaterThan(0.16f), "Plant the far boot ahead of the near boot");
         }
+        // The loop leaves the first defender on the right. Mirror that position to balance the pressure.
         opponents[1].Body.position = new Vector3(-1.5f, 0f, 0f);
         ball.Body.linearVelocity = Vector3.zero;
         ball.SendMessage("UpdateDribble", SendMessageOptions.RequireReceiver);

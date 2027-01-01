@@ -29,6 +29,7 @@ public sealed class FacilityLayoutTests
             LayoutAssert.Inside(view.Card(i), upgrade);
             Assert.That(upgrade.height, Is.GreaterThanOrEqualTo(40f));
             Assert.That(upgrade.y - view.Card(i).y, Is.GreaterThanOrEqualTo(width >= 548 ? 100f : 34f));
+            // Confirm occupies the second footer slot. It must stay clear of the upgrade button that opened it.
             Assert.That(upgrade.Overlaps(view.Action(1, 2)), Is.False);
         }
 

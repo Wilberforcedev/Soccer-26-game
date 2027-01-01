@@ -50,6 +50,7 @@ class HomeScreen extends StatelessWidget {
                     'OVR $teamRating  •  $formation', onSquad)),
           ]),
           const SizedBox(height: 12),
+          // View Fixture and Play Match both open the pre-match screen.
           SectionTitle('NEXT MATCH', 'VIEW FIXTURE', onPlay),
           const SizedBox(height: 8),
           _nextMatchCard(),

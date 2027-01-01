@@ -110,6 +110,7 @@ namespace FC2026.Tests
         [Test]
         public void NormalizeRepairsCupArraysAndClosesAnExpiredPendingRound()
         {
+            // Week 9 is one week past the first round. Repairing the score arrays must also clear the stale tie.
             var save = CreateCareer(9);
             save.cupOpponentIds = null;
             save.cupUserGoals = new[] { -2 };

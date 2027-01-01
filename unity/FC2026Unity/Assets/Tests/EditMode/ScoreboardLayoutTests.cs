@@ -46,6 +46,7 @@ public sealed class ScoreboardLayoutTests
         float radius = Mathf.Clamp(height * .115f, 64f, 94f);
         var map = TacticalRadar.Bounds(safe, board, radius);
         var controls = new MatchTouchControls();
+        // Include the power meter below the scoreboard when checking the banner's upper edge.
         float meterBottom = board.yMax + 44f;
         foreach (var context in new[] { TouchContext.Corner, TouchContext.Carrying })
         {

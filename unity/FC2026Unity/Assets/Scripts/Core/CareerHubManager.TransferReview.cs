@@ -88,6 +88,8 @@ namespace FC2026.Core
         {
             var deal = transferReview;
             var current = CareerSaveSystem.Load();
+            // A stale offer must be discarded because the saved squad has changed. A failed write
+            // against the same squad leaves the offer open for retry.
             if (!deal.TryCommit(current, CareerSaveSystem.Save, out var updated))
             {
                 if (deal.Stale)
@@ -101,6 +103,8 @@ namespace FC2026.Core
                 return;
             }
 
+            // Use the committed copy for later quotes. Reusing a cached list could offer the player
+            // who just signed or show the previous wage balance.
             save = updated;
             CancelTransfer();
             ClearTransferLists();

@@ -32,6 +32,7 @@ public sealed class KitRoomLayoutTests
             Assert.That(preset.Card.width, Is.GreaterThanOrEqualTo(60f));
             Assert.That(preset.Card.height, Is.GreaterThanOrEqualTo(40f));
             Assert.That(preset.Label.height, Is.GreaterThanOrEqualTo(28f));
+            // Check the selection marker inside every card so it cannot cover a swatch or the palette name.
             LayoutAssert.Separate(preset.Card, new[] { preset.Primary, preset.Secondary, preset.Label, preset.Marker });
             areas.Add(preset.Card);
         }

@@ -29,6 +29,7 @@ Shader "Soccer/CareerPortrait"
                 half3 portrait = tex2D(_MainTex, uv).rgb;
                 // Match the selected skin tone while retaining the original shading.
                 half3 tintedPortrait = saturate(portrait * _Skin.rgb / max(_Reference.rgb, 0.02h));
+                // Round the corners in thumbnail coordinates so changing atlas cells cannot move the mask.
                 float2 cornerOffset = max(abs(input.uv - 0.5) - 0.33, 0.0);
                 return half4(tintedPortrait, 1.0 - smoothstep(0.14, 0.17, length(cornerOffset)));
             }

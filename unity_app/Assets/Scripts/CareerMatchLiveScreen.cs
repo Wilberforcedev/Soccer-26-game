@@ -121,6 +121,8 @@ namespace FC2026
                 resultPanel.SetActive(false);
             if (engine != null && engine.StartNextMatch())
             {
+                // StartNextMatch publishes kickoff before it returns. This reset clears
+                // that line from the screen while the engine still retains the event.
                 commentary.text = string.Empty;
                 Refresh();
             }
@@ -145,6 +147,8 @@ namespace FC2026
                 return;
             var home = engine.HomeClub;
             var away = engine.AwayClub;
+            // The report reads the engine's capped history. In a busy game early goals
+            // can fall out of this list while still counting toward the score.
             var events = engine.Events;
             var goals = events.Where(item => item.type == CareerMatchEventType.Goal).ToList();
             var shots = events.Count(item => item.type == CareerMatchEventType.Shot);

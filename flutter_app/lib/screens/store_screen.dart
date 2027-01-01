@@ -191,6 +191,8 @@ class StoreScreen extends StatelessWidget {
           Text(desc, style: const TextStyle(color: muted, fontSize: 10))
         ])),
         SmallButton(
+            // The shell draws the reward. Only the price and title reach it,
+            // so changing the offer description cannot change the draw.
             '◆ ${formatAmount(cost)}', () => onBuyPack(cost, title: title))
       ]));
 

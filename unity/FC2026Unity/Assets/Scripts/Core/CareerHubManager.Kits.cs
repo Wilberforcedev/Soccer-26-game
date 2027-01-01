@@ -26,12 +26,16 @@ namespace FC2026.Core
                 if (!PageTab(tab, label, selectedKitSlot == i))
                     continue;
 
+                // The selected tab drives the preview. Only outfield tabs may change the shirt used for
+                // the next match.
                 selectedKitSlot = i;
                 if (i != GoalkeeperSlot && active != i)
                     CareerKitSystem.SetActiveMatchSlot(club.Id, i);
             }
 
             bool keeper = selectedKitSlot == GoalkeeperSlot;
+            // Preset zero passes this colour through unchanged. Compare the keeper fallback here with
+            // the match renderer if the two shirts disagree.
             var primary = ToColor(keeper ? club.GoalkeeperColor : club.PrimaryColor);
             var secondary = ToColor(club.SecondaryColor);
             int selected = CareerKitSystem.GetPreset(club.Id, selectedKitSlot);

@@ -72,6 +72,8 @@ namespace FC2026
 
         public void AdvanceWeek()
         {
+            // Completed assignments leave the live list inside this loop. A scout
+            // assigned by a completion listener starts counting down next week.
             foreach (var assignment in assignments.ToList())
             {
                 assignment.weeksRemaining--;
@@ -97,6 +99,8 @@ namespace FC2026
 
         private ScoutReport BuildReport(ScoutAssignment assignment)
         {
+            // A missing catalog entry still produces estimates based on 70. Verify the
+            // assignment ID if a report seems unrelated to the player's actual rating.
             var player = database?.FindPlayer(assignment.playerId);
             var seed = FootballWorldDatabase.StableHash(assignment.playerId + assignment.region, 17);
             var confidence = Mathf.Clamp(48 + networkLevel * 8 + assignment.region.GetHashCode() % 9, 35, 95);

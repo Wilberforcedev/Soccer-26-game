@@ -156,6 +156,7 @@ public sealed class HubLayoutTests
             Assert.That(action.height, Is.EqualTo(footer.height).Within(.001f));
         }
 
+        // Compare the outer edges with the divider. Each page may leave a different gap below the header.
         foreach (var area in areas)
         {
             LayoutAssert.Inside(panel, area);

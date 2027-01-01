@@ -46,6 +46,8 @@ namespace FC2026.Core
                     SaveSquadTactics(formation, style);
             }
 
+            // A small viewport forces the list without overwriting the preferred view. Inspect
+            // CanShowPitch if the pitch toggle disappears.
             if (view.CanShowPitch && !squadListView)
                 DrawSquadPitch(view.Body, squad, formation, mentality);
             else
@@ -168,6 +170,8 @@ namespace FC2026.Core
             GUI.Box(pitch, GUIContent.none, pitchStyle);
             HubTheme.PitchLines(pitch);
 
+            // Selection and positioning use the same slot index. Compare lineup[i] with positions[i]
+            // before changing the pitch drawing coordinates.
             var lineup = CareerLineup.Select(squad, formation, save.nextStarterId);
             var positions = CareerFormationSystem.GetPositions(formation, mentality);
             var primary = (Color32)CareerKitSystem.GetPrimary(save.managedClubId,
@@ -257,6 +261,8 @@ namespace FC2026.Core
         {
             if (squad == null)
                 return Array.Empty<WorldPlayer>();
+            // Players can be cloned when the squad is rebuilt. Exclude starters by ID so a different
+            // object for the same player cannot reach the bench.
             var starters = new HashSet<string>();
             if (lineup != null)
             {

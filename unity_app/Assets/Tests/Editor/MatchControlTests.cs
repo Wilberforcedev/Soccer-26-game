@@ -42,6 +42,8 @@ namespace FC2026.Tests
             ballObject = new GameObject("Test ball");
             var ball = ballObject.AddComponent<BallController>();
             footballer.Initialize(new PlayerData());
+            // Add the AI at runtime with no inspector reference, as the arena builder
+            // does. It must find the same footballer that receives user input.
             var ai = playerObject.AddComponent<TacticalAI>();
             ai.Initialize(ball, Vector3.zero);
 

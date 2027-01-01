@@ -65,6 +65,8 @@ class SquadScreen extends StatelessWidget {
           ),
           child: Stack(children: [
             const Positioned.fill(child: CustomPaint(painter: PitchPainter())),
+            // Formation points are indexed by lineup slot. A shorter formation
+            // will fail here when the last starter is placed.
             ...List.generate(lineup.length, (i) {
               return Positioned(
                 left: points[i].dx * pitchWidth - 29,

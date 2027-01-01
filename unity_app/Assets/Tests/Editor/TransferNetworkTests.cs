@@ -45,6 +45,8 @@ namespace FC2026.Tests
             var career = careerObject.AddComponent<CareerManager>();
             var squad = careerObject.AddComponent<SquadManager>();
             var first = Listing(1_000_000);
+            // Build another player object with the same ID. Reusing first.player would
+            // let a reference-only duplicate check pass this test.
             var duplicate = Listing(1_000_000);
             int budget = career.TransferBudget;
 

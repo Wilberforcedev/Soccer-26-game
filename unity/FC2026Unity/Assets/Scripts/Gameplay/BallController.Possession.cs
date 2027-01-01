@@ -62,6 +62,7 @@ namespace FC2026.Gameplay
             var stride = Mathf.InverseLerp(6.5f, 9.5f, speed) * (1f - turning);
             var lead = DribbleDistance + stride * Mathf.Lerp(0.46f, 0.24f, touchControl) - turning * 0.16f;
             var offset = shielding ? ShieldOffset(forward) : forward * lead;
+            // Compare the desired and actual offsets in the carrier's frame before adding the runner's velocity.
             var toTarget = offset - separation;
             var closeControl = shielding ? 1f : turning;
             var springResponse = Mathf.Lerp(6.5f, 9.5f, touchControl) + 2f * closeControl;
@@ -206,6 +207,7 @@ namespace FC2026.Gameplay
             IgnoreCollisionsWith(player, 0.4f);
             if (completedPass)
             {
+                // The handoff can change who the user controls. Check the receiver again before playing a buffered action.
                 match?.OnPassReceived(player, passer, outletUser);
                 if (player.IsUserControlled && pending.HasValue && Time.time <= pending.Value.expires)
                 {
@@ -351,6 +353,7 @@ namespace FC2026.Gameplay
                 return;
             IsHeldByKeeper = false;
             KeeperDropProgress = 0f;
+            // A catch suspends physics on the ball. Every release path needs to restore these settings.
             body.useGravity = body.detectCollisions = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
         }

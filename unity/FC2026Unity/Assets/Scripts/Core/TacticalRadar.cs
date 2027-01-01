@@ -42,6 +42,7 @@ namespace FC2026.Core
 
         public static Vector2 Project(Rect map, Vector3 position)
         {
+            // Positive pitch Z points up the map. Subtract it because screen Y increases downwards.
             return new Vector2(
                 map.center.x + Mathf.Clamp(position.x, -Width / 2f, Width / 2f) * map.width / MapWidth,
                 map.center.y - Mathf.Clamp(position.z, -Length / 2f, Length / 2f) * map.height / MapHeight);

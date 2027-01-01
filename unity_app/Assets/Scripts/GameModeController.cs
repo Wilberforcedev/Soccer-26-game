@@ -18,6 +18,8 @@ namespace FC2026
 
         private void SetMode(GameMode next)
         {
+            // Reopening the current mode sends no event. A listener waiting for another
+            // Kickoff notification cannot use it to detect a replay.
             if (CurrentMode == next)
                 return;
             CurrentMode = next;

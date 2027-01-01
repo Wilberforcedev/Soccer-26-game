@@ -34,6 +34,7 @@ class ClubPlayer {
   bool get isGoalkeeper => role == 'GK';
   String get roleAndRating => '$role  •  OVR $rating';
 
+  // The profile report compares this copy with the original starter to count upgrades.
   ClubPlayer trained() => copyWith(
         rating: (rating + 1).clamp(1, 99).toInt(),
         dribbling: (dribbling + 1).clamp(1, 99).toInt(),

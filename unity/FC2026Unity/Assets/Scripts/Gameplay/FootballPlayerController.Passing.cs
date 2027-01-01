@@ -74,6 +74,7 @@ namespace FC2026.Gameplay
                 passFollowArmed = false;
                 BeginPassFollowRun(target.transform.position);
             }
+            // Launch clears the previous delivery. Set the new receiver only after the ball leaves the foot.
             ball.SetIntendedReceiver(target);
 
             kickLock = 0.26f;
@@ -169,6 +170,7 @@ namespace FC2026.Gameplay
                 var offset = candidate.transform.position - origin;
                 offset.y = 0f;
                 var distance = offset.magnitude;
+                // Save an inward throw before the usual range and angle filters can reject all the outlets.
                 if (isThrowIn && distance >= 1f && distance < nearestDistance &&
                     offset.x * Mathf.Sign(origin.x) < 0f)
                 {
@@ -268,6 +270,7 @@ namespace FC2026.Gameplay
         {
             var lastDefenderProgress = float.NegativeInfinity;
             var secondLastDefenderProgress = float.NegativeInfinity;
+            // Count the keeper like any other opponent. A defender can be the last player back.
             foreach (var opponent in Registry)
             {
                 if (opponent == null || opponent.TeamDirection == attackDirection)

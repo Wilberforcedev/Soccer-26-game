@@ -33,6 +33,7 @@ public sealed class CareerDivisionMarketTests
         Assert.Contains(market, t => t.ClubId == "uga-00");
         Assert.DoesNotContain(market, t => t.ClubId == "uga-d2-00");
 
+        // Scouting Uganda's top tier from division two should still give the domestic price.
         var domestic = Transfers.GetScoutSquad(save, "uga-10").MinBy(t => t.Price)!;
         var foreign = Transfers.GetScoutSquad(save, "eng-d2-00").First();
         Assert.False(Transfers.IsForeignPlayer(save, domestic.Player.Id));

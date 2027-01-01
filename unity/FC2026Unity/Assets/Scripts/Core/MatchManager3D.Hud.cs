@@ -24,6 +24,7 @@ namespace FC2026.Core
 
             var boardRect = MatchTouchControls.Scoreboard(safeArea);
             DrawScoreboard(new ScoreboardLayout(boardRect, MatchTouchControls.PauseButton(safeArea)));
+            // The score stays visible during the goal card. Skip the live controls and commentary until it clears.
             if (Time.time < goalCardUntil && goalLog.Latest != null)
             {
                 DrawGoalCard(safeArea, goalLog.Latest);
@@ -220,6 +221,7 @@ namespace FC2026.Core
             GUI.Label(new Rect(number.xMax, strip.y, Mathf.Max(0f, split - number.xMax - 4f), height),
                 meterName, playerLabelStyle);
             float available = strip.xMax - split - 6f;
+            // A queued first touch takes the meter slot ahead of any charge the player has already started.
             if (live && ball != null && ball.PendingAction is OneTouchAction pending)
             {
                 var action = pending.ToString().ToUpperInvariant();
@@ -320,6 +322,7 @@ namespace FC2026.Core
         private static Rect SafeGuiArea()
         {
             var safe = Screen.safeArea;
+            // Unity measures the safe area from the bottom. The HUD and touch hitboxes share a top-left origin.
             return new Rect(safe.xMin, Screen.height - safe.yMax, safe.width, safe.height);
         }
 
@@ -403,6 +406,7 @@ namespace FC2026.Core
             }
 
             userPlayer.SetMobileMove(touches.Move, touches.Held(MatchControl.Sprint));
+            // Clear interrupted charges before the player reads the new holds. A lost touch must never fire a shot.
             userPlayer.CancelInterruptedCharges(touches);
             userPlayer.SetMobileShotHeld(touches.Held(MatchControl.Shoot));
             userPlayer.SetMobilePassHeld(touches.Held(MatchControl.Pass));

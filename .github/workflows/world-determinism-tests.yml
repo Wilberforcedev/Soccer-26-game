@@ -21,6 +21,8 @@ jobs:
       - name: Check project configuration
         run: python3 -m unittest discover -s tests -v
 
+      # This step reads the legacy Unity catalogue. The .NET tests below exercise the generated
+      # world in the active Unity project.
       - name: Validate football world
         run: python3 unity_app/Tools/validate_football_world.py
 

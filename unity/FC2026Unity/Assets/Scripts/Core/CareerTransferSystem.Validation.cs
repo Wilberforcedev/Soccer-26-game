@@ -15,6 +15,8 @@ namespace FC2026.Core
             save.lastTransferSummary ??= string.Empty;
             if (save.lastTransferSummary.Length > MaxTransferSummaryLength)
                 save.lastTransferSummary = save.lastTransferSummary.Substring(0, MaxTransferSummaryLength);
+            // EnsureContracts reads the squad through the cache. Drop the old roster first or a
+            // released player can get another contract during load.
             Invalidate();
             EnsureContracts(save);
         }
@@ -38,6 +40,8 @@ namespace FC2026.Core
                     return false;
                 if (move.season < 0 || move.fee < 0)
                     return false;
+                // A move must resolve to the current occupant of the roster slot. At retirement, check
+                // RefreshRegistrations for a stale generation suffix.
                 if (ResolveMove(save, move) == null)
                     return false;
                 if (!string.IsNullOrEmpty(move.clubId) && !Available(save, move.clubId))

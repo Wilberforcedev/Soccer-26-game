@@ -33,6 +33,7 @@ namespace FC2026.Gameplay
 
         private void ApplyGoalkeeperDive()
         {
+            // Full extension is timed to the predicted save. At contact the timer still includes the entire recovery.
             var elapsed = diveReachTime + DiveRecovery - diveTimer;
             var push = Mathf.SmoothStep(0f, 1f, elapsed / diveReachTime);
             var land = Mathf.SmoothStep(0f, 1f, (elapsed - diveReachTime) / 0.22f);

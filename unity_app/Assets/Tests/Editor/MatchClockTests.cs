@@ -37,6 +37,8 @@ namespace FC2026.Tests
             Assert.That(match.MatchSeconds, Is.EqualTo(60f));
             Assert.That(match.HomeScore, Is.Zero);
 
+            // Simulate a double tap on Second Half. A duplicate state notification can
+            // restart listeners even if the clock itself stays correct.
             match.ResumeSecondHalf();
             match.ResumeSecondHalf();
             match.AdvanceClock(.25f);

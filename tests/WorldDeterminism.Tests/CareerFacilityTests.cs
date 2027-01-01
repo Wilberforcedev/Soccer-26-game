@@ -142,6 +142,7 @@ public sealed class CareerFacilityTests
         var control = Career();
         void CompareIntakes(int level)
         {
+            // Match the intake year so both academies generate the same players before level bonuses.
             control.season = save.season;
             var baseline = CareerAcademySystem.Intake(control);
             var upgraded = CareerAcademySystem.Intake(save);

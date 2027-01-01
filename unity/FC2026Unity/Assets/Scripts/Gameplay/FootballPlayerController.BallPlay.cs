@@ -107,6 +107,7 @@ namespace FC2026.Gameplay
                 (distance > 0.75f && facingBall < -0.15f))
                 return false;
 
+            // Past this point even a missed challenge spends the cooldown and commits the player to the lunge.
             tackleCooldown = 0.58f;
             var lateral = Vector3.Dot(transform.right, delta) / Mathf.Max(0.75f, distance);
             motion?.TriggerTackle(SelectLeftFoot(ball.Position), lateral);
@@ -155,6 +156,7 @@ namespace FC2026.Gameplay
                 return false;
             }
 
+            // Offside or a second touch can still stop play. Count a win only if Steal transfers possession.
             ball.Steal(this);
             if (!ball.IsOwnedBy(this))
                 return false;

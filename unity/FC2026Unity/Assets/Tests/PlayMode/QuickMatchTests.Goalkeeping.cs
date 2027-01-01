@@ -101,6 +101,7 @@ public sealed partial class QuickMatchTests
             Assert.That(ball.Velocity.x, Is.Positive, "Clear toward the free right flank");
             Assert.That(ball.Velocity.z * direction, Is.Positive);
 
+            // Pressure one keeper to trigger a lofted pass and leave the other free to play along the ground.
             var pressed = direction < 0;
             marker.transform.position = pressed
                 ? new Vector3(3f, marker.transform.position.y, spot.z)
@@ -178,6 +179,7 @@ public sealed partial class QuickMatchTests
             ball.Steal(attacker);
             ball.Claim(attacker);
             Assert.That(ball.Owner, Is.EqualTo(keeper));
+            // Follow the glove midpoint through the landing. The ball can drift even when ownership is correct.
             foreach (var step in new[] { 0.05f, 0.25f, 0.4f })
             {
                 motion.SendMessage("UpdatePose", step, SendMessageOptions.RequireReceiver);

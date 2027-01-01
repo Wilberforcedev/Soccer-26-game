@@ -57,6 +57,8 @@ namespace FC2026
                 Reject("Offer terms are invalid.");
                 return state;
             }
+            // Round three can still be accepted, but it cannot produce another counter.
+            // Count this submission before checking that cutoff.
             negotiationRound++;
             activeOffer = new NegotiationTerms { transferFee = transferFee, weeklyWage = weeklyWage, contractYears = contractYears };
             var feeRatio = transferFee / (float)Mathf.Max(1, activeListing.fee);
@@ -82,6 +84,8 @@ namespace FC2026
 
         public bool CompleteAcceptedTransfer()
         {
+            // A club can accept terms without a career attached. Completion still
+            // needs the career to settle the fee.
             if (state != NegotiationState.Accepted || activeListing == null || career == null)
                 return false;
 

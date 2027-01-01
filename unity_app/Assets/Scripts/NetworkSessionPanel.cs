@@ -20,6 +20,8 @@ namespace FC2026
             online = online != null ? online : FindFirstObjectByType<UnityServicesOnlineSession>();
             lanFallback = lanFallback != null ? lanFallback : FindFirstObjectByType<NetworkSessionManager>();
             matchState = matchState != null ? matchState : FindFirstObjectByType<NetworkMatchState>();
+            // The status label listens only to the online session. For a LAN connection,
+            // check NetworkSessionManager's status directly.
             if (online != null)
                 online.StatusChanged += HandleStatusChanged;
         }

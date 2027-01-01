@@ -38,6 +38,8 @@ namespace FC2026.Core
                 return false;
             }
 
+            // A free agent passes the transfer fee check but still needs room in the weekly wage
+            // budget.
             var wage = Wage(player);
             if (WageBill(save) + wage > WageBudget(club))
             {
@@ -56,6 +58,8 @@ namespace FC2026.Core
         {
             save.transferBudget -= price;
             RecordMove(save, player.Id, save.managedClubId, price);
+            // A short first contract can be intentional. The last playable season caps the standard
+            // signing term.
             SetContract(save, player.Id, Math.Min(save.season + ContractYears, CareerAgeSystem.FinalSeason(save, player)));
             Invalidate();
         }
@@ -196,6 +200,8 @@ namespace FC2026.Core
                 .ThenBy(player => player.Name, StringComparer.Ordinal)
                 .ToArray();
 
+            // Several contracts can expire together. Update both counts after each release so later
+            // decisions still protect the minimum squad and the last keeper.
             var remaining = squad.Length;
             var keepers = squad.Count(player => player.Position == PlayerPosition.Goalkeeper);
             foreach (var player in expiring)

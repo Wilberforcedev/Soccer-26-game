@@ -52,6 +52,7 @@ namespace FC2026.Gameplay
             var velocity = ball.Velocity;
             var towardGoalSpeed = -attackDirection * velocity.z;
             var position = ball.Position;
+            // Use the same projection as the shot counter, looking toward the goal this keeper defends.
             if (ball.Owner == null && towardGoalSpeed > 2.5f && distanceToGoal < 18f &&
                 PitchBoundary.TryProjectShotOnTarget(position.x, position.y, position.z,
                     velocity.x, velocity.y, velocity.z, -attackDirection, ball.WorldRadius, Physics.gravity.y,
@@ -115,6 +116,7 @@ namespace FC2026.Gameplay
 
         private void DistributeFromGoal(BallController ball)
         {
+            // A held ball takes several ticks to drop. Start the next action delay only when the boot can meet it.
             if (!ball.PrepareKeeperKick(Time.fixedDeltaTime))
                 return;
 

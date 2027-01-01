@@ -64,6 +64,7 @@ public sealed class SquadLayoutTests
         var layout = new SquadPitchLayout(area);
         LayoutAssert.Separate(area, new[] { layout.Pitch, layout.Bench });
 
+        // Different tactics can move cards closer together even when the formation stays the same.
         foreach (string formation in CareerFormationSystem.FormationIds)
         foreach (string style in CareerFormationSystem.TacticalStyles)
         {

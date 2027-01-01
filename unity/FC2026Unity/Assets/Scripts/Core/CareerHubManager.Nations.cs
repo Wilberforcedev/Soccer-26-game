@@ -29,6 +29,8 @@ namespace FC2026.Core
         internal void OpenNationsCup()
         {
             nationalPool = nationalDraft = nationalOptions = null;
+            // The bracket is available between rounds. A null preview means the current tie cannot be
+            // played yet, or the campaign has ended.
             nationalDraw = Cup.Draw(save);
             nationalPreview = CareerNationalMatch.Prepare(save);
             nationalPage = NationalPage.Overview;
@@ -48,6 +50,8 @@ namespace FC2026.Core
         {
             if (nationalPreview == null || GetComponent<MatchManager3D>() != null)
                 return;
+            // Store the request before AddComponent. MatchManager3D can read it from Awake as soon as
+            // the component is attached.
             nationalKickoff = nationalPreview;
             enabled = false;
             gameObject.AddComponent<MatchManager3D>();
@@ -210,6 +214,8 @@ namespace FC2026.Core
             if (!FittedButton(view.Confirm, nationalError ? "RETRY" : "CONFIRM", primaryButtonStyle))
                 return;
 
+            // A failed save keeps the prepared tie for retry. Rebuild the overview only after the
+            // national result is persisted.
             var score = nationalPreview.Simulate();
             if (nationalPreview.SaveResult(save, score.HomeGoals, score.AwayGoals, true, CareerSaveSystem.Save))
             {

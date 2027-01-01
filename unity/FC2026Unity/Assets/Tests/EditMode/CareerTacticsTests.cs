@@ -24,6 +24,7 @@ public sealed class CareerTacticsTests
         Assert.That(save.formationId, Is.EqualTo(formation));
         Assert.That(save.tacticalStyle, Is.EqualTo(style));
         Assert.That(save.nextStarterId, Is.EqualTo("reserve"));
+        // Repeating the accepted choice must succeed without a third call to Persist.
         Assert.That(CareerFormationSystem.SaveTactics(save, formation, style, Persist), Is.True);
         Assert.That(attempts, Is.EqualTo(2));
     }

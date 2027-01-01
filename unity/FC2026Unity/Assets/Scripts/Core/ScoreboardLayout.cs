@@ -21,6 +21,8 @@ namespace FC2026.Core
             HomeCrest = new Rect(Panel.x + pad, crestY, crest, crest);
             AwayCrest = new Rect(Panel.xMax - pad - crest, crestY, crest, crest);
 
+            // Centre the score in the space left by Pause. The two names share the remaining width
+            // equally.
             float scoreWidth = Mathf.Clamp(Panel.width * .25f, 72f, 144f);
             Score = new Rect(Panel.center.x - scoreWidth * .5f, top, scoreWidth, height);
             float nameWidth = Score.x - HomeCrest.xMax - 2f * gap;

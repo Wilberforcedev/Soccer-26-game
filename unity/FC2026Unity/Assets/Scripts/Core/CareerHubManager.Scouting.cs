@@ -16,6 +16,8 @@ namespace FC2026.Core
                 return;
             }
 
+            // The selected IDs encode the path through Scout. Clear the club first so Back returns to
+            // the same country and division.
             if (!string.IsNullOrEmpty(scoutClubId))
                 scoutClubId = string.Empty;
             else
@@ -37,6 +39,8 @@ namespace FC2026.Core
                 return;
             }
 
+            // The filtered list references the previous club’s offers. A switch of club must
+            // invalidate it even when the position filter is unchanged.
             if (scoutCache == null || scoutCacheClubId != club.Id)
             {
                 scoutCache = CareerTransferSystem.GetScoutSquad(save, club.Id);

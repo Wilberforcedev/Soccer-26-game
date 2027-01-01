@@ -12,6 +12,7 @@ namespace FC2026.Core
         {
             get
             {
+                // Loose-ball time belongs to neither side. Show an even split until there is enough possession to compare.
                 float total = homePossession + awayPossession;
                 return total > .5f ? Mathf.RoundToInt(homePossession / total * 100f) : 50;
             }
@@ -142,6 +143,7 @@ namespace FC2026.Core
 
         private void DrawResult(MatchReviewLayout layout, int font)
         {
+            // After a failed save, Leave asks for confirmation. Only Discard Result exits without retrying.
             if (resultSaveError != null)
             {
                 var message = layout.Action(0);

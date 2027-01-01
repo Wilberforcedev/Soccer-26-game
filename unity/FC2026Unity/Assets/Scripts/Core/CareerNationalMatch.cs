@@ -37,6 +37,8 @@ namespace FC2026.Core
         {
             if (save == null || !CareerNationsCup.Valid(save) || !CareerNationsCup.Ready(save))
                 return null;
+            // The user starts in the first bracket slot. Each saved win moves that slot to the next
+            // round, so the result count is the next array index.
             var tie = CareerNationsCup.Draw(save)[save.nations.results.Length][0];
             if (tie.Home == null || tie.Away == null)
                 return null;
@@ -62,6 +64,8 @@ namespace FC2026.Core
             if (current == null || current.Home.Id != Home.Id || current.Away.Id != Away.Id ||
                 !SamePlayers(HomeXI, current.HomeXI) || !SamePlayers(AwayXI, current.AwayXI))
                 return false;
+            // Only the national campaign changes here. Keep the prior object intact so a failed write
+            // also rolls back a title awarded in the final.
             var before = save.nations;
             var result = CareerNationsCup.Result(save, Round, WorldDatabase.GetCountry(Home.CountryId),
                 WorldDatabase.GetCountry(Away.CountryId), goalsFor, goalsAgainst, simulated);

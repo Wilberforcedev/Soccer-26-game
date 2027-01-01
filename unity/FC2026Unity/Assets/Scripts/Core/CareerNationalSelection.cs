@@ -36,6 +36,8 @@ namespace FC2026.Core
             {
                 if (string.IsNullOrEmpty(move?.playerId))
                     continue;
+                // Moves can refer to a retired player’s successor. Match the original slot before
+                // assigning the current club or looking up an academy graduate.
                 string sourceId = CareerAgeSystem.SourceId(move.playerId);
                 if (!players.TryGetValue(sourceId, out var player))
                 {
@@ -90,6 +92,8 @@ namespace FC2026.Core
             var used = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < TeamSize; i++)
             {
+                // Manual selections are ordered by formation slot. The right eleven IDs in the wrong
+                // order can fail the position check.
                 var player = automatic ? best[i] : Array.Find(pool, p => p?.Id == ids[i]);
                 if (string.IsNullOrEmpty(player?.Id) || !used.Add(player.Id) ||
                     player.Position != CareerLineup.RoleForIndex(i, Formation))

@@ -30,6 +30,8 @@ namespace FC2026
             {
                 var separation = followTarget.position - target;
                 target += separation * .5f;
+                // Once the gap exceeds 15 units, zoom moves the camera farther away.
+                // The field of view stays constant throughout a long pass.
                 zoom = Mathf.Clamp(1f + (separation.magnitude - 15f) / 36f, 1f, 2.8f);
             }
             var desiredPosition = mode == CameraMode.Broadcast

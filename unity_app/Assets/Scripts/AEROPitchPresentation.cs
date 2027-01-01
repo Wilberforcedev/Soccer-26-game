@@ -115,6 +115,8 @@ namespace FC2026
             cube.transform.localPosition = position;
             cube.transform.localScale = scale;
             cube.GetComponent<Renderer>().sharedMaterial = material;
+            // Unity gives every primitive a collider. The frame and stands are scenery,
+            // so disable those colliders before they can deflect a shot.
             var collider = cube.GetComponent<Collider>();
             collider.enabled = false;
             Release(collider);

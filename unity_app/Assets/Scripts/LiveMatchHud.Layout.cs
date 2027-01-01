@@ -31,6 +31,8 @@ namespace FC2026
         {
             safeArea = Screen.safeArea;
             var parent = (RectTransform)transform.parent;
+            // Screen.safeArea is measured in pixels. Convert both its size and centre
+            // offset to canvas units before scaling the controls.
             float pixelsPerUnit = Screen.width / Mathf.Max(parent.rect.width, 1f);
             var size = safeArea.size / pixelsPerUnit;
             float scale = Mathf.Min(1f, Mathf.Min(size.x / 1080f, size.y / 660f));

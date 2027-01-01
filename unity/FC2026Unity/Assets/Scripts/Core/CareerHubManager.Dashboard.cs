@@ -16,6 +16,8 @@ namespace FC2026.Core
                 return;
             }
 
+            // Find the club in the ranked copy. Its index in save.standings is a fixture slot and can
+            // stay unchanged all season.
             var ranked = CareerLeagueSystem.GetRankedStandings(save);
             int position = System.Array.FindIndex(ranked, team => team.clubId == save.managedClubId) + 1;
             var next = CareerLeagueSystem.GetNextFixture(save);
@@ -67,6 +69,8 @@ namespace FC2026.Core
 
         private void DrawClubActions(DashboardLayout view)
         {
+            // The first four destinations are shared with Home. Keep the dashboard-only actions in the
+            // remaining cells in both layouts.
             DrawCareerShortcuts(view.Action(0), view.Action(1), view.Action(2), view.Action(3), view.Compact);
             if (MenuAction(view.Action(4), "R", "MATCH REPORTS", view.Compact, "REPORTS"))
                 OpenMatchReports();

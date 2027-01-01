@@ -31,6 +31,8 @@ namespace FC2026.Core
         public static int PriceFor(CareerSaveData save, string playerId)
         {
             var player = ResolvePlayer(save, playerId);
+            // A zero quote can mean lookup failed. Check IsFreeAgent before treating it as an
+            // available free signing.
             if (player == null)
                 return 0;
             if (IsFreeAgent(save, playerId))
@@ -91,6 +93,8 @@ namespace FC2026.Core
             if (save == null)
                 return Array.Empty<TransferTarget>();
 
+            // The market starts with the current division. To trace a player after relegation, also
+            // check the other division through GetScoutSquad.
             var clubs = CareerLeagueSystem.GetClubs(save);
             var targets = new List<TransferTarget>(WorldDatabase.PlayersPerClub * clubs.Length);
             foreach (var club in clubs)
@@ -203,6 +207,8 @@ namespace FC2026.Core
             SquadSize = CareerTransferSystem.GetSquad(save, save.managedClubId).Length;
         }
 
+        // This is the card filter. If a highlighted offer fails at confirmation, compare this
+        // snapshot with the live checks in SignPlayer.
         internal bool Allows(TransferTarget target) => SquadSize < CareerTransferSystem.MaxSquadSize &&
             target.Price <= Balance && target.Wage <= WageLimit - WageBill;
 

@@ -21,6 +21,7 @@ namespace FC2026.Gameplay
             float heightScale, float shooting, float passing, float defending,
             float physical, float agility, float dribbling, float pace)
         {
+            // A player can earn several styles. Each threshold adds a flag without replacing earlier ones.
             var styles = PlayerPlayStyle.None;
             if (pace >= 0.82f)
                 styles |= PlayerPlayStyle.Rapid;

@@ -71,6 +71,7 @@ namespace FC2026.Gameplay
             ball.ReleasePossession(false);
             captured = ball;
             enabled = true;
+            // Resolve the first impact now so a fast shot cannot travel another physics step behind the net.
             FixedUpdate();
         }
 
@@ -118,6 +119,7 @@ namespace FC2026.Gameplay
             {
                 normal.Normalize();
                 var speed = Vector3.Dot(v, normal);
+                // Positive speed means the ball is pushing into the cords. A returning ball needs no second impulse.
                 if (speed > 0f)
                 {
                     if (speed > 0.6f && elapsed >= 0.18f)

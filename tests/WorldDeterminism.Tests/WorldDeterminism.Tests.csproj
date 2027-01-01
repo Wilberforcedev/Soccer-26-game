@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Trace missing game types to the production source links in Soccer.Rules. -->
     <ProjectReference Include="../Soccer.Rules/Soccer.Rules.csproj" />
   </ItemGroup>
 </Project>

@@ -97,6 +97,7 @@ public sealed class TransferLayoutTests
             int first = grid.FirstVisible(scroll);
             int end = grid.EndVisible(scroll + height);
             Assert.That(end - first, Is.LessThan(24));
+            // Check every card against the viewport independently of the grid's rounded row indices.
             for (int i = 0; i < count; i++)
             {
                 var card = grid.Item(i);

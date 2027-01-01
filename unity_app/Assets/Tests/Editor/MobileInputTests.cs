@@ -62,6 +62,8 @@ namespace FC2026.Tests
             input.SetSprint(true);
             input.BeginStick(0, new Vector2(0, 1));
             input.BeginSprint(1);
+            // A pause can clear the controls before the finger lifts. A late drag from
+            // that press must stay inert until a new press claims the pointer.
             input.ResetInput();
             input.DragStick(0, new Vector2(-1, 0));
             Assert.That(input.Move.sqrMagnitude, Is.Zero);

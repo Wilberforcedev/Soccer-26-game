@@ -67,6 +67,7 @@ namespace FC2026.Gameplay
 
         internal (T? scorer, T? assist, string detail) Credit(int teamId, T? lastTouch)
         {
+            // An on-target shot keeps its scorer through a deflection. An off-target one follows the last touch.
             var scorer = onTarget && shooter != null && team(shooter) == teamId ? shooter : lastTouch;
             if (scorer == null || team(scorer) != teamId)
                 return (scorer, null, "");

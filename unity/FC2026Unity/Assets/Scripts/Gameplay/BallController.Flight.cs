@@ -102,6 +102,7 @@ namespace FC2026.Gameplay
             var kickerController = kicker != null ? kicker.GetComponent<FootballPlayerController>() : null;
             var match = MatchManager3D.Instance;
             var hasTaker = kickerController != null && match != null;
+            // Snapshot the restart before the match clears its taker. The ball carries these rules into flight.
             var isIndirectFreeKick = hasTaker && match.IsIndirectFreeKickTaker(kickerController);
             var isDirectFreeKick = hasTaker && match.IsDirectFreeKickTaker(kickerController);
             var isGoalKick = hasTaker && match.IsGoalKickTaker(kickerController);
@@ -158,6 +159,7 @@ namespace FC2026.Gameplay
             lastTouchTime = Time.time;
             cooldownUntil = Time.time + ReclaimDelay;
 
+            // Power is the total launch speed. More lift leaves less horizontal speed for the same kick.
             var speed = Mathf.Clamp(power, 2.5f, MaxSpeed);
             var lift01 = Mathf.Clamp(lift, -0.35f, 0.92f);
             var verticalSpeed = speed * lift01;

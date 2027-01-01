@@ -26,6 +26,8 @@ namespace FC2026.Core
             if (data == null)
                 return false;
 
+            // Normalization edits the supplied object. To trace a field that changes on save, compare
+            // it here and at the IsValid check before inspecting PlayerPrefs.
             Normalize(data);
             if (!IsValid(data))
                 return false;
@@ -94,6 +96,8 @@ namespace FC2026.Core
 
         public static CareerSaveData Load()
         {
+            // A newer schema and an unreadable save both return null. Only the unreadable save should
+            // trigger recovery from the previous copy.
             var data = ReadSave(SaveKey, out var needsPersist, out var hasFutureSchema);
             if (hasFutureSchema)
             {
@@ -147,6 +151,8 @@ namespace FC2026.Core
                     return null;
                 }
 
+                // Validate current division membership before normalization can initialize standings.
+                // Rebuilding missing rows could change which clubs play each other.
                 if (data.schemaVersion == CurrentSchemaVersion && data.twoDivisions &&
                     !CareerDivisions.Valid(data))
                     return null;
@@ -176,6 +182,8 @@ namespace FC2026.Core
 
         private static void Migrate(CareerSaveData data)
         {
+            // Each upgrade step tests the original version. A save that skips several releases needs
+            // every applicable step in this pass.
             var previousVersion = data.schemaVersion;
             data.schemaVersion = CurrentSchemaVersion;
             data.worldSeed = data.worldSeed == 0 ? WorldDatabase.DefaultWorldSeed : data.worldSeed;
@@ -244,6 +252,8 @@ namespace FC2026.Core
             CareerLeagueSystem.EnsureStandings(data);
             CareerDivisions.NormalizeHistory(data);
             CareerCupSystem.Normalize(data);
+            // Resolve registrations before rebuilding training records. Development validation expects
+            // one record for each current squad member.
             CareerTransferSystem.Normalize(data);
             CareerDevelopmentSystem.Normalize(data);
             CareerMatchReport.Normalize(data);

@@ -119,6 +119,8 @@ namespace FC2026.Core
             CareerPlayerDevelopment current, CareerTrainingFocus focus, CareerTrainingLoad load, bool rest = false)
         {
             current ??= NewRecord(save, player);
+            // The profile and squad planner can call Preview repeatedly while drawing. Only the copied
+            // record should gain points or use this week’s session.
             var record = current.Copy();
             var session = new CareerTrainingSession
             {
@@ -152,6 +154,8 @@ namespace FC2026.Core
 
             CareerFitnessSystem.AddLoad(save, record, cost);
             session.ResultFitness -= cost;
+            // Unspent points belong to the current focus. Changing focus clears them before adding the
+            // new session, while earned skill bonuses stay.
             if (record.focus != (int)focus)
                 record.trainingPoints = 0;
             record.focus = (int)focus;
@@ -164,6 +168,8 @@ namespace FC2026.Core
                 // Keep the surplus when upgraded sessions cross the threshold.
                 record.trainingPoints -= PointsPerAttributeGain;
                 session.AttributeGain = AddAttributeBonus(record, focus);
+                // Overall increases every third skill gain across all six attributes. Look at their
+                // combined bonuses if a training gain leaves OVR unchanged.
                 int gains = record.paceBonus + record.shootingBonus + record.passingBonus
                             + record.defendingBonus + record.physicalBonus + record.dribblingBonus;
                 session.OverallGain = gains % 3 == 0 && player.Overall < record.potential;
@@ -233,6 +239,8 @@ namespace FC2026.Core
                 return false;
             }
 
+            // The plan covers the entire squad, including players on other pages. Keep the old array
+            // until the whole session has been written.
             var before = save.playerDevelopment;
             save.playerDevelopment = plan.Select(session => session.Result).ToArray();
             CareerTransferSystem.Invalidate();
@@ -275,6 +283,8 @@ namespace FC2026.Core
             if (record == null)
                 return;
 
+            // Apply bonuses once to a fresh roster copy. Passing an already developed player through
+            // this method again would count the bonuses twice.
             player.Pace = ClampAttribute(player.Pace + record.paceBonus);
             player.Shooting = ClampAttribute(player.Shooting + record.shootingBonus);
             player.Passing = ClampAttribute(player.Passing + record.passingBonus);

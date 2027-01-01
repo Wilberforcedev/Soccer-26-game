@@ -72,6 +72,8 @@ namespace FC2026
 
         public void RecordResult(FixtureData fixture, int homeGoals, int awayGoals)
         {
+            // A second report for the same fixture would age every contract twice,
+            // even if the score stayed the same.
             if (fixture == null || fixture.completed)
                 return;
             fixture.completed = true;
@@ -165,6 +167,8 @@ namespace FC2026
 
         public bool AddPlayerToSquad(PlayerData player, int weeklyWage)
         {
+            // Signings compare IDs, but ContractFor looks up the player object. Use the
+            // squad's instance when querying a contract after a transfer.
             if (userTeam?.players == null || player == null || userTeam.players.Any(x => x != null && x.id == player.id))
                 return false;
             userTeam.players.Add(player);

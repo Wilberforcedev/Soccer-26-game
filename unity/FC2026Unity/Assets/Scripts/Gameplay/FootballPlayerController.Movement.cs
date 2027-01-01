@@ -18,6 +18,7 @@ namespace FC2026.Gameplay
             var setPieceBall = BallController.Instance;
             var cornerTakerWithBall = match != null && match.CornerPrepTaker == this &&
                                       setPieceBall != null && setPieceBall.IsOwnedBy(this);
+            // Keep the original stick input available for aiming while the taker stands still.
             if (match != null &&
                 (match.IsPenaltyTaker(this) || match.IsFreeKickTaker(this) ||
                  match.IsKickoffTaker(this) || match.IsThrowInTaker(this) || cornerTakerWithBall))
@@ -243,6 +244,7 @@ namespace FC2026.Gameplay
 
         private void RestoreCornerAvoidance()
         {
+            // Restore the exact pairs we disabled, even if the original markers have moved away.
             foreach (var pair in cornerIgnoredCollisions)
             {
                 if (pair.own != null && pair.other != null)

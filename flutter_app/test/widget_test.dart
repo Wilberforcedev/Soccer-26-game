@@ -13,6 +13,7 @@ void main() {
   }
 
   Future<void> tapLabel(WidgetTester tester, String title) async {
+    // A heading and a button can share a label. Restrict taps to visible targets.
     await tester.tap(find.text(title).hitTestable().first);
     await tester.pumpAndSettle();
   }
@@ -94,6 +95,7 @@ void main() {
     await tester.tap(find.text('RESUME'));
     await tester.pump();
     expect(find.text('1:00'), findsOneWidget);
+    // Dispose the shell before the test ends so the resumed clock cancels its timer.
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

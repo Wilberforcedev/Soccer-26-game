@@ -164,6 +164,7 @@ namespace FC2026.Gameplay
             if (motion == null)
                 motion = GetComponent<FootballMotionAnimator>();
 
+            // These timers pause while the AI is disabled, including when the user takes over mid-run.
             actionTimer = Mathf.Max(0f, actionTimer - Time.fixedDeltaTime);
             triggeredRunTime = Mathf.Max(0f, triggeredRunTime - Time.fixedDeltaTime);
             diveTimer = Mathf.Max(0f, diveTimer - Time.fixedDeltaTime);
@@ -256,6 +257,7 @@ namespace FC2026.Gameplay
                 return;
             }
 
+            // Check the shared plan first when a defender drops back. Only the chosen chaser goes straight to the ball.
             var plan = GetTeamPlan(ball, ballFlat, match);
             if (plan.Chaser == controller)
             {

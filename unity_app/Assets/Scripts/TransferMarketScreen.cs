@@ -40,6 +40,8 @@ namespace FC2026
         {
             career ??= FindFirstObjectByType<CareerManager>();
             squad ??= FindFirstObjectByType<SquadManager>();
+            // Inspector listings take priority. With no listings and no database this
+            // screen still shows demo cards, which can mask a missing catalog.
             if (listings.Count == 0)
                 listings = worldDatabase != null ? CreateListingsFromDatabase(worldDatabase) : CreateDemoListings();
             BuildScreen();
@@ -195,6 +197,8 @@ namespace FC2026
                 statusLabel.text = "SELECT A PLAYER FIRST";
                 return;
             }
+            // This screen signs directly through the squad. TransferMarketManager's
+            // offer and window checks only apply to the separate offer flow.
             var result = squad != null ? squad.SignPlayer(selected.player, selected.fee, career) : SigningResult.SquadUnavailable;
             if (result != SigningResult.Signed)
             {

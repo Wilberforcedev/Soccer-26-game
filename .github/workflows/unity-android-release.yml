@@ -53,6 +53,8 @@ jobs:
           done
           exit $missing
 
+      # A tag supplies the display version only. Check the build log for the numeric code before
+      # diagnosing a duplicate version on Play.
       - name: Resolve version
         id: version
         run: |
@@ -89,6 +91,7 @@ jobs:
           targetPlatform: Android
           buildMethod: FC2026.EditorTools.AndroidBuilder.BuildAndroidReleaseAab
 
+      # Tag builds produce the bundle. A signed APK requires the extra option on a manual run.
       - name: Build signed APK
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk }}
         uses: game-ci/unity-builder@v4

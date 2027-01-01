@@ -53,6 +53,7 @@ namespace FC2026.Gameplay
             var startProgress = start.z * carrier.TeamDirection;
             var targetProgress = Mathf.Min(startProgress + 16f, 48f);
             targetProgress = Mathf.Min(targetProgress, runner.SafeRunLimit(ballFlat));
+            // A teammate can win the selection but have too little onside space to start a run.
             if (targetProgress - startProgress < 2.5f)
                 return false;
 
@@ -256,6 +257,7 @@ namespace FC2026.Gameplay
                 }
             }
 
+            // Each teammate ranks the same candidates. Only the winner leaves the normal support pattern.
             if (runner != this)
                 return false;
 

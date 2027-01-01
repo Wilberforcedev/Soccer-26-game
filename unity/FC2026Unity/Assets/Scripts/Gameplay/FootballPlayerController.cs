@@ -211,6 +211,7 @@ namespace FC2026.Gameplay
 
         public void FlipSides()
         {
+            // TeamId stays fixed for scoring and stats. Only the direction and formation change at half time.
             TeamDirection = -TeamDirection;
             HomePosition = new Vector3(-HomePosition.x, HomePosition.y, -HomePosition.z);
             lastMoveDirection = new Vector3(0f, 0f, TeamDirection);
@@ -303,6 +304,7 @@ namespace FC2026.Gameplay
             kickLock = Mathf.Max(0f, kickLock - Time.fixedDeltaTime);
             tackleCooldown = Mathf.Max(0f, tackleCooldown - Time.fixedDeltaTime);
 
+            // SimpleFootballAI steers teammates. Their actual speed here decides whether sprinting drains stamina.
             if (!IsUserControlled)
             {
                 if (!MatchManager3D.IsLive)

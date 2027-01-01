@@ -7,6 +7,7 @@
   <!-- Compile the engine-independent rules with Unity's opt-in nullable context. -->
   <ItemGroup>
     <InternalsVisibleTo Include="WorldDeterminism.Tests" />
+    <!-- If a rule compiles only in Unity, check that every file in its partial class is linked here. -->
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/AcademyProspect.cs" Link="Core/AcademyProspect.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerAcademySystem.cs" Link="Core/CareerAcademySystem.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerAgeSystem.cs" Link="Core/CareerAgeSystem.cs" />

@@ -29,6 +29,8 @@ namespace FC2026.Core
         private void UpdateCandidates()
         {
             var current = nationalDraft[selectedSlot];
+            // Candidates must fit the selected role and be outside the draft. If the list is empty,
+            // check the club filter before changing the national pool.
             nationalOptions = nationalPool.Where(p => p.Position == current.Position &&
                 (!myClubOnly || p.ClubId == save.managedClubId) &&
                 !nationalDraft.Any(starter => starter.Id == p.Id)).ToArray();
@@ -80,6 +82,8 @@ namespace FC2026.Core
             }
             if (FittedButton(view.Action(2), "SAVE XI", primaryButtonStyle))
             {
+                // An empty ID list lets the game pick a fresh XI at kickoff. Saving today’s automatic
+                // picks as IDs would lock them in as a manual selection.
                 var ids = automaticXI ? Array.Empty<string>() : nationalDraft.Select(p => p.Id).ToArray();
                 if (Cup.SaveStarters(save, ids, CareerSaveSystem.Save))
                 {

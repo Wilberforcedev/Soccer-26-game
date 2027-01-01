@@ -18,6 +18,8 @@ namespace FC2026.Editor
                 ReadTextAsset("clubs.json"),
                 ReadTextAsset("leagues.json"),
                 ReadTextAsset("competitions.json"));
+            // Validate all four catalogs before touching the asset. A failed import leaves
+            // the previous database in place, so the scene can still show the old roster.
             var validation = bundle.Validate();
             if (!validation.IsValid)
             {

@@ -98,6 +98,7 @@ class _GameShellState extends State<GameShell> {
   void go(_Screen target) {
     if (screen == _Screen.match) matchClock?.cancel();
     setState(() {
+      // Resume comes through here too. Only the pre-match route starts a new fixture.
       if (target == _Screen.match && screen == _Screen.preMatch) {
         matchMinute = matchSecond = 0;
         homeGoals = awayGoals = 0;
@@ -118,6 +119,7 @@ class _GameShellState extends State<GameShell> {
         go(_Screen.pause);
       } else {
         setState(() {
+          // Each real second advances the match by 15 seconds. Shots can advance it separately.
           matchSecond += 15;
           if (matchSecond >= 60) {
             matchMinute++;
@@ -220,6 +222,8 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _autoSelect() {
+    // Take both lists before clearing either one. A starter who misses the cut
+    // still needs a place on the bench.
     final available = [...lineup, ...bench];
     final keepers = available.where((player) => player.isGoalkeeper).toList()
       ..sort((a, b) => b.rating.compareTo(a.rating));
@@ -266,6 +270,8 @@ class _GameShellState extends State<GameShell> {
       bench
         ..remove(replacement)
         ..add(outgoing);
+      // The profile swap hands off the armband. A substitution from the bench
+      // leaves captainName pointing at the original captain.
       if (!fromBench && captainName == outgoing.name) {
         captainName = replacement.name;
       }
@@ -338,6 +344,8 @@ class _GameShellState extends State<GameShell> {
 
   void _showTrainingReport() {
     final player = lineup[selectedPlayerIndex];
+    // Only the original starters have a baseline here. A promoted reserve can
+    // show zero upgrades even after a successful training session.
     final original = startingPlayers.firstWhere(
       (starter) => starter.name == player.name,
       orElse: () => player,
@@ -436,6 +444,7 @@ class _GameShellState extends State<GameShell> {
     final reward = pool[math.Random().nextInt(pool.length)];
     setState(() {
       gems -= cost;
+      // The collection records repeat pulls. Only a new name gets a bench slot.
       collection.add(reward);
       if (!_ownsPlayer(reward)) {
         bench.add(reward);
@@ -486,6 +495,8 @@ class _GameShellState extends State<GameShell> {
   }
 
   void _scoutOrSign(ClubPlayer player, int fee) {
+    // There is one active scouting report. Choosing another player replaces it
+    // and makes the first player require a fresh scout tap.
     if (scoutedPlayer != player.name) {
       setState(() => scoutedPlayer = player.name);
       message('Scouting report: ${player.name} is rated ${player.rating}');

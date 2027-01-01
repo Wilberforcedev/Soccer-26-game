@@ -73,6 +73,7 @@ public sealed class WorldSecondDivisionTests
     public void ExistingClubAndPlayerIdsKeepTheirOriginalProfiles(
         string id, string clubName, int strength, string playerName, int overall)
     {
+        // Older saves refer to these top-flight IDs. Generating a second tier must leave their profiles intact.
         var club = WorldDatabase.GetClub(id);
         var player = WorldDatabase.GetPlayer(id + "-p7");
         Assert.Equal((clubName, strength), (club.Name, club.Strength));

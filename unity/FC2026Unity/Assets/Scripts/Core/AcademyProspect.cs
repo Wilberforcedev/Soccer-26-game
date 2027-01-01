@@ -29,6 +29,8 @@ namespace FC2026.Core
                 move.season < 1 || move.season > save.season)
                 return null;
 
+            // A registration can belong to a successor. Strip the retirement suffix before decoding
+            // the intake season and position slot.
             var root = CareerAgeSystem.SourceId(move.playerId);
             var prefix = save.managedClubId + Marker;
             if (!root.StartsWith(prefix, StringComparison.Ordinal))
@@ -62,6 +64,8 @@ namespace FC2026.Core
             var yearsToEighteen = 18 - age;
             var overall = Math.Clamp(club.Strength - random.Range(2, 12) - 2 * yearsToEighteen, 40, 90);
             // Preserve the original random sequence, including names and faces.
+            // Rebuilding a graduate must use the facilities available at intake. A later upgrade must
+            // leave that player’s starting ratings unchanged.
             int level = CareerFacilitySystem.AcademyLevelFor(save, season);
             var potential = Math.Min(99, overall + random.Range(6, 14) + 2 * yearsToEighteen + 2 * level);
             overall += level;
