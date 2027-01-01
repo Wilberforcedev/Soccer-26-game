@@ -110,6 +110,18 @@ class ProjectLinks(unittest.TestCase):
                 with self.subTest(project=project, image=image):
                     self.assertEqual((public / image).read_bytes(), (FLUTTER / "assets" / image).read_bytes())
 
+    def test_readme_previews(self):
+        # A failed navigation once left the Home screenshot in the Squad slot.
+        images = re.findall(r"!\[[^\]]*\]\((ui-previews/[^)]+)\)", read(ROOT / "README.md"))
+        self.assertTrue(images, "Missing README previews")
+        seen = {}
+        for image in images:
+            with self.subTest(image=image):
+                data = (ROOT / image).read_bytes()
+                self.assertTrue(data, "Empty preview")
+                self.assertFalse(data in seen, f"Same preview as {seen.get(data)}")
+                seen[data] = image
+
     def test_flutter_images(self):
         pattern = re.compile(r"""['"](assets/images/[^'"$\n]+)['"]""")
         images = set()

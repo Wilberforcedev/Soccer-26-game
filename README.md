@@ -1,6 +1,75 @@
 # Soccer 27
 
-Soccer 27 is a mobile-first football game project. The active match build is the 3D Unity project in **Unity 6.3 LTS**.
+**[Play the browser demo](https://fc2026-ten.vercel.app/)** · [Unity screens](#unity-screens) · [Browser screenshots](#browser-screenshots) · [Run the 3D game](#open-and-run)
+
+Take a club through a season, build your squad and play the next fixture. The 3D Android game runs in **Unity 6.3 LTS**. The browser demo has its own 2D match engine and saves your club on this device.
+
+## Unity screens
+
+Tesu Stars are second in the Uganda Top Flight. In week six they travel to Teso City. These previews follow the same career from Home to kick-off.
+
+[![Home showing Tesu Stars, the season record and the trip to Teso City](ui-previews/unity/home.png)](ui-previews/unity/home.png)
+
+| Career | Squad & tactics |
+| --- | --- |
+| [![Career dashboard with the league position, budget and next fixture](ui-previews/unity/dashboard.png)](ui-previews/unity/dashboard.png) | [![Starting eleven in a 4-3-3 formation with substitutes beside the pitch](ui-previews/unity/squad.png)](ui-previews/unity/squad.png) |
+| **Kit room** | **Match preview** |
+| [![Tesu Stars home colours and kit presets](ui-previews/unity/kit-room.png)](ui-previews/unity/kit-room.png) | [![Tesu Stars and Teso City with the options to simulate or kick off](ui-previews/unity/match-preview.png)](ui-previews/unity/match-preview.png) |
+
+<details>
+<summary><strong>See the five Unity screens in portrait</strong></summary>
+
+| Home | Career | Squad |
+| --- | --- | --- |
+| [![Club and next opponent above the Play button](ui-previews/unity/portrait-home.png)](ui-previews/unity/portrait-home.png) | [![Career shortcuts and next match](ui-previews/unity/portrait-dashboard.png)](ui-previews/unity/portrait-dashboard.png) | [![Squad list with player ratings and fitness](ui-previews/unity/portrait-squad.png)](ui-previews/unity/portrait-squad.png) |
+| **Kit room** | **Match preview** | |
+| [![Home kit and alternate colours](ui-previews/unity/portrait-kit-room.png)](ui-previews/unity/portrait-kit-room.png) | [![Away match at Teso Stadium](ui-previews/unity/portrait-match-preview.png)](ui-previews/unity/portrait-match-preview.png) | |
+
+</details>
+
+These are layout previews rendered from the [Unity menu code](unity/FC2026Unity/Assets/Scripts/Core/CareerHubManager.cs) outside the Editor. Fonts and portrait shading are approximate. The native squad scrollbar is omitted.
+
+## Browser screenshots
+
+[Open Soccer 27](https://fc2026-ten.vercel.app/) and select **Play Match → Kick Off**. On a phone, use the joystick and action buttons. On a keyboard, move with **WASD** or the arrow keys, pass with **Space**, shoot with **J** and tackle with **K**.
+
+| Club hub | Match preview | Live match |
+| --- | --- | --- |
+| [![Club hub with the next fixture and club budget](ui-previews/ui-home-mobile.png)](ui-previews/ui-home-mobile.png) | [![Match preview with both teams and the kick-off button](ui-previews/ui-kickoff-mobile.png)](ui-previews/ui-kickoff-mobile.png) | [![Browser match with clock, fitness, joystick and four actions](ui-previews/ui-match-mobile.png)](ui-previews/ui-match-mobile.png) |
+
+<details>
+<summary><strong>See squad management, competitions, the store and wider screens</strong></summary>
+
+| Squad | Player profile | Kit room |
+| --- | --- | --- |
+| [![Starting eleven and substitutes](ui-previews/ui-squad-mobile.png)](ui-previews/ui-squad-mobile.png) | [![Player fitness, training and attributes](ui-previews/ui-player-mobile.png)](ui-previews/ui-player-mobile.png) | [![Kit selection and equipped shirt](ui-previews/ui-kit-mobile.png)](ui-previews/ui-kit-mobile.png) |
+| **Career** | **Tournaments** | **Player market** |
+| [![Season snapshot, fixtures and table](ui-previews/ui-career-mobile.png)](ui-previews/ui-career-mobile.png) | [![Competitions and cup entry](ui-previews/ui-tournament-mobile.png)](ui-previews/ui-tournament-mobile.png) | [![Player prices and featured pack](ui-previews/ui-store-mobile.png)](ui-previews/ui-store-mobile.png) |
+
+**Landscape match**
+
+[![Landscape match with the controls below the pitch](ui-previews/ui-match-landscape.png)](ui-previews/ui-match-landscape.png)
+
+**Desktop club hub**
+
+[![Browser demo home screen with a sidebar, next match and club summary](ui-previews/ui-home-desktop.jpg)](ui-previews/ui-home-desktop.jpg)
+
+</details>
+
+<details>
+<summary><strong>Refresh the gallery after a UI change</strong></summary>
+
+**Unity** — Set the Game view to 960 × 540 or 390 × 844 and open the desired screen in Play Mode. Choose **Soccer 27 → Capture Game View...** and save the PNG in [ui-previews/unity](ui-previews/unity). Keep the existing filename to update its preview.
+
+**Browser** — Run the following from the repository root. The [capture script](tools/capture_previews.py) opens the local demo in a fresh Chromium profile, navigates through the screens and checks that match controls fit before replacing the screenshots.
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tools/capture_previews.py
+```
+
+</details>
 
 ## Project status
 
@@ -9,7 +78,7 @@ Soccer 27 is a mobile-first football game project. The active match build is the
 | [Unity 3D](unity/FC2026Unity) | Active football match, player movement, ball physics, match AI, camera, and Android build |
 | [Football World Unity project](unity_app) | Separate career and roster experiment for Unity 6000.0.1f1 |
 | [Flutter experiment](flutter_app) | Mobile interface and widget tests |
-| [Browser demo](public/index.html) | Standalone club hub and match demo with browser saves |
+| [Browser demo](https://fc2026-ten.vercel.app/) | Playable club hub and 2D matches with browser saves |
 
 The Android build comes from Unity 3D. The browser demo runs directly from HTML, CSS and JavaScript.
 
@@ -58,9 +127,8 @@ The match AI and physics are still being improved. Current work is focused on mo
 
 ## Current priorities
 
-- Establish a shared responsive layout and typography system across the career hub, match HUD, and pause screens.
-- Fix clipped labels and navigation on narrow screens.
-- Capture current screenshots from the actual Unity build at phone and desktop sizes.
+- Check narrow screens, touch targets and text sizing on Android devices.
+- Compare the layout previews with Game View captures and add on-device screenshots of the 3D match.
 - Complete Android playtesting and profiling, including the remaining items in [TODO.md](TODO.md).
 
 ## Open and run
@@ -278,7 +346,7 @@ Start in [Assets/Scripts](unity/FC2026Unity/Assets/Scripts) for the active game.
 | Player and ball movement | [Gameplay](unity/FC2026Unity/Assets/Scripts/Gameplay) contains the player controller, AI, animation, ball flight and possession rules. |
 | Android packaging | [AndroidBuilder](unity/FC2026Unity/Assets/Editor/AndroidBuilder.cs) contains the build methods used by GitHub Actions. |
 
-The [browser demo](public/index.html) and its [second deployment entry](flutter_app/public/index.html) use the same standalone page. Both Vercel roots can deploy independently. After editing the first page, copy it to the second location and run the Python checks.
+The [browser demo](public/index.html) and its [second deployment entry](flutter_app/public/index.html) use the same page and player artwork. Each Vercel root deploys its own `public` directory. Keep the HTML and `images` directories in sync and run the Python checks.
 
 ## License
 
