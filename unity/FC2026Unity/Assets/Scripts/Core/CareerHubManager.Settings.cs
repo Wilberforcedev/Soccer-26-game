@@ -54,10 +54,8 @@ namespace FC2026.Core
                     settingsPage = (settingsPage + view.PageCount - 1) % view.PageCount;
                 if (GUI.Button(view.Next, "›", backStyle))
                     settingsPage = (settingsPage + 1) % view.PageCount;
+                FittedLabel(view.Page, $"{settingsPage + 1} / {view.PageCount}", noticeStyle);
             }
-            string back = view.PageCount > 1 ? $"BACK  •  {settingsPage + 1}/{view.PageCount}" : "BACK TO SOCCER 27";
-            if (FittedButton(view.Back, back, primaryButtonStyle))
-                CloseSettings();
         }
 
         private void CloseSettings()

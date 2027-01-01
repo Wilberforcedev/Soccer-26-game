@@ -6,20 +6,20 @@ namespace FC2026.Core
     {
         internal readonly Rect Budget, Record, Season, Fixture, Transfer, Notice;
         internal readonly bool Compact;
-        private readonly Rect tabs, actions;
+        private readonly Rect actions;
         private readonly int columns;
         private readonly float gap;
 
         internal DashboardLayout(Rect panel, float top, bool showTransfer)
         {
             Compact = panel.width < 680f || panel.height < 470f;
-            gap = panel.height < 340f ? 4f : 8f;
-            float pad = Compact ? gap * 1.5f : 20f;
+            gap = HubLayout.Gap(panel);
+            float pad = HubLayout.Inset(panel);
             float x = panel.x + pad;
             float width = panel.width - 2f * pad;
             float noticeHeight = Mathf.Clamp(panel.height * .07f, 20f, 32f);
             Notice = new Rect(x, panel.yMax - gap - noticeHeight, width, noticeHeight);
-            Transfer = Budget = Record = Season = tabs = Rect.zero;
+            Transfer = Budget = Record = Season = Rect.zero;
             if (Compact)
             {
                 // The play button and every destination stay on the same page.
@@ -34,10 +34,9 @@ namespace FC2026.Core
             float chipWidth = Mathf.Clamp(width * .2f, 132f, 156f);
             Record = new Rect(panel.xMax - pad - chipWidth, panel.y + 18f, chipWidth, 32f);
             Budget = new Rect(Record.x - gap - chipWidth, Record.y, chipWidth, Record.height);
-            tabs = new Rect(x, top, width, 40f);
 
             float cardHeight = Mathf.Clamp(panel.height * .31f, 158f, 196f);
-            var cards = new Rect(x, tabs.yMax + gap, width, cardHeight);
+            var cards = new Rect(x, top, width, cardHeight);
             Season = HubLayout.Cell(cards, 0, 2, 1, gap);
             Fixture = HubLayout.Cell(cards, 1, 2, 1, gap);
             float bottom = Notice.y;
@@ -46,11 +45,10 @@ namespace FC2026.Core
                 Transfer = new Rect(x, bottom - 20f, width, 20f);
                 bottom = Transfer.y;
             }
-            columns = 3;
+            columns = 4;
             actions = new Rect(x, cards.yMax + gap, width, bottom - cards.yMax - 2f * gap);
         }
 
-        internal Rect Tab(int index) => HubLayout.Cell(tabs, index, 4, 1, gap);
-        internal Rect Action(int index) => HubLayout.Cell(actions, index, columns, Compact ? 8 / columns : 2, gap);
+        internal Rect Action(int index) => HubLayout.Cell(actions, index, columns, 8 / columns, gap);
     }
 }

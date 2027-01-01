@@ -4,7 +4,7 @@ namespace FC2026.Core
 {
     internal readonly struct TransferLayout
     {
-        internal readonly Rect Toolbar, List, Notice, Back, Review;
+        internal readonly Rect Toolbar, List, Notice, Review;
         internal readonly ConfederationTabs Confederations;
         internal readonly bool CycleRegions;
         private readonly Rect tabs;
@@ -12,8 +12,8 @@ namespace FC2026.Core
 
         internal TransferLayout(Rect panel, float top, bool countries = false)
         {
-            gap = Mathf.Clamp(panel.height * .014f, 4f, 8f);
-            float inset = gap * 2f;
+            gap = HubLayout.Gap(panel);
+            float inset = HubLayout.Inset(panel);
             float width = panel.width - 2f * inset;
             float height = panel.height < 280f ? 36f : Mathf.Clamp(panel.height * .075f, 40f, 48f);
             tabs = new Rect(panel.x + inset, top, width, height);
@@ -21,13 +21,6 @@ namespace FC2026.Core
             Confederations = new ConfederationTabs(Toolbar, gap);
 
             float bottom = panel.yMax - gap;
-            Back = Rect.zero;
-            if (panel.height >= 440f)
-            {
-                Back = new Rect(tabs.x, bottom - height, width, height);
-                bottom = Back.y - gap;
-            }
-
             float noticeHeight = Mathf.Clamp(panel.height * .06f, 18f, 32f);
             Notice = new Rect(tabs.x, bottom - noticeHeight, width, noticeHeight);
             // With both a notch and a short screen, two rows of region

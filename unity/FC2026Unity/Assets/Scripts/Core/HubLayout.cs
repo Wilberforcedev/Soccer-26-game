@@ -4,6 +4,19 @@ namespace FC2026.Core
 {
     internal static class HubLayout
     {
+        internal static float Inset(Rect panel) => panel.width < 400f ? 10f : 16f;
+
+        internal static float Gap(Rect panel) => panel.height < 375f || panel.width < 400f ? 4f : 8f;
+
+        internal static float ActionHeight(Rect panel) => Mathf.Clamp(panel.height * .09f, 40f, 52f);
+
+        internal static Rect Footer(Rect panel)
+        {
+            float inset = Inset(panel);
+            float height = ActionHeight(panel);
+            return new Rect(panel.x + inset, panel.yMax - Gap(panel) - height, panel.width - 2f * inset, height);
+        }
+
         internal static Rect Cell(Rect area, int index, int columns, int rows, float gap)
         {
             float width = (area.width - (columns - 1) * gap) / columns;
@@ -21,7 +34,7 @@ namespace FC2026.Core
         internal HubHeaderLayout(Rect panel, bool showBack, bool hasSubtitle, float rightReserve = 0f)
         {
             bool compact = panel.height < 375f;
-            float inset = panel.width < 400f ? 10f : 16f;
+            float inset = HubLayout.Inset(panel);
             float top = panel.y + (compact ? 6f : 12f);
             float side = Mathf.Clamp(panel.height * .075f, 40f, 46f);
             Back = new Rect(panel.x + inset, top, side, side);

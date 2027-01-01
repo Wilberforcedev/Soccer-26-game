@@ -17,59 +17,57 @@ namespace FC2026.Core
             academyError = null;
         }
 
-        private void DrawAcademy()
+        private void BackFromAcademy()
         {
-            var panel = HubTheme.CenteredPanel(940f, 550f, 10f);
-            var view = new AcademyLayout(panel);
-            GUI.Box(panel, GUIContent.none, panelStyle);
-            int font = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(view.List.width * .056f,
-                view.Row(0).height * .26f)), 10, 17);
+            if (confirmPromotion)
+                confirmPromotion = false;
+            else
+                academy = null;
+        }
+
+        private void SelectProspect(int index)
+        {
+            prospectIndex = (index + academy.Length) % academy.Length;
+            academyError = null;
+        }
+
+        private void DrawAcademy(Rect panel)
+        {
             int count = CareerTransferSystem.GetSquad(save, save.managedClubId).Length;
             int room = CareerTransferSystem.WageBudget(CareerLeagueSystem.GetManagedClub(save))
                 - CareerTransferSystem.WageBill(save);
-            var header = view.Header;
-            HubLabel(new Rect(header.x, header.y, view.List.width, header.height),
-                "YOUTH ACADEMY", font * 1.45f, HubTheme.TextColor);
-            HubLabel(new Rect(view.Details.x, header.y, view.Details.width, header.height),
-                $"S{save.season}   •   SQUAD {count}/{CareerTransferSystem.MaxSquadSize}   •   WAGE ROOM {room:N0}/WK",
-                font, room < 0 ? HubTheme.DangerTextColor : HubTheme.AccentTextColor, TextAnchor.MiddleRight);
-
-            if (GUI.Button(view.Back, confirmPromotion ? "CANCEL" : "BACK TO SQUAD", buttonStyle))
-            {
-                if (confirmPromotion)
-                    confirmPromotion = false;
-                else
-                    academy = null;
+            string summary = $"S{save.season}  •  SQUAD {count}/{CareerTransferSystem.MaxSquadSize}  •  WAGES LEFT {room:N0}/wk";
+            float top = DrawHeader(panel, confirmPromotion ? "PROMOTE PLAYER?" : "YOUTH ACADEMY", summary,
+                true, BackFromAcademy);
+            if (academy == null)
                 return;
-            }
             if (academy.Length == 0)
             {
-                HubLabel(new Rect(header.x, view.List.y, header.width, view.List.height),
-                    "All four players have graduated. A new intake arrives next season.",
-                    font, HubTheme.TextColor, TextAnchor.MiddleCenter);
+                float inset = HubLayout.Inset(panel);
+                var area = new Rect(panel.x + inset, top, panel.width - inset * 2f, panel.yMax - top);
+                FittedLabel(area, "All four players have graduated.\nA new intake arrives next season.", noticeStyle);
                 return;
             }
 
-            for (int i = 0; i < academy.Length; i++)
+            var view = new AcademyLayout(panel, confirmPromotion);
+            int font = Mathf.Clamp(Mathf.FloorToInt(view.Details.width * .038f), 10, 17);
+            if (confirmPromotion)
             {
-                var row = view.Row(i);
-                var prospect = academy[i];
-                bool selected = i == prospectIndex;
-                GUI.Box(row, GUIContent.none, selected ? selectedRowStyle : rowStyle);
-                float badge = row.width * .2f;
-                HubLabel(new Rect(row.x, row.y, badge, row.height), PositionLabel(prospect.Player.Position),
-                    font, selected ? HubTheme.GoldTextColor : HubTheme.AccentTextColor, TextAnchor.MiddleCenter);
-                var line = new Rect(row.x + badge, row.y, row.width - badge - view.Gap, row.height * .5f);
-                HubLabel(line, prospect.Player.Name, font * 1.06f, HubTheme.TextColor);
-                line.y += line.height * .9f;
-                HubLabel(line, $"AGE {prospect.Player.Age}   OVR {prospect.Player.Overall}   POT {prospect.Potential}",
-                    font - 1, selected ? HubTheme.AccentTextColor : HubTheme.SecondaryTextColor);
-                if (GUI.Button(row, GUIContent.none, hitboxStyle) && !selected)
+                if (FittedButton(view.Cancel, "CANCEL", buttonStyle))
                 {
-                    prospectIndex = i;
-                    confirmPromotion = false;
-                    academyError = null;
+                    BackFromAcademy();
+                    return;
                 }
+            }
+            else if (view.ShowList)
+                DrawProspectList(view, font);
+            else
+            {
+                if (GUI.Button(view.Previous, "‹", backStyle))
+                    SelectProspect(prospectIndex - 1);
+                FittedLabel(view.Page, $"{prospectIndex + 1}/{academy.Length}", noticeStyle);
+                if (GUI.Button(view.Next, "›", backStyle))
+                    SelectProspect(prospectIndex + 1);
             }
 
             var choice = academy[prospectIndex];
@@ -83,8 +81,8 @@ namespace FC2026.Core
 
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && block == null;
-            bool promote = GUI.Button(view.Promote, confirmPromotion ? "CONFIRM PROMOTION" : "PROMOTE TO FIRST TEAM",
-                primaryButtonStyle);
+            string action = confirmPromotion ? "CONFIRM" : view.Promote.width < 190f ? "PROMOTE" : "PROMOTE TO FIRST TEAM";
+            bool promote = FittedButton(view.Promote, action, primaryButtonStyle);
             GUI.enabled = enabled;
             if (!promote)
                 return;
@@ -110,6 +108,27 @@ namespace FC2026.Core
             notice = message;
         }
 
+        private void DrawProspectList(AcademyLayout view, int font)
+        {
+            for (int i = 0; i < academy.Length; i++)
+            {
+                var row = view.Row(i);
+                var prospect = academy[i];
+                bool selected = i == prospectIndex;
+                GUI.Box(row, GUIContent.none, selected ? selectedRowStyle : rowStyle);
+                float badge = row.width * .2f;
+                HubLabel(new Rect(row.x, row.y, badge, row.height), PositionLabel(prospect.Player.Position),
+                    font, selected ? HubTheme.GoldTextColor : HubTheme.AccentTextColor, TextAnchor.MiddleCenter);
+                var line = new Rect(row.x + badge, row.y, row.width - badge - view.Gap, row.height * .5f);
+                HubLabel(line, prospect.Player.Name, font * 1.06f, HubTheme.TextColor);
+                line.y += line.height;
+                HubLabel(line, $"AGE {prospect.Player.Age}   OVR {prospect.Player.Overall}   POT {prospect.Potential}",
+                    font - 1, selected ? HubTheme.AccentTextColor : HubTheme.SecondaryTextColor);
+                if (GUI.Button(row, GUIContent.none, hitboxStyle) && !selected)
+                    SelectProspect(i);
+            }
+        }
+
         private void DrawProspect(AcademyLayout view, AcademyProspect prospect, int font)
         {
             var player = prospect.Player;
@@ -122,7 +141,8 @@ namespace FC2026.Core
             HubLabel(line, player.Name, font * 1.27f, HubTheme.TextColor);
             line.y += line.height;
             line.height = head.height * .29f;
-            HubLabel(line, $"{player.HeightCm} CM   •   {(player.LeftFooted ? "LEFT" : "RIGHT")} FOOT",
+            string foot = player.LeftFooted ? "LEFT" : "RIGHT";
+            HubLabel(line, $"{PositionLabel(player.Position)}  •  AGE {player.Age}  •  {player.HeightCm} CM  •  {foot} FOOT",
                 font - 1, HubTheme.SecondaryTextColor);
             line.y += line.height;
             HubLabel(line, $"OVERALL {player.Overall}    POTENTIAL {prospect.Potential}", font, HubTheme.GoldTextColor);
@@ -141,9 +161,11 @@ namespace FC2026.Core
         private void DrawAcademyStat(Rect area, string label, int rating, int font)
         {
             float bar = Mathf.Clamp(area.height * .14f, 3f, 6f);
-            var text = new Rect(area.x, area.y, area.width, area.height - bar);
+            float number = Mathf.Min(area.width * .24f, 28f);
+            var text = new Rect(area.x, area.y, area.width - number, area.height - bar);
             HubLabel(text, label, font - 1, HubTheme.SecondaryTextColor);
-            HubLabel(text, rating.ToString(), font, HubTheme.TextColor, TextAnchor.MiddleRight);
+            HubLabel(new Rect(text.xMax, text.y, number, text.height), rating.ToString(),
+                font, HubTheme.TextColor, TextAnchor.MiddleRight);
             HubTheme.Bar(new Rect(area.x, area.yMax - bar, area.width, bar), rating / 99f, HubTheme.AccentColor);
         }
     }

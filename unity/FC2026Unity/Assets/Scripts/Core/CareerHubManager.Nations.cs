@@ -13,7 +13,6 @@ namespace FC2026.Core
         private int bracketRound;
         private string nationalNotice;
         private bool nationalError;
-        private GUIStyle nationalButton, nationalPrimary;
 
         private string NationalStatus()
         {
@@ -70,80 +69,83 @@ namespace FC2026.Core
             showHomeScreen = false;
             showTournamentHub = true;
             OpenNationsCup();
-            nationalNotice = recorded ? "International result saved. Your club fixture is unchanged."
-                : "Match abandoned. You can play this tie again.";
+            nationalNotice = recorded ? "Result saved. Club fixture unchanged."
+                : "Match abandoned. You can play again.";
         }
 
-        private void DrawNationsCup()
+        private void BackFromNations()
         {
-            var panel = HubTheme.CenteredPanel(940f, 550f, 10f);
-            var view = new NationsLayout(panel);
-            if (nationalButton == null || nationalButton.fontSize != view.Font)
+            if (nationalPage == NationalPage.Overview)
             {
-                nationalButton = HubTheme.SecondaryButton(view.Font);
-                nationalPrimary = HubTheme.PrimaryButton(view.Font);
-            }
-            GUI.Box(panel, GUIContent.none, panelStyle);
-            if (GUI.Button(view.Back, "BACK", nationalButton))
-            {
-                if (nationalPage == NationalPage.Overview)
-                    CloseNationsCup();
-                else
-                {
-                    nationalPage = NationalPage.Overview;
-                    nationalNotice = null;
-                    nationalError = false;
-                }
+                CloseNationsCup();
                 return;
             }
 
+            nationalPage = NationalPage.Overview;
+            nationalPool = nationalDraft = nationalOptions = null;
+            nationalNotice = null;
+            nationalError = false;
+        }
+
+        private void DrawNationsCup(Rect panel)
+        {
+            var page = nationalPage;
+            string title = page switch
+            {
+                NationalPage.CallUps => "CALL-UPS",
+                NationalPage.Bracket => "TOURNAMENT DRAW",
+                NationalPage.ConfirmSimulation => "SIMULATE MATCH?",
+                _ => "NATIONS CUP"
+            };
             var country = nationalDraw[0][0].Home;
-            string title = nationalPage == NationalPage.CallUps ? "CALL-UPS" :
-                nationalPage == NationalPage.Bracket ? "TOURNAMENT DRAW" : "NATIONS CUP";
-            string name = title.Length + country.Name.Length > 28 ? country.Id : country.Name;
-            HubLabel(view.Title, $"{title}   •   {name.ToUpperInvariant()}", view.Font * 1.19f, HubTheme.TextColor);
-            HubLabel(view.Record, $"S{save.season}   W{save.matchweek}   •   TITLES {save.nations.titles}",
-                view.Font, HubTheme.GoldTextColor, TextAnchor.MiddleRight);
-            if (nationalPage == NationalPage.CallUps)
-                DrawCallUps(view);
-            else if (nationalPage == NationalPage.Bracket)
-                DrawNationalBracket(view);
+            var cup = save.nations;
+            string caption = panel.width < 400f
+                ? $"{country.Id.ToUpperInvariant()}  •  S{save.season} W{save.matchweek}  •  TITLES {cup.titles}"
+                : $"{country.Name}  •  SEASON {save.season}  •  WEEK {save.matchweek}  •  TITLES {cup.titles}";
+            float top = DrawHeader(panel, title, caption, true, BackFromNations);
+            if (nationalDraw == null || page != nationalPage)
+                return;
+
+            if (page == NationalPage.CallUps)
+                DrawCallUps(new NationsLayout(panel, top, 3));
+            else if (page == NationalPage.Bracket)
+                DrawNationalBracket(new NationsLayout(panel, top, Cup.Rounds));
             else
-                DrawNationalOverview(view);
+            {
+                bool finished = Cup.Eliminated(cup) || cup.results.Length == Cup.Rounds;
+                bool canPlay = nationalPreview != null && page == NationalPage.Overview;
+                int actions = finished ? 1 : canPlay ? 4 : 2;
+                DrawNationalOverview(new NationsLayout(panel, top, actions), finished);
+            }
         }
 
         private void NationalMessage(NationsLayout view, string hint)
         {
-            HubLabel(view.Status, nationalNotice ?? hint, view.Font, nationalError ? HubTheme.WarningColor :
-                nationalNotice != null ? HubTheme.PositiveColor : HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter);
+            FittedLabel(view.Status, nationalNotice ?? hint, nationalError ? highlightStyle : noticeStyle);
         }
 
-        private void DrawNationalOverview(NationsLayout view)
+        private void DrawNationalOverview(NationsLayout view, bool finished)
         {
             var cup = save.nations;
-            bool finished = Cup.Eliminated(cup) || cup.results.Length == Cup.Rounds;
             int focus = finished ? cup.results.Length - 1 : cup.results.Length;
             var featured = nationalDraw[focus][0];
             var hero = view.Hero;
             GUI.Box(hero, GUIContent.none, heroCardStyle);
             if (nationalPreview != null)
             {
-                DrawNation(Section(hero, .01f, .38f), nationalPreview.Home, view.Font, false);
-                DrawNation(Section(hero, .61f, .38f), nationalPreview.Away, view.Font, true);
-                var centre = Section(hero, .39f, .22f);
-                HubLabel(centre, "VS", view.Font * 1.6f, HubTheme.AccentTextColor, TextAnchor.MiddleCenter);
+                DrawNation(Section(hero, .02f, .41f), nationalPreview.Home, false);
+                DrawNation(Section(hero, .57f, .41f), nationalPreview.Away, true);
+                FittedLabel(Section(hero, .43f, .14f), "VS", matchVsStyle);
             }
             else
             {
                 string headline = finished ? (Cup.Eliminated(cup) ? "ELIMINATED" : "NATIONS CUP CHAMPIONS")
-                    : $"{Cup.Name(focus + 1)}   •   OPENS WEEK {Cup.Opens(focus + 1)}";
+                    : $"{Cup.Name(focus + 1)}  •  OPENS WEEK {Cup.Opens(focus + 1)}";
                 string detail = finished
                     ? $"{featured.Home.Name}   {featured.Result.Score}   {featured.Away.Name}"
-                    : "Next opponent   •   " + featured.Away.Name;
-                HubLabel(new Rect(hero.x, hero.y, hero.width, hero.height * .55f), headline,
-                    view.Font * 1.3f, HubTheme.GoldTextColor, TextAnchor.MiddleCenter);
-                HubLabel(new Rect(hero.x, hero.y + hero.height * .52f, hero.width, hero.height * .42f),
-                    detail, view.Font, HubTheme.TextColor, TextAnchor.MiddleCenter);
+                    : "Next opponent   •   " + (featured.Away?.Name ?? "To be decided");
+                FittedLabel(HubLayout.Cell(hero, 0, 1, 2, 0f), headline, matchVsStyle);
+                FittedLabel(HubLayout.Cell(hero, 1, 1, 2, 0f), detail, matchTeamStyle);
             }
 
             for (int i = 0; i < Cup.Rounds; i++)
@@ -152,110 +154,118 @@ namespace FC2026.Core
                 var result = i < cup.results.Length ? cup.results[i] : null;
                 var tie = nationalDraw[i][0];
                 bool missed = finished && result == null;
-                GUI.Box(row, GUIContent.none, rowStyle);
-                HubLabel(Section(row, .018f, .09f), $"W{result?.week ?? Cup.Opens(i + 1)}", view.Font,
-                    HubTheme.SecondaryTextColor);
-                HubLabel(Section(row, .11f, .26f), Cup.Name(i + 1), view.Font,
-                    i == focus ? HubTheme.AccentTextColor : HubTheme.TextColor);
-                HubLabel(Section(row, .38f, .31f), missed ? "—" : tie.Away?.Name ?? "To be decided",
-                    view.Font, HubTheme.TextColor);
-                string status = result != null ? (result.Won ? "W   " : "L   ") + result.Score
+                string opponent = missed ? "—" : tie.Away?.Name ?? "To be decided";
+                string status = result != null ? (result.Won ? "W  " : "L  ") + result.Score
                     : missed ? "OUT" : i == focus && nationalPreview != null ? "READY" : "UPCOMING";
-                HubLabel(Section(row, .69f, .29f), status, view.Font, result == null ? HubTheme.SecondaryTextColor :
-                    result.Won ? HubTheme.PositiveColor : HubTheme.WarningColor, TextAnchor.MiddleRight);
+
+                GUI.Box(row, GUIContent.none, i == focus ? heroCardStyle : cardStyle);
+                string stage = $"W{result?.week ?? Cup.Opens(i + 1)}  •  {Cup.Name(i + 1)}";
+                if (view.Stacked)
+                    FittedLabel(Section(row, .02f, .56f), stage + "\n" + opponent, tileLabelStyle);
+                else
+                {
+                    FittedLabel(Section(row, .02f, .34f), stage, tileLabelStyle);
+                    FittedLabel(Section(row, .37f, .31f), opponent, smallStyle);
+                }
+                FittedLabel(Section(row, view.Stacked ? .59f : .69f, view.Stacked ? .39f : .29f), status, statValueStyle);
             }
 
             if (nationalPage == NationalPage.ConfirmSimulation)
             {
-                NationalMessage(view, "Simulate this match and save the result?");
-                if (GUI.Button(view.Action(0, 2), "CANCEL", nationalButton))
-                {
-                    nationalPage = NationalPage.Overview;
-                    nationalNotice = null;
-                    nationalError = false;
-                }
-                if (GUI.Button(view.Action(1, 2), "CONFIRM SIMULATION", nationalPrimary))
-                {
-                    var score = nationalPreview.Simulate();
-                    if (nationalPreview.SaveResult(save, score.HomeGoals, score.AwayGoals, true, CareerSaveSystem.Save))
-                    {
-                        OpenNationsCup();
-                        nationalNotice = "Simulation saved. Your club fixture is unchanged.";
-                    }
-                    else
-                    {
-                        nationalError = true;
-                        nationalNotice = "Could not save. Check storage and retry or cancel.";
-                    }
-                }
+                DrawNationalConfirmation(view);
                 return;
             }
 
             var champion = nationalDraw[Cup.Rounds - 1][0].Winner;
             NationalMessage(view, champion != null ? "Champions   •   " + champion.Name :
                 finished ? "Follow the remaining ties in the draw." :
-                "Finish before the club season ends. International matches use no club fitness.");
-            int actions = finished ? 1 : nationalPreview == null ? 2 : 4;
-            if (GUI.Button(view.Action(0, actions), "VIEW DRAW", nationalButton))
+                view.Stacked ? "Finish before the club season ends." :
+                "Finish this season. Club fitness is unaffected.");
+            if (FittedButton(view.Action(0), "VIEW DRAW", buttonStyle))
                 nationalPage = NationalPage.Bracket;
             if (finished)
                 return;
-            if (GUI.Button(view.Action(1, actions), "CALL-UPS", nationalButton))
+            if (FittedButton(view.Action(1), "CALL-UPS", buttonStyle))
                 OpenCallUps();
             if (nationalPreview == null)
                 return;
-            if (GUI.Button(view.Action(2, 4), "SIMULATE", nationalButton))
+            if (FittedButton(view.Action(2), "SIMULATE", buttonStyle))
             {
                 nationalNotice = null;
                 nationalError = false;
                 nationalPage = NationalPage.ConfirmSimulation;
             }
-            if (GUI.Button(view.Action(3, 4), "KICK OFF", nationalPrimary))
+            if (FittedButton(view.Action(3), "KICK OFF", primaryButtonStyle))
                 KickOffNational();
+        }
+
+        private void DrawNationalConfirmation(NationsLayout view)
+        {
+            NationalMessage(view, "Simulate this match and save the result?");
+            if (FittedButton(view.Cancel, "CANCEL", buttonStyle))
+            {
+                BackFromNations();
+                return;
+            }
+            if (!FittedButton(view.Confirm, nationalError ? "RETRY" : "CONFIRM", primaryButtonStyle))
+                return;
+
+            var score = nationalPreview.Simulate();
+            if (nationalPreview.SaveResult(save, score.HomeGoals, score.AwayGoals, true, CareerSaveSystem.Save))
+            {
+                OpenNationsCup();
+                nationalNotice = "Simulation saved. Club fixture unchanged.";
+            }
+            else
+            {
+                nationalError = true;
+                nationalNotice = "Save failed. Retry or cancel.";
+            }
         }
 
         private static Rect Section(Rect row, float start, float width) =>
             new(row.x + row.width * start, row.y, row.width * width, row.height);
 
-        private void DrawNation(Rect area, WorldClub team, int font, bool right)
+        private void DrawNation(Rect area, WorldClub team, bool right)
         {
             float size = Mathf.Min(area.height * .74f, area.width * .26f);
             var crest = new Rect(right ? area.xMax - size : area.x, area.center.y - size / 2f, size, size);
+            int font = Mathf.Clamp(Mathf.FloorToInt(size * .3f), 7, 16);
             HubTheme.Crest(crest, ToColor32(team.PrimaryColor), ToColor32(team.SecondaryColor),
                 team.ShortName, font);
-            var position = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-            var line = new Rect(right ? area.x : crest.xMax + 6f, area.y + area.height * .07f,
-                area.width - size - 6f, area.height * .48f);
-            HubLabel(line, team.Name, font * 1.18f, HubTheme.TextColor, position);
-            line.y += line.height;
-            line.height = area.height * .34f;
-            HubLabel(line, $"OVR  {team.Strength}   •   4-3-3", font, HubTheme.GoldTextColor, position);
+            var text = new Rect(right ? area.x : crest.xMax + 4f, area.y, area.width - size - 4f, area.height);
+            FittedLabel(HubLayout.Cell(text, 0, 1, 2, 0f), team.Name, matchTeamStyle);
+            string rating = $"OVR {team.Strength}";
+            if (text.width >= 90f)
+                rating += "  •  4-3-3";
+            FittedLabel(HubLayout.Cell(text, 1, 1, 2, 0f), rating, noticeStyle);
         }
 
         private void DrawNationalBracket(NationsLayout view)
         {
             var ties = nationalDraw[bracketRound];
+            string previous = bracketRound == 1 ? "QF" : "SF";
             for (int i = 0; i < ties.Length; i++)
             {
                 var tie = ties[i];
                 var row = view.Tie(i, ties.Length);
                 bool ours = tie.Home?.Id == Cup.CountryId(save);
                 GUI.Box(row, GUIContent.none, ours ? heroCardStyle : cardStyle);
-                string previous = bracketRound == 1 ? "QF" : "SF";
-                HubLabel(Section(row, .02f, .33f), tie.Home?.Name ?? $"Winner of {previous} {i * 2 + 1}",
-                    view.Font, tie.Winner == tie.Home && tie.Home != null ? HubTheme.PositiveColor : HubTheme.TextColor);
-                HubLabel(Section(row, .35f, .3f), tie.Result?.Score ?? "VS", view.Font,
-                    HubTheme.GoldTextColor, TextAnchor.MiddleCenter);
-                HubLabel(Section(row, .65f, .33f), tie.Away?.Name ?? $"Winner of {previous} {i * 2 + 2}",
-                    view.Font, tie.Winner == tie.Away && tie.Away != null ? HubTheme.PositiveColor : HubTheme.TextColor,
-                    TextAnchor.MiddleRight);
+                FittedLabel(Section(row, .02f, .32f), tie.Home?.Name ?? $"Winner of {previous} {i * 2 + 1}",
+                    tie.Winner != null && tie.Winner == tie.Home ? matchVsStyle : matchTeamStyle);
+                FittedLabel(Section(row, .35f, .3f), tie.Result?.Score ?? "VS", noticeStyle);
+                FittedLabel(Section(row, .66f, .32f), tie.Away?.Name ?? $"Winner of {previous} {i * 2 + 2}",
+                    tie.Winner != null && tie.Winner == tie.Away ? matchVsStyle : matchTeamStyle);
             }
             int round = bracketRound + 1;
-            HubLabel(view.Status, $"{Cup.Name(round)}   •   WEEK {Cup.Opens(round)}",
-                view.Font, HubTheme.AccentTextColor, TextAnchor.MiddleCenter);
+            FittedLabel(view.Status, $"{Cup.Name(round)}  •  WEEK {Cup.Opens(round)}", noticeStyle);
             for (int i = 0; i < Cup.Rounds; i++)
-                if (GUI.Button(view.Action(i, 3), Cup.Name(i + 1), i == bracketRound ? nationalPrimary : nationalButton))
+            {
+                var tab = view.Action(i);
+                string label = tab.width >= 124f ? Cup.Name(i + 1) : i == 0 ? "QUARTERS" : i == 1 ? "SEMIS" : "FINAL";
+                if (PageTab(tab, label, i == bracketRound))
                     bracketRound = i;
+            }
         }
     }
 }

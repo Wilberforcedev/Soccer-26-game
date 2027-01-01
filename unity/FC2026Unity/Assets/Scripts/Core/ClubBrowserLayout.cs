@@ -41,7 +41,7 @@ namespace FC2026.Core
         private const float Scrollbar = 22f;
         private readonly ConfederationTabs confederations;
         private readonly bool countries;
-        internal readonly Rect Viewport, Back, Hint;
+        internal readonly Rect Viewport, Hint;
         private readonly Rect tabs;
         private readonly int columns;
         private readonly float gap, rowHeight;
@@ -49,21 +49,21 @@ namespace FC2026.Core
 
         internal ClubBrowserLayout(Rect panel, float top, bool countries)
         {
-            gap = Mathf.Clamp(panel.height * .014f, 4f, 8f);
-            float inset = Mathf.Min(2f * gap, panel.width * .035f);
+            gap = HubLayout.Gap(panel);
+            float inset = HubLayout.Inset(panel);
             float left = panel.x + inset;
             float width = panel.width - 2f * inset;
-            float buttonHeight = Mathf.Clamp(panel.height * .09f, 40f, 60f);
-            float bottom = panel.yMax - inset - buttonHeight;
-            float backWidth = countries ? width * .55f : Mathf.Clamp(width * .25f, 84f, 154f);
-            Back = new Rect(countries ? left + width - backWidth : left, bottom, backWidth, buttonHeight);
-            Hint = new Rect(countries ? left : Back.xMax + gap, bottom, width - backWidth - gap, buttonHeight);
-
             this.countries = countries;
             tabs = new Rect(left, top, width, Mathf.Clamp(panel.height * .07f, 40f, 48f));
             confederations = new ConfederationTabs(tabs, gap);
             float listTop = (countries ? confederations.Bottom : tabs.yMax) + gap;
-            Viewport = new Rect(left, listTop, width, bottom - gap - listTop);
+            // Reserve the decision row so a repeat tap on a club cannot replace a save.
+            // The country picker can give some of that space to a second row of tabs.
+            float height = ClubConfirmationLayout.ButtonHeight(panel);
+            if (countries)
+                height = Mathf.Min(height, panel.yMax - listTop - 2f * gap - 42f);
+            Hint = new Rect(left, panel.yMax - gap - height, width, height);
+            Viewport = new Rect(left, listTop, width, Hint.y - gap - listTop);
 
             float minWidth = countries ? 156f : 204f;
             columns = Mathf.Clamp(Mathf.FloorToInt((width - Scrollbar + gap) / (minWidth + gap)), 1, countries ? 4 : 2);
@@ -91,19 +91,21 @@ namespace FC2026.Core
     {
         internal readonly Rect Card, Crest, Club, League, Divider, Warning, Replace, Cancel;
 
+        internal static float ButtonHeight(Rect panel) => Mathf.Clamp(panel.height * .09f, 44f, 56f);
+
         internal ClubConfirmationLayout(Rect panel, float top)
         {
-            float gap = Mathf.Clamp(panel.height * .017f, 4f, 10f);
-            float inset = Mathf.Min(2f * gap, panel.width * .04f);
+            float gap = HubLayout.Gap(panel);
+            float inset = HubLayout.Inset(panel);
             float width = panel.width - 2f * inset;
-            float height = Mathf.Clamp(panel.height * .1f, 44f, 66f);
-            var footer = new Rect(panel.x + inset, panel.yMax - inset - height, width, height);
-            Replace = HubLayout.Cell(footer, 0, 2, 1, gap);
-            Cancel = HubLayout.Cell(footer, 1, 2, 1, gap);
+            float height = ButtonHeight(panel);
+            var footer = new Rect(panel.x + inset, panel.yMax - gap - height, width, height);
+            Cancel = HubLayout.Cell(footer, 0, 2, 1, gap);
+            Replace = HubLayout.Cell(footer, 1, 2, 1, gap);
 
             float available = Replace.y - gap - top;
             float cardHeight = Mathf.Min(available, 280f);
-            Card = new Rect(Replace.x, top + (available - cardHeight) * .5f, width, cardHeight);
+            Card = new Rect(footer.x, top + (available - cardHeight) * .5f, width, cardHeight);
             float pad = Mathf.Min(inset, cardHeight * .08f);
             float size = Mathf.Min(cardHeight * .38f, Mathf.Min(width * .18f, 78f));
             Crest = new Rect(Card.x + pad, Card.y + (cardHeight * .59f - size) * .5f, size, size);

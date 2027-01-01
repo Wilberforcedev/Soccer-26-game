@@ -18,15 +18,14 @@ namespace FC2026.Core
         internal PlayerProfileLayout(Rect panel, bool hasNominee, int badgeCount)
         {
             gap = panel.height < 240f ? 3f : panel.height < 300f ? 4f : 6f;
-            float pad = Mathf.Clamp(panel.height * .02f, 4f, 14f);
+            float pad = HubLayout.Inset(panel);
             float width = panel.width - 2f * pad;
             float pickWidth = Mathf.Clamp(panel.width * .3f, 88f, 190f);
             PickReserve = pickWidth + gap;
             var header = new HubHeaderLayout(panel, true, hasNominee, PickReserve);
             Pick = new Rect(header.Divider.xMax - pickWidth, header.Back.y, pickWidth, header.Back.height);
 
-            float height = Mathf.Clamp(panel.height * .085f, 40f, 52f);
-            actions = new Rect(panel.x + pad, panel.yMax - pad - height, width, height);
+            actions = HubLayout.Footer(panel);
             float hintHeight = panel.height < 224f ? 16f : 32f;
             Hint = new Rect(actions.x, actions.y - gap - hintHeight, width, hintHeight);
             ProgressBar = new Rect(actions.x, Hint.y - 6f, width, 4f);
@@ -36,7 +35,7 @@ namespace FC2026.Core
 
             // Everything below uses coordinates local to the scroll view.
             width -= 20f;
-            bool stacked = width < 350f;
+            bool stacked = width < 350f && Viewport.height >= 124f;
             float cardHeight = stacked ? 124f : Mathf.Clamp(Viewport.height, 56f, 116f);
             Identity = new Rect(0f, 0f, width, cardHeight);
             // Keep the metadata legible when a tall panel is only just wide

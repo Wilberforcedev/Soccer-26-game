@@ -23,8 +23,6 @@ public sealed class TransferLayoutTests
             var view = new TransferLayout(panel, header.BodyTop, countries);
             var regions = new List<Rect> { header.Back, header.Title, header.Subtitle, header.Divider,
                 view.List, view.Notice };
-            if (view.Back.height > 0f)
-                regions.Add(view.Back);
             for (int i = 0; i < 3; i++)
                 regions.Add(view.Tab(i));
 

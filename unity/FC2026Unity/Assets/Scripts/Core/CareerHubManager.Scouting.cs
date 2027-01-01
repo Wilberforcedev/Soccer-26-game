@@ -61,8 +61,7 @@ namespace FC2026.Core
             {
                 for (int i = 0; i < Confederations.Length; i++)
                 {
-                    var style = scoutConfederation == Confederations[i] ? accentButtonStyle : buttonStyle;
-                    if (FittedButton(view.Confederations.Tab(i), Confederations[i], style))
+                    if (PageTab(view.Confederations.Tab(i), Confederations[i], scoutConfederation == Confederations[i]))
                         region = Confederations[i];
                 }
             }
@@ -96,8 +95,7 @@ namespace FC2026.Core
             {
                 for (int i = 0; i < 2; i++)
                 {
-                    var style = scoutSecondDivision == (i == 1) ? accentButtonStyle : buttonStyle;
-                    if (FittedButton(view.Option(i, 2), "DIVISION " + (i + 1), style))
+                    if (PageTab(view.Option(i, 2), "DIVISION " + (i + 1), scoutSecondDivision == (i == 1)))
                     {
                         scoutSecondDivision = i == 1;
                         scoutScroll = Vector2.zero;

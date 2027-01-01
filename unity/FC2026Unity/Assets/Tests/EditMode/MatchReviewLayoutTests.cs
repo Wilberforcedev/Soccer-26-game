@@ -62,6 +62,44 @@ public sealed class MatchReviewLayoutTests
         }
     }
 
+    [TestCase(352, 208)]
+    [TestCase(448, 208)]
+    [TestCase(382, 228)]
+    [TestCase(536, 268)]
+    [TestCase(272, 458)]
+    [TestCase(288, 536)]
+    [TestCase(540, 380)]
+    [TestCase(820, 680)]
+    public void SavedReportsShareTheHubHeaderAndLeaveRoomForBothPagers(int width, int height)
+    {
+        var panel = new Rect(39, 15, width, height);
+        var header = new HubHeaderLayout(panel, true, true);
+        var view = MatchReviewLayout.ForReports(panel, 24);
+        Assert.That(view.Score.y, Is.EqualTo(header.BodyTop));
+        Assert.That(view.Score.x, Is.EqualTo(header.Divider.x));
+        Assert.That(view.Score.xMax, Is.EqualTo(header.Divider.xMax));
+        LayoutAssert.Separate(panel, new[] { header.Back, header.Title, header.Subtitle, header.Divider,
+            view.Score, view.StatsTab, view.GoalsTab, view.Content, view.Actions });
+        Assert.That(view.ActionCount, Is.InRange(2, 4));
+        for (int i = 0; i < view.ActionCount; i++)
+        {
+            var row = view.Action(i);
+            LayoutAssert.Inside(view.Actions, row);
+            Assert.That(row.height, Is.GreaterThanOrEqualTo(40f));
+            if (i > 0)
+                Assert.That(row.y, Is.GreaterThan(view.Action(i - 1).yMax));
+        }
+        Assert.That(view.Pages * view.Rows, Is.GreaterThanOrEqualTo(24));
+        LayoutAssert.Inside(view.Content, view.Pager);
+        for (int i = 0; i < view.Rows; i++)
+        {
+            var row = view.GoalRow(i);
+            LayoutAssert.Inside(view.Content, row);
+            Assert.That(row.height, Is.GreaterThanOrEqualTo(32f));
+            Assert.That(row.yMax, Is.LessThan(view.Pager.y));
+        }
+    }
+
     private static void Inside(Rect parent, Rect child)
     {
         Assert.That(child.width > 0f && child.height > 0f, Is.True, $"Empty area {child}");

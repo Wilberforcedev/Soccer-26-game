@@ -4,121 +4,102 @@ namespace FC2026.Core
 {
     public sealed partial class CareerHubManager
     {
+        private const int GoalkeeperSlot = 3;
+        private GUIStyle kitNumberStyle;
+
         private void DrawKitRoom(Rect panel)
         {
-            var x = panel.x + 18f;
-            var width = panel.width - 36f;
             var club = CareerLeagueSystem.GetManagedClub(save);
-            var headerY = DrawHeader(panel, "KIT ROOM",
-                club.Name + "  •  preview and save club palettes", true, () => showKitRoom = false);
-            var gap = 8f;
-            var slotW = (width - gap * 3f) / 4f;
-            var tabHeight = Mathf.Clamp(panel.height * 0.062f, 30f, 40f);
-            for (var i = 0; i < CareerKitSystem.SlotNames.Length; i++)
+            var slots = CareerKitSystem.SlotNames;
+            var palettes = CareerKitSystem.PresetNames;
+            int active = CareerKitSystem.GetActiveMatchSlot(club.Id);
+            float top = DrawHeader(panel, "KIT ROOM", $"{club.Name}  •  Match kit  {slots[active]}",
+                true, () => showKitRoom = false);
+            if (!showKitRoom)
+                return;
+
+            var view = new KitRoomLayout(panel, top, slots.Length, palettes.Length);
+            for (int i = 0; i < slots.Length; i++)
             {
-                if (GUI.Button(new Rect(x + i * (slotW + gap), headerY, slotW, tabHeight),
-                    CareerKitSystem.SlotNames[i], HubTheme.Tab(
-                        HubTheme.ResponsiveFontSize(50f, 11, 17), selectedKitSlot == i)))
-                {
-                    selectedKitSlot = i;
-                    if (i < 3)
-                        CareerKitSystem.SetActiveMatchSlot(club.Id, i);
-                }
+                var tab = view.Tab(i);
+                string label = i == GoalkeeperSlot && tab.width < 112f ? "GK" : slots[i];
+                if (!PageTab(tab, label, selectedKitSlot == i))
+                    continue;
+
+                selectedKitSlot = i;
+                if (i != GoalkeeperSlot && active != i)
+                    CareerKitSystem.SetActiveMatchSlot(club.Id, i);
             }
 
-            var footerY = panel.yMax - 56f;
-            var presetHeight = Mathf.Clamp(panel.height * 0.11f, 50f, 74f);
-            var presetsY = footerY - presetHeight - 10f;
-            var previewY = headerY + tabHeight + 10f;
-            var previewHeight = Mathf.Max(90f, presetsY - previewY - 26f);
-            var preview = new Rect(x, previewY, width, previewHeight);
-            GUI.Box(preview, GUIContent.none, heroCardStyle);
+            bool keeper = selectedKitSlot == GoalkeeperSlot;
+            var primary = ToColor(keeper ? club.GoalkeeperColor : club.PrimaryColor);
+            var secondary = ToColor(club.SecondaryColor);
+            int selected = CareerKitSystem.GetPreset(club.Id, selectedKitSlot);
+            GUI.Box(view.Preview, GUIContent.none, heroCardStyle);
+            string slot = slots[selectedKitSlot];
+            FittedLabel(view.SlotName, view.SlotName.width < 120f ? slot : slot + " KIT", cardTitleStyle);
+            FittedLabel(view.PaletteName, PaletteLabel(palettes[selected], view.PaletteName), cardValueStyle);
+            var shirt = CareerKitSystem.PreviewPrimary(selected, primary);
+            var trim = CareerKitSystem.PreviewSecondary(selected, secondary);
+            DrawKitShirt(view.Shirt, shirt, trim, keeper ? "1" : "9");
+            DrawKitColour(view.Colour(0), shirt, "Primary");
+            DrawKitColour(view.Colour(1), trim, "Secondary");
 
-            var presetIndex = CareerKitSystem.GetPreset(club.Id, selectedKitSlot);
-            var primary = CareerKitSystem.PreviewPrimary(presetIndex, ToColor(club.PrimaryColor));
-            var secondary = CareerKitSystem.PreviewSecondary(presetIndex, ToColor(club.SecondaryColor));
-            DrawKitShirt(preview, primary, secondary);
-
-            var infoX = preview.x + preview.width * 0.58f;
-            var infoWidth = preview.width * 0.40f;
-            GUI.Label(new Rect(infoX, preview.y + 12f, infoWidth, 30f),
-                CareerKitSystem.PresetNames[presetIndex], cardValueStyle);
-            GUI.Label(new Rect(infoX, preview.y + 44f,
-                infoWidth, 20f), CareerKitSystem.SlotNames[selectedKitSlot] + " KIT", cardTitleStyle);
-
-            var swatchY = preview.y + Mathf.Max(72f, preview.height * 0.52f);
-            var swatchSize = Mathf.Clamp(preview.height * 0.2f, 22f, 34f);
-            var swatchGap = Mathf.Clamp(swatchSize * 1.8f, 44f, 64f);
-            GUI.Label(new Rect(infoX, swatchY - 20f, infoWidth, 18f), "PRIMARY", cardCaptionStyle);
-            GUI.color = primary;
-            GUI.DrawTexture(new Rect(infoX, swatchY, swatchSize, swatchSize), HubTheme.RoundedShape(8));
-            GUI.Label(new Rect(infoX + swatchSize + swatchGap, swatchY - 20f,
-                infoWidth - swatchSize - swatchGap, 18f), "SECONDARY", cardCaptionStyle);
-            GUI.color = secondary;
-            GUI.DrawTexture(new Rect(infoX + swatchSize + swatchGap, swatchY, swatchSize, swatchSize),
-                HubTheme.RoundedShape(8));
-            GUI.color = Color.white;
-
-            var activeKit = CareerKitSystem.GetActiveMatchSlot(club.Id);
-            GUI.Label(new Rect(x, preview.yMax + 4f, width, 18f),
-                $"MATCH KIT: {CareerKitSystem.SlotNames[activeKit]}  •  KEEPERS USE THEIR OWN PALETTE", cardCaptionStyle);
-
-            var totalGap = 6f;
-            var swatchWidth = (width - totalGap * (CareerKitSystem.PresetNames.Length - 1)) /
-                              CareerKitSystem.PresetNames.Length;
-            for (var i = 0; i < CareerKitSystem.PresetNames.Length; i++)
+            for (int i = 0; i < palettes.Length; i++)
             {
-                var rect = new Rect(x + i * (swatchWidth + totalGap), presetsY, swatchWidth, presetHeight);
-                var selected = presetIndex == i;
-                GUI.Box(rect, GUIContent.none, selected ? heroCardStyle : cardStyle);
-                var primaryPreview = CareerKitSystem.PreviewPrimary(i, ToColor(club.PrimaryColor));
-                var secondaryPreview = CareerKitSystem.PreviewSecondary(i, ToColor(club.SecondaryColor));
-                var blockWidth = (rect.width - 16f) * 0.5f;
-                var blockHeight = Mathf.Clamp(rect.height * 0.44f, 14f, 26f);
-                GUI.color = primaryPreview;
-                GUI.DrawTexture(new Rect(rect.x + 6f, rect.y + 7f, blockWidth - 3f, blockHeight),
-                    HubTheme.RoundedShape(6));
-                GUI.color = secondaryPreview;
-                GUI.DrawTexture(new Rect(rect.x + 6f + blockWidth + 2f, rect.y + 7f,
-                    blockWidth - 3f, blockHeight), HubTheme.RoundedShape(6));
-                GUI.color = Color.white;
-                GUI.Label(new Rect(rect.x + 4f, rect.y + blockHeight + 10f, rect.width - 8f, rect.height - blockHeight - 12f),
-                    CareerKitSystem.PresetNames[i], tileCaptionStyle);
-                if (GUI.Button(rect, GUIContent.none, hitboxStyle))
+                var card = view.Palette(i);
+                GUI.Box(card.Card, GUIContent.none, i == selected ? heroCardStyle : cardStyle);
+                DrawColourSample(card.Primary, CareerKitSystem.PreviewPrimary(i, primary));
+                DrawColourSample(card.Secondary, CareerKitSystem.PreviewSecondary(i, secondary));
+                FittedLabel(card.Label, PaletteLabel(palettes[i], card.Label), tableHeaderStyle);
+                if (i == selected)
+                    HubTheme.Divider(card.Marker, HubTheme.AccentTextColor);
+
+                if (GUI.Button(card.Card, GUIContent.none, hitboxStyle) && i != selected)
                 {
                     CareerKitSystem.SetPreset(club.Id, selectedKitSlot, i);
-                    notice = CareerKitSystem.SlotNames[selectedKitSlot] + " kit saved.";
+                    notice = slot + " kit saved.";
                 }
             }
-
-            if (GUI.Button(new Rect(x, footerY, width, 44f), "BACK TO CAREER", buttonStyle))
-                showKitRoom = false;
         }
 
-        private void DrawKitShirt(Rect preview, Color primary, Color secondary)
+        private static string PaletteLabel(string name, Rect rect) =>
+            rect.width < 102f ? name.Replace(' ', '\n') : name;
+
+        private void DrawKitColour(Rect row, Color colour, string label)
         {
-            var shirtHeight = Mathf.Clamp(preview.height * 0.72f, 70f, 170f);
-            var shirtWidth = shirtHeight * 0.86f;
-            var cx = preview.x + preview.width * 0.30f;
-            var cy = preview.y + (preview.height - shirtHeight) * 0.5f;
-            var body = new Rect(cx - shirtWidth * 0.32f, cy + shirtHeight * 0.14f,
-                shirtWidth * 0.64f, shirtHeight * 0.86f);
+            float size = Mathf.Min(32f, Mathf.Min(row.height - 2f, row.width * .23f));
+            DrawColourSample(new Rect(row.x, row.center.y - size * .5f, size, size), colour);
+            float textX = row.x + size + 5f;
+            FittedLabel(new Rect(textX, row.y, row.xMax - textX, row.height), label, cardCaptionStyle);
+        }
+
+        private static void DrawColourSample(Rect rect, Color colour)
+        {
+            var previous = GUI.color;
+            GUI.color = colour;
+            GUI.DrawTexture(rect, HubTheme.RoundedShape(6));
+            GUI.color = previous;
+        }
+
+        private void DrawKitShirt(Rect area, Color primary, Color secondary, string number)
+        {
+            Rect Part(float x, float y, float width, float height) =>
+                new Rect(area.x + x * area.width, area.y + y * area.height,
+                    width * area.width, height * area.height);
+
             var previous = GUI.color;
             GUI.color = primary;
-            GUI.DrawTexture(body, HubTheme.RoundedShape(12));
-            GUI.DrawTexture(new Rect(body.x - shirtWidth * 0.24f, body.y,
-                shirtWidth * 0.26f, shirtHeight * 0.34f), HubTheme.RoundedShape(10));
-            GUI.DrawTexture(new Rect(body.xMax - shirtWidth * 0.02f, body.y,
-                shirtWidth * 0.26f, shirtHeight * 0.34f), HubTheme.RoundedShape(10));
+            GUI.DrawTexture(Part(.22f, .08f, .56f, .86f), HubTheme.RoundedShape(10));
+            GUI.DrawTexture(Part(.03f, .08f, .24f, .32f), HubTheme.RoundedShape(10));
+            GUI.DrawTexture(Part(.73f, .08f, .24f, .32f), HubTheme.RoundedShape(10));
             GUI.color = secondary;
-            GUI.DrawTexture(new Rect(body.x + body.width * 0.34f, body.y - 2f, body.width * 0.32f, 14f),
-                HubTheme.RoundedShape(6));
-            GUI.DrawTexture(new Rect(body.x, body.y + body.height * 0.62f, body.width, 6f),
-                HubTheme.SolidTexture(Color.white));
-            GUI.color = Color.white;
-            GUI.Label(new Rect(body.x, body.y + body.height * 0.2f, body.width, body.height * 0.4f), "9",
-                HubTheme.Label(HubTheme.ResponsiveFontSize(26f, 24, 46), secondary,
-                    TextAnchor.MiddleCenter, true));
+            GUI.DrawTexture(Part(.37f, .06f, .26f, .10f), HubTheme.RoundedShape(8));
+            GUI.DrawTexture(Part(.03f, .36f, .19f, .04f), Texture2D.whiteTexture);
+            GUI.DrawTexture(Part(.78f, .36f, .19f, .04f), Texture2D.whiteTexture);
+            GUI.DrawTexture(Part(.22f, .78f, .56f, .05f), Texture2D.whiteTexture);
+            kitNumberStyle ??= HubTheme.Label(64, Color.white, TextAnchor.MiddleCenter, true);
+            FittedLabel(Part(.22f, .23f, .56f, .46f), number, kitNumberStyle);
             GUI.color = previous;
         }
     }

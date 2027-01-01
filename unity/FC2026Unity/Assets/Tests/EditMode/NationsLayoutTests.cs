@@ -3,41 +3,89 @@ using FC2026.Core;
 using NUnit.Framework;
 using UnityEngine;
 
+[TestFixture(352, 208)]
+[TestFixture(448, 208)]
+[TestFixture(382, 228)]
+[TestFixture(536, 268)]
+[TestFixture(272, 458)]
+[TestFixture(288, 536)]
+[TestFixture(820, 680)]
+[TestFixture(548, 300)]
+[TestFixture(700, 320)]
+[TestFixture(860, 400)]
+[TestFixture(940, 550)]
 public sealed class NationsLayoutTests
 {
-    [TestCase(10, 10, 548, 300)]
-    [TestCase(72, 16, 700, 320)]
-    [TestCase(30, 20, 860, 400)]
-    [TestCase(108, 60, 940, 550)]
-    public void CallUpsDrawAndActionsStayWithinTheSafePanel(int x, int y, int width, int height)
+    private readonly Rect panel;
+    private readonly HubHeaderLayout header;
+
+    public NationsLayoutTests(int width, int height)
     {
-        var panel = new Rect(x, y, width, height);
-        var layout = new NationsLayout(panel);
-        Separate(panel, layout.Back, layout.Title, layout.Record, layout.Body, layout.Status, layout.Footer);
-        Separate(layout.Body, layout.Players(false), layout.Players(true));
-        Separate(layout.Body, layout.Hero, layout.Stage(0), layout.Stage(1), layout.Stage(2));
-        Assert.GreaterOrEqual(layout.Back.height, 40);
-        Assert.GreaterOrEqual(layout.PlayerHeight - 2, 40);
-        Assert.Greater(layout.Players(true).height - layout.HeadingHeight, layout.PlayerHeight * 2);
-        for (int count = 1; count <= 4; count++)
-        {
-            var actions = Enumerable.Range(0, count).Select(i => layout.Action(i, count)).ToArray();
-            Separate(layout.Footer, actions);
-            Assert.IsTrue(actions.All(rect => rect.width >= 95 && rect.height >= 40));
-            Separate(layout.Body, Enumerable.Range(0, count).Select(i => layout.Tie(i, count)).ToArray());
-        }
+        panel = new Rect(57f, 21f, width, height);
+        header = new HubHeaderLayout(panel, true, true);
     }
 
-    private static void Separate(Rect outer, params Rect[] children)
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
+    public void ActionsStayClearOfTheHeaderAndContent(int count)
     {
-        for (int i = 0; i < children.Length; i++)
+        var view = new NationsLayout(panel, header.BodyTop, count);
+        LayoutAssert.Separate(panel, new[]
         {
-            var rect = children[i];
-            Assert.IsTrue(rect.width > 0 && rect.height > 0);
-            Assert.IsTrue(rect.xMin >= outer.xMin - .01f && rect.xMax <= outer.xMax + .01f &&
-                rect.yMin >= outer.yMin - .01f && rect.yMax <= outer.yMax + .01f);
-            for (int j = 0; j < i; j++)
-                Assert.IsFalse(rect.Overlaps(children[j]));
-        }
+            header.Back, header.Title, header.Subtitle, header.Divider, view.Body, view.Status, view.Footer
+        });
+        var actions = Enumerable.Range(0, count).Select(view.Action).ToArray();
+        LayoutAssert.Separate(view.Footer, actions);
+        Assert.That(actions.All(button => button.width >= 80f && button.height >= 40f), Is.True);
+    }
+
+    [Test]
+    public void ASecondTapOnSimulateCancelsInsteadOfSaving()
+    {
+        var overview = new NationsLayout(panel, header.BodyTop, 4);
+        var review = new NationsLayout(panel, header.BodyTop, 2);
+        LayoutAssert.Separate(review.Footer, new[] { review.Cancel, review.Confirm });
+        Assert.That(review.Confirm.Overlaps(overview.Action(2)), Is.False);
+        Assert.That(review.Cancel.Contains(overview.Action(2).center), Is.True);
+        Assert.That(review.Confirm.Contains(overview.Action(3).center), Is.True);
+    }
+
+    [Test]
+    public void AllCupRoundsAndTiesFitTheBody()
+    {
+        var view = new NationsLayout(panel, header.BodyTop, 4);
+        LayoutAssert.Separate(view.Body, new[] { view.Hero, view.Stage(0), view.Stage(1), view.Stage(2) });
+        Assert.That(view.Stage(0).height, Is.GreaterThanOrEqualTo(14f));
+
+        var draw = new NationsLayout(panel, header.BodyTop, CareerNationsCup.Rounds);
+        for (int ties = 4; ties > 0; ties /= 2)
+            LayoutAssert.Separate(draw.Body, Enumerable.Range(0, ties).Select(i => draw.Tie(i, ties)).ToArray());
+    }
+
+    [Test]
+    public void BothCallUpListsHaveRoomForASelectablePlayer()
+    {
+        var view = new NationsLayout(panel, header.BodyTop, 3);
+        var starters = view.ListViewport(false);
+        var candidates = view.ListViewport(true);
+        LayoutAssert.Separate(view.Body, new[] { view.ListHeading(false), starters, view.ListHeading(true), candidates });
+        Assert.That(starters.height, Is.GreaterThanOrEqualTo(view.PlayerHeight));
+        Assert.That(candidates.height, Is.GreaterThanOrEqualTo(view.PlayerHeight));
+        if (panel.width < 350f)
+            Assert.That(starters.yMax, Is.LessThan(candidates.yMin));
+        else
+            Assert.That(starters.xMax, Is.LessThan(candidates.xMin));
+
+        var row = view.PlayerRow(0);
+        LayoutAssert.Inside(new Rect(0f, 0f, starters.width, starters.height), row);
+        var player = new CallUpRow(row);
+        var fields = new[] { player.Name, player.Detail, player.Rating };
+        if (player.Portrait.width > 0f)
+            fields = fields.Append(player.Portrait).ToArray();
+        LayoutAssert.Separate(row, fields);
+        Assert.That(row.height, Is.GreaterThanOrEqualTo(40f));
+        Assert.That(player.Name.width, Is.GreaterThanOrEqualTo(100f));
     }
 }

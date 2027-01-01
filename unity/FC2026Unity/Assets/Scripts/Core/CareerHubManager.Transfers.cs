@@ -96,15 +96,11 @@ namespace FC2026.Core
                 marketCache ??= CareerTransferSystem.GetMarket(save);
                 DrawOffers(view, marketCache, budget);
             }
-
-            if (view.Back.height > 0f && FittedButton(view.Back, "BACK TO CAREER", buttonStyle))
-                CloseTransfers();
         }
 
         private bool DrawTransferTab(TransferLayout view, TransferTab tab, string label)
         {
-            var style = transferTab == tab ? accentButtonStyle : buttonStyle;
-            if (!FittedButton(view.Tab((int)tab), label, style))
+            if (!PageTab(view.Tab((int)tab), label, transferTab == tab))
                 return false;
             SelectTransferTab(tab);
             return true;
@@ -126,8 +122,7 @@ namespace FC2026.Core
                 visibleTargets = null;
                 transferNotice = null;
             }
-            if (FittedButton(view.Option(1, 2), affordableOnly ? "AFFORDABLE" : "ANY PRICE",
-                affordableOnly ? accentButtonStyle : buttonStyle))
+            if (PageTab(view.Option(1, 2), affordableOnly ? "AFFORDABLE" : "ANY PRICE", affordableOnly))
             {
                 affordableOnly = !affordableOnly;
                 visibleTargets = null;

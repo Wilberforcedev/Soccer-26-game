@@ -135,7 +135,7 @@ namespace FC2026.Core
             hubText.fontSize = Mathf.RoundToInt(size);
             hubText.normal.textColor = color;
             hubText.alignment = anchor;
-            GUI.Label(rect, text, hubText);
+            FittedLabel(rect, text, hubText);
         }
 
         private void DrawPortrait(Rect bounds, WorldPlayer player)
@@ -158,29 +158,6 @@ namespace FC2026.Core
 
             InitStyles();
             HubTheme.DrawScreenBackground();
-            if (nationalDraw != null && save != null)
-            {
-                DrawNationsCup();
-                return;
-            }
-            if (showReports && save != null)
-            {
-                DrawMatchReports();
-                return;
-            }
-
-            if (showFacilities && !showHonours && save != null)
-            {
-                DrawFacilities();
-                return;
-            }
-
-            if (academy != null)
-            {
-                DrawAcademy();
-                return;
-            }
-
             var panel = HubTheme.CenteredPanel(820f, 680f, 16f);
             GUI.Box(panel, string.Empty, panelStyle);
 
@@ -191,8 +168,14 @@ namespace FC2026.Core
         {
             // A detail page can sit above its parent. Draw just the top page
             // even when a button changes the selection during this GUI event.
-            if (showHomeScreen)
-                DrawHomeScreen(panel);
+            if (nationalDraw != null && save != null)
+                DrawNationsCup(panel);
+            else if (showReports && save != null)
+                DrawMatchReports(panel);
+            else if (showFacilities && !showHonours && save != null)
+                DrawFacilities(panel);
+            else if (academy != null)
+                DrawAcademy(panel);
             else if (confirmNewCareer)
                 DrawNewCareerConfirmation(panel);
             else if (showLeagueTable)
@@ -215,6 +198,8 @@ namespace FC2026.Core
                 DrawMatchPreview(panel);
             else if (showSettingsScreen)
                 DrawSettingsScreen(panel);
+            else if (showHomeScreen)
+                DrawHomeScreen(panel);
             else if (showClubBrowser || save == null)
                 DrawClubBrowser(panel);
             else
@@ -361,6 +346,9 @@ namespace FC2026.Core
             return GUI.Button(rect, GUIContent.none, hitboxStyle);
         }
 
+        private bool PageTab(Rect rect, string label, bool selected) =>
+            HubTheme.DrawTab(rect, label, selected, buttonStyle, accentButtonStyle);
+
         private static bool FittedButton(Rect rect, string label, GUIStyle style) =>
             HubTheme.FittedButton(rect, label, style);
 
@@ -379,7 +367,7 @@ namespace FC2026.Core
             if (hasSubtitle)
                 FittedLabel(header.Subtitle, subtitle, subtitleStyle ?? cardCaptionStyle);
 
-            HubTheme.Divider(header.Divider, new Color32(0x1B, 0x4D, 0x70, 0xFF));
+            HubTheme.Divider(header.Divider, HubTheme.PanelEdge);
             return header.BodyTop;
         }
 
@@ -410,9 +398,10 @@ namespace FC2026.Core
 
         private void OpenCareerPage(Action openPage, string pageName)
         {
-            showHomeScreen = false;
+            // Keep the launching menu underneath the shortcut for Back.
             if (save == null)
             {
+                showHomeScreen = false;
                 showClubBrowser = true;
                 notice = "Choose a club before opening " + pageName + ".";
                 return;
@@ -458,6 +447,10 @@ namespace FC2026.Core
             academy = null;
             showSettingsScreen = false;
             showClubBrowser = false;
+            showTournamentHub = false;
+            showKitRoom = false;
+            showPlayerDetails = false;
+            selectedPlayer = null;
             showLeagueTable = false;
             showCupCampaign = false;
             showHonours = false;
@@ -476,7 +469,7 @@ namespace FC2026.Core
             if (save.matchweek == 1 && save.season > 1 && !string.IsNullOrEmpty(save.lastSeasonSummary))
                 return save.lastSeasonSummary;
 
-            return "Match saved. Open Results in Career to review it.";
+            return "Match saved. Open Match Reports in Career to review it.";
         }
 
         private bool MatchIsRunning()

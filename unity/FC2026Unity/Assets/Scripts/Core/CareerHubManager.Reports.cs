@@ -5,7 +5,6 @@ namespace FC2026.Core
 {
     public sealed partial class CareerHubManager
     {
-        private const int ReportsPerPage = 3;
         private readonly MatchReviewView reportView = new();
         private bool showReports;
         private int reportIndex;
@@ -25,49 +24,42 @@ namespace FC2026.Core
                 WorldDatabase.GetClub(report.opponentClubId), report.ReadGoals(), portraitCache);
         }
 
-        private void DrawMatchReports()
+        private void DrawMatchReports(Rect panel)
         {
             var reports = save.matchReports;
-            var safe = Screen.safeArea;
-            safe.y = Screen.height - safe.yMax;
-            var report = reports.Length == 0 ? null : reports[reportIndex];
-            var layout = new MatchReviewLayout(safe, report?.goals.Length ?? 0);
+            if (reports.Length == 0)
+            {
+                float top = DrawHeader(panel, "MATCH REPORTS", null, true, () => showReports = false);
+                float inset = HubLayout.Inset(panel);
+                var area = new Rect(panel.x + inset, top, panel.width - 2f * inset, panel.yMax - top);
+                FittedLabel(area, "Play or simulate a club match\nto see its goals and stats here.", noticeStyle);
+                return;
+            }
+
+            var report = reports[reportIndex];
+            string competition = report.cupRound == 0 ? "LEAGUE" : "CUP " + CareerCupSystem.ShortRoundName(report.cupRound);
+            string venue = report.userIsHome ? "HOME" : "AWAY";
+            string tag = report.simulated ? "  •  SIM" : "";
+            string caption = $"S{report.season}  •  WEEK {report.matchweek}  •  {competition}  •  {venue}{tag}";
+            DrawHeader(panel, "MATCH REPORTS", caption, true, () => showReports = false);
+            if (!showReports)
+                return;
+
+            var layout = MatchReviewLayout.ForReports(panel, report.goals.Length);
             int font = reportView.PrepareStyles(layout);
-            GUI.Box(layout.Panel, GUIContent.none, panelStyle);
-            var head = layout.Header;
-            reportView.Label(new Rect(head.x, head.y, head.width * .42f, head.height),
-                report?.simulated == true ? "SIMULATED" : "MATCH REPORTS", font * 1.3f, HubTheme.TextColor, TextAnchor.MiddleLeft);
-
-            if (report == null)
-            {
-                reportView.Label(new Rect(head.x, head.yMax, head.width, layout.Action(4).y - head.yMax),
-                    "Play or simulate a club match to see its goals and stats here.",
-                    font, HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter, true);
-            }
-            else
-            {
-                string competition = report.cupRound == 0 ? "LEAGUE" : "CUP " + CareerCupSystem.ShortRoundName(report.cupRound);
-                string venue = report.userIsHome ? "HOME" : "AWAY";
-                reportView.Label(new Rect(head.x + head.width * .42f, head.y, head.width * .58f, head.height),
-                    $"S{report.season}   •   WEEK {report.matchweek}   •   {competition}   •   {venue}",
-                    font, HubTheme.AccentTextColor, TextAnchor.MiddleRight);
-                var penalties = report.userPenalties == report.opponentPenalties ? null
-                    : $"PENS  {report.userPenalties} – {report.opponentPenalties}";
-                reportView.DrawBody(layout, report.possession, report.userShots, report.opponentShots,
-                    report.userOnTarget, report.opponentOnTarget, report.userTackles, report.opponentTackles, penalties);
-                DrawReportPicker(layout, reports, font);
-            }
-
-            var back = showTournamentHub ? "BACK TO COMPETITIONS" : "BACK TO CAREER";
-            if (GUI.Button(layout.Action(4), back, reportView.Secondary))
-                showReports = false;
+            string penalties = report.userPenalties == report.opponentPenalties ? null
+                : $"PENS  {report.userPenalties} – {report.opponentPenalties}";
+            reportView.DrawBody(layout, report.possession, report.userShots, report.opponentShots,
+                report.userOnTarget, report.opponentOnTarget, report.userTackles, report.opponentTackles, penalties);
+            DrawReportPicker(layout, reports, font);
         }
 
         private void DrawReportPicker(MatchReviewLayout layout, CareerMatchReport[] reports, int font)
         {
-            int page = reportIndex / ReportsPerPage;
-            int start = page * ReportsPerPage;
-            for (int i = 0; i < ReportsPerPage && start + i < reports.Length; i++)
+            int perPage = layout.ActionCount - 1;
+            int page = reportIndex / perPage;
+            int start = page * perPage;
+            for (int i = 0; i < perPage && start + i < reports.Length; i++)
             {
                 int index = start + i;
                 var row = layout.Action(i);
@@ -85,7 +77,7 @@ namespace FC2026.Core
                 float score = row.width * .24f;
                 float width = row.width - badge - score;
                 reportView.Label(new Rect(row.x, row.y, badge, row.height), result, font * 1.12f, color);
-                reportView.Label(new Rect(row.x + badge, row.y, width, row.height * .54f),
+                reportView.Label(new Rect(row.x + badge, row.y, width, row.height * .52f),
                     opponent.Name, font, HubTheme.TextColor, TextAnchor.MiddleLeft);
                 string tag = report.cupRound == 0 ? "LGE" : "CUP " + CareerCupSystem.ShortRoundName(report.cupRound);
                 if (report.simulated)
@@ -99,21 +91,22 @@ namespace FC2026.Core
                     SelectReport(index);
             }
 
-            int pages = (reports.Length + ReportsPerPage - 1) / ReportsPerPage;
-            var pager = layout.Action(3);
+            int pages = (reports.Length + perPage - 1) / perPage;
+            var pager = layout.Action(perPage);
             if (pages == 1)
             {
                 reportView.Label(pager, "YOUR TEAM ON THE LEFT", font - 1, HubTheme.SecondaryTextColor);
                 return;
             }
             float w = pager.width * .37f;
-            if (page > 0 && GUI.Button(new Rect(pager.x, pager.y, w, pager.height), "NEWER", reportView.Secondary))
-                SelectReport(start - ReportsPerPage);
+            var newer = new Rect(pager.x, pager.y, w, pager.height);
+            var older = new Rect(pager.xMax - w, pager.y, w, pager.height);
+            if (page > 0 && FittedButton(newer, w < 60f ? "‹" : "NEWER", reportView.Secondary))
+                SelectReport(start - perPage);
             reportView.Label(new Rect(pager.x + w, pager.y, pager.width - 2f * w, pager.height),
                 $"{page + 1}/{pages}", font, HubTheme.TextColor);
-            if (page + 1 < pages &&
-                GUI.Button(new Rect(pager.xMax - w, pager.y, w, pager.height), "OLDER", reportView.Secondary))
-                SelectReport(start + ReportsPerPage);
+            if (page + 1 < pages && FittedButton(older, w < 60f ? "›" : "OLDER", reportView.Secondary))
+                SelectReport(start + perPage);
         }
     }
 }

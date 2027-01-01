@@ -74,14 +74,11 @@ public sealed class HubLayoutTests
             regions.Add(view.Record);
             regions.Add(view.Season);
             Assert.That(view.Fixture.height, Is.GreaterThanOrEqualTo(140f));
-            for (int i = 0; i < 4; i++)
-                regions.Add(view.Tab(i));
             if (height >= 600)
                 regions.Add(view.Transfer);
         }
         regions.AddRange(new[] { header.Back, header.Title, header.Subtitle, header.Divider });
-        int count = view.Compact ? 8 : 6;
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < 8; i++)
         {
             var button = view.Action(i);
             Assert.That(button.height, Is.GreaterThanOrEqualTo(36f));
@@ -101,10 +98,11 @@ public sealed class HubLayoutTests
         var panel = new Rect(38, 25, width, height);
         var header = new HubHeaderLayout(panel, true, false);
         var view = new SettingsLayout(panel, header.BodyTop, 5);
-        var regions = new List<Rect> { header.Back, header.Title, header.Divider, view.Back };
+        var regions = new List<Rect> { header.Back, header.Title, header.Divider };
         if (view.PageCount > 1)
         {
             regions.Add(view.Previous);
+                regions.Add(view.Page);
             regions.Add(view.Next);
             Assert.That(view.Previous.width, Is.GreaterThanOrEqualTo(44f));
         }
@@ -117,5 +115,53 @@ public sealed class HubLayoutTests
             regions.Add(card);
         }
         LayoutAssert.Separate(panel, regions);
+    }
+
+    [TestCase(448, 208)]
+    [TestCase(382, 228)]
+    [TestCase(536, 268)]
+    [TestCase(272, 458)]
+    [TestCase(288, 536)]
+    [TestCase(680, 500)]
+    [TestCase(820, 680)]
+    public void CareerPagesAlignWithTheSameHeader(int width, int height)
+    {
+        var panel = new Rect(39, 16, width, height);
+        var header = new HubHeaderLayout(panel, true, true);
+        var top = header.BodyTop;
+        var areas = new[]
+        {
+            new DashboardLayout(panel, top, true).Notice,
+            new CompetitionLayout(panel, top).Body,
+            new FacilityLayout(panel).Body,
+            new NationsLayout(panel, top, 4).Body,
+            new PlayerProfileLayout(panel, true, 6).Viewport,
+            new SettingsLayout(panel, top, 5).Card(0),
+            new SquadLayout(panel, top).Body,
+            new TransferLayout(panel, top).List,
+            new ClubBrowserLayout(panel, top, true).Viewport
+        };
+        var footer = HubLayout.Footer(panel);
+        var actions = new[]
+        {
+            new AcademyLayout(panel).Promote,
+            new FacilityLayout(panel).Action(1, 2),
+            new NationsLayout(panel, top, 4).Action(3),
+            new PlayerProfileLayout(panel, true, 6).Action(2),
+            new SquadLayout(panel, top).Footer(0)
+        };
+        foreach (var action in actions)
+        {
+            LayoutAssert.Inside(footer, action);
+            Assert.That(action.height, Is.EqualTo(footer.height).Within(.001f));
+        }
+
+        foreach (var area in areas)
+        {
+            LayoutAssert.Inside(panel, area);
+            Assert.That(area.x, Is.EqualTo(header.Divider.x).Within(.001f));
+            Assert.That(area.xMax, Is.EqualTo(header.Divider.xMax).Within(.001f));
+            Assert.That(area.y, Is.GreaterThanOrEqualTo(top));
+        }
     }
 }

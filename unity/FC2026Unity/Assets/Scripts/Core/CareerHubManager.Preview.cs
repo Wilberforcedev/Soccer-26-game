@@ -16,24 +16,25 @@ namespace FC2026.Core
                 StartQuickMatch();
                 return;
             }
-            showHomeScreen = false;
             showMatchPreview = true;
         }
 
         private void DrawMatchPreview(Rect panel)
         {
-            var x = panel.x + 24f;
-            var width = panel.width - 48f;
+            float inset = HubLayout.Inset(panel);
+            float x = panel.x + inset;
+            float width = panel.width - 2f * inset;
             var next = CareerLeagueSystem.GetNextFixture(save);
             var userClub = CareerLeagueSystem.GetManagedClub(save);
             var opponent = WorldDatabase.GetClub(next.OpponentClubId);
             var compact = panel.height < 440f || width < 520f;
             var headerY = DrawHeader(panel, clubSimulation == null ? "MATCH PREVIEW" : "SIMULATE MATCH?",
-                null, true, CloseMatchPreview);
+                null, true, BackFromPreview);
             if (!showMatchPreview)
                 return;
 
-            var footerY = panel.yMax - (compact ? 56f : 66f);
+            var footer = HubLayout.Footer(panel);
+            var footerY = footer.y;
             var heroHeight = footerY - headerY - (compact ? 46f : 64f);
             var hero = new Rect(x, headerY, width, heroHeight);
             GUI.Box(hero, GUIContent.none, heroCardStyle);
@@ -42,7 +43,7 @@ namespace FC2026.Core
             var venueHeight = hero.height < 76f ? 20f : shortCard ? 30f : 44f;
             if (hero.height < 110f)
             {
-                GUI.Label(new Rect(hero.x + 6f, hero.y, hero.width - 12f, hero.height - venueHeight),
+                FittedLabel(new Rect(hero.x + 6f, hero.y, hero.width - 12f, hero.height - venueHeight),
                     $"{userClub?.Name}   vs   {opponent?.Name}", matchTeamStyle);
             }
             else
@@ -59,7 +60,7 @@ namespace FC2026.Core
                 DrawPreviewTeam(hero.x, blockTop, sideWidth, crestSize, nameHeight, userClub, tactics);
                 DrawPreviewTeam(hero.xMax - sideWidth, blockTop, sideWidth, crestSize, nameHeight, opponent, strength);
                 var vsRect = new Rect(hero.x + sideWidth, blockTop, hero.width - sideWidth * 2f, crestSize);
-                GUI.Label(vsRect, "VS", matchVsStyle);
+                FittedLabel(vsRect, "VS", matchVsStyle);
             }
 
             var competition = next.Kind == CareerFixtureKind.Cup
@@ -72,13 +73,13 @@ namespace FC2026.Core
                 : $"WEEK {save.matchweek}";
             var venueY = hero.yMax - venueHeight;
             HubTheme.Divider(new Rect(hero.x + 16f, venueY, hero.width - 32f, 1f),
-                new Color32(0x2A, 0x6C, 0x94, 0xFF));
-            GUI.Label(new Rect(hero.x + 8f, venueY, hero.width - 16f, venueHeight),
+                HubTheme.CardDivider);
+            FittedLabel(new Rect(hero.x + 8f, venueY, hero.width - 16f, venueHeight),
                 width < 520f ? $"{competition}  •  {round}  •  {venue}"
                     : $"{competition}  •  {round}  •  {venue}  •  {stadiumName}", noticeStyle);
 
             var chipY = hero.yMax + 8f;
-            DrawPreviewActions(x, footerY, width, compact ? 44f : 50f);
+            DrawPreviewActions(footer, HubLayout.Gap(panel));
             if (!showMatchPreview)
                 return;
             if (clubSimulation != null || simulationError)
@@ -88,7 +89,7 @@ namespace FC2026.Core
                     : clubSimulation.ClosesNationsCup ? "Save and end the season? The Nations Cup will close."
                     : clubSimulation.EndsSeason ? "Save this result and start the next season?"
                     : "Save this result and advance your career?";
-                GUI.Label(new Rect(x, hero.yMax, width, footerY - hero.yMax), prompt, noticeStyle);
+                FittedLabel(new Rect(x, hero.yMax, width, footerY - hero.yMax), prompt, noticeStyle);
                 return;
             }
 
@@ -119,21 +120,18 @@ namespace FC2026.Core
                 HubTheme.Crest(crest, ToColor32(club.PrimaryColor), ToColor32(club.SecondaryColor),
                     club.ShortName, HubTheme.ResponsiveFontSize(56f, 10, 18));
             var name = new Rect(x + 6f, crest.yMax + 4f, width - 12f, nameHeight);
-            GUI.Label(name, club?.Name ?? "TBC", matchTeamStyle);
-            GUI.Label(new Rect(name.x, name.yMax, name.width, 18f), detail, cardCaptionStyle);
+            FittedLabel(name, club?.Name ?? "TBC", matchTeamStyle);
+            FittedLabel(new Rect(name.x, name.yMax, name.width, 18f), detail, cardCaptionStyle);
         }
 
-        private void DrawPreviewActions(float x, float y, float width, float height)
+        private void DrawPreviewActions(Rect footer, float gap)
         {
-            const float gap = 8f;
-            bool narrow = width < 390f;
-            float size = narrow ? (width - gap) / 2f : (width - 2f * gap) / 3f;
-            var right = new Rect(x + width - size, y, size, height);
+            var left = HubLayout.Cell(footer, 0, 2, 1, gap);
+            var right = HubLayout.Cell(footer, 1, 2, 1, gap);
             if (clubSimulation != null)
             {
-                // Confirm occupies the kick-off slot, away from the initial tap.
-                if (GUI.Button(new Rect(x, y, width - size - gap, height),
-                    simulationError ? "RELOAD" : "CANCEL", buttonStyle))
+                // A second tap on Simulate must never confirm the result.
+                if (FittedButton(left, simulationError ? "RELOAD" : "CANCEL", buttonStyle))
                 {
                     if (simulationError)
                     {
@@ -141,29 +139,34 @@ namespace FC2026.Core
                         showHomeScreen = save == null;
                         return;
                     }
-                    clubSimulation = null;
-                    simulationError = false;
+                    BackFromPreview();
                     return;
                 }
-                if (GUI.Button(right, simulationError ? "RETRY" : "CONFIRM", primaryButtonStyle))
+                if (FittedButton(right, simulationError ? "RETRY" : "CONFIRM", primaryButtonStyle))
                     ConfirmClubSimulation();
                 return;
             }
 
-            if (!narrow && GUI.Button(new Rect(x, y, size, height), "BACK", buttonStyle))
-            {
-                CloseMatchPreview();
-                return;
-            }
-            if (GUI.Button(new Rect(right.x - size - gap, y, size, height), "SIMULATE", accentButtonStyle))
+            if (FittedButton(left, "SIMULATE", buttonStyle))
             {
                 BeginClubSimulation();
                 return;
             }
-            if (GUI.Button(right, "KICK OFF", primaryButtonStyle))
+            if (FittedButton(right, "KICK OFF", primaryButtonStyle))
             {
                 CloseMatchPreview();
                 StartQuickMatch();
+            }
+        }
+
+        private void BackFromPreview()
+        {
+            if (clubSimulation == null)
+                CloseMatchPreview();
+            else
+            {
+                clubSimulation = null;
+                simulationError = false;
             }
         }
 

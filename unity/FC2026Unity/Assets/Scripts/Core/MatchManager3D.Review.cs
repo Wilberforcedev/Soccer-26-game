@@ -96,7 +96,7 @@ namespace FC2026.Core
                 review.Label(prompt, confirmRestart ? "The score, goals and match clock will reset."
                     : "Leave without recording this result in your career?", font, HubTheme.TextColor,
                     TextAnchor.MiddleCenter, true);
-                if (GUI.Button(layout.Action(3), confirmRestart ? "RESTART MATCH" : "LEAVE MATCH", review.Danger))
+                if (HubTheme.FittedButton(layout.Action(3), confirmRestart ? "RESTART MATCH" : "LEAVE MATCH", review.Danger))
                 {
                     if (confirmRestart)
                         RestartMatch();
@@ -104,25 +104,25 @@ namespace FC2026.Core
                         AbandonMatch();
                     return;
                 }
-                if (GUI.Button(layout.Action(4), "CANCEL", review.Secondary))
+                if (HubTheme.FittedButton(layout.Action(4), "CANCEL", review.Secondary))
                     confirmRestart = confirmAbandon = false;
                 return;
             }
 
-            if (GUI.Button(layout.Action(0), "RESUME MATCH", review.Primary))
+            if (HubTheme.FittedButton(layout.Action(0), "RESUME MATCH", review.Primary))
                 ResumeMatch();
-            if (GUI.Button(layout.Action(1), "TACTIC   " + TacticName(selectedTactic), review.Secondary))
+            if (HubTheme.FittedButton(layout.Action(1), "TACTIC   " + TacticName(selectedTactic), review.Secondary))
                 ApplyHomeTactic((MatchTacticPreset)(((int)selectedTactic + 1) % 3));
-            if (GUI.Button(layout.Action(2), "OPPONENT   " + selectedDifficulty.ToString().ToUpperInvariant(), review.Secondary))
+            if (HubTheme.FittedButton(layout.Action(2), "OPPONENT   " + selectedDifficulty.ToString().ToUpperInvariant(), review.Secondary))
                 ApplyCpuDifficulty((MatchDifficultyPreset)(((int)selectedDifficulty + 1) % 3));
-            if (GUI.Button(layout.Action(3), "TEAMMATES   " + selectedTeammateDifficulty.ToString().ToUpperInvariant(), review.Secondary))
+            if (HubTheme.FittedButton(layout.Action(3), "TEAMMATES   " + selectedTeammateDifficulty.ToString().ToUpperInvariant(), review.Secondary))
                 ApplyTeammateCpuDifficulty((MatchDifficultyPreset)(((int)selectedTeammateDifficulty + 1) % 3));
             var action = layout.Action(4);
             action.width = (action.width - layout.Gap) * .5f;
-            if (GUI.Button(action, "RESTART", review.Secondary))
+            if (HubTheme.FittedButton(action, "RESTART", review.Secondary))
                 confirmRestart = true;
             action.x += action.width + layout.Gap;
-            if (GUI.Button(action, "LEAVE", review.Secondary))
+            if (HubTheme.FittedButton(action, "LEAVE", review.Secondary))
                 confirmAbandon = true;
         }
 
@@ -133,11 +133,10 @@ namespace FC2026.Core
             {
                 var tactic = (MatchTacticPreset)i;
                 bool selected = tactic == selectedTactic;
-                if (GUI.Button(layout.Action(i + 1), (selected ? "✓  " : "") + TacticName(tactic),
-                    selected ? review.Primary : review.Secondary))
+                if (review.Tab(layout.Action(i + 1), TacticName(tactic), selected))
                     ApplyHomeTactic(tactic);
             }
-            if (GUI.Button(layout.Action(4), "START SECOND HALF", review.Primary))
+            if (HubTheme.FittedButton(layout.Action(4), "START SECOND HALF", review.Primary))
                 BeginSecondHalf();
         }
 
@@ -149,7 +148,8 @@ namespace FC2026.Core
                 message.yMax = layout.Action(2).yMax;
                 review.Label(message, confirmAbandon ? "Leave without saving this result?" : resultSaveError,
                     font, HubTheme.WarningColor, TextAnchor.MiddleCenter, true);
-                if (GUI.Button(layout.Action(3), confirmAbandon ? "CANCEL" : "TRY AGAIN", review.Primary))
+                if (HubTheme.FittedButton(layout.Action(3), confirmAbandon ? "CANCEL" : "TRY AGAIN",
+                    confirmAbandon ? review.Secondary : review.Primary))
                 {
                     if (confirmAbandon)
                         confirmAbandon = false;
@@ -157,7 +157,7 @@ namespace FC2026.Core
                         CompleteCareerMatch();
                     return;
                 }
-                if (GUI.Button(layout.Action(4), confirmAbandon ? "DISCARD RESULT" : "LEAVE", review.Danger))
+                if (HubTheme.FittedButton(layout.Action(4), confirmAbandon ? "DISCARD RESULT" : "LEAVE", review.Danger))
                 {
                     if (confirmAbandon)
                         CompleteCareerMatch(false);
@@ -185,7 +185,7 @@ namespace FC2026.Core
             }
             var returnLabel = nationalMatch != null ? "SAVE CUP RESULT"
                 : careerSave == null ? "RETURN TO MENU" : "SAVE RESULT & RETURN";
-            if (GUI.Button(layout.Action(4), returnLabel, review.Primary))
+            if (HubTheme.FittedButton(layout.Action(4), returnLabel, review.Primary))
                 CompleteCareerMatch();
         }
     }

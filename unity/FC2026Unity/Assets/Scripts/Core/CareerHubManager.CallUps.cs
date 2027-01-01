@@ -39,17 +39,19 @@ namespace FC2026.Core
 
         private void DrawCallUps(NationsLayout view)
         {
-            var player = nationalDraft[selectedSlot];
             int chosen = DrawNationalList(view, false, nationalDraft, ref starterScroll,
                 automaticXI ? "AUTO XI   •   4-3-3" : "YOUR XI   •   4-3-3");
             if (chosen >= 0)
             {
                 selectedSlot = chosen;
                 UpdateCandidates();
-                player = nationalDraft[selectedSlot];
             }
-            int replace = DrawNationalList(view, true, nationalOptions, ref candidateScroll,
-                $"{PositionLabel(player.Position)}   •   {nationalOptions.Length} OPTIONS   •   {(myClubOnly ? "MY CLUB" : "ALL CLUBS")}");
+
+            var player = nationalDraft[selectedSlot];
+            string options = $"{PositionLabel(player.Position)}  •  {nationalOptions.Length} OPTIONS";
+            if (view.ListHeading(true).width >= 255f)
+                options += myClubOnly ? "  •  MY CLUB" : "  •  ALL CLUBS";
+            int replace = DrawNationalList(view, true, nationalOptions, ref candidateScroll, options);
             if (replace >= 0)
             {
                 var next = CareerTransferSystem.Clone(nationalOptions[replace]);
@@ -57,23 +59,26 @@ namespace FC2026.Core
                 nationalDraft[selectedSlot] = next;
                 automaticXI = false;
                 UpdateCandidates();
-                nationalNotice = $"{next.Name} replaces {player.Name}. Save XI to confirm.";
+                nationalNotice = $"{next.Name} selected. Save XI to confirm.";
             }
 
-            NationalMessage(view, "Choose a starter on the left, then a replacement on the right.");
-            if (GUI.Button(view.Action(0, 3), "AUTO XI", nationalButton))
+            NationalMessage(view, "Pick a starter, then a replacement.");
+            if (FittedButton(view.Action(0), "AUTO XI", buttonStyle))
             {
                 nationalDraft = Selection.Lineup(nationalPool);
                 automaticXI = true;
                 UpdateCandidates();
-                nationalNotice = "Best available XI selected. Save XI to confirm.";
+                nationalNotice = "Auto XI selected. Save XI to confirm.";
             }
-            if (GUI.Button(view.Action(1, 3), myClubOnly ? "SHOW ALL CLUBS" : "MY CLUB ONLY", nationalButton))
+            var filter = view.Action(1);
+            string label = filter.width < 120f ? (myClubOnly ? "SHOW ALL" : "MY CLUB")
+                : (myClubOnly ? "SHOW ALL CLUBS" : "MY CLUB ONLY");
+            if (PageTab(filter, label, myClubOnly))
             {
                 myClubOnly = !myClubOnly;
                 UpdateCandidates();
             }
-            if (GUI.Button(view.Action(2, 3), "SAVE XI", nationalPrimary))
+            if (FittedButton(view.Action(2), "SAVE XI", primaryButtonStyle))
             {
                 var ids = automaticXI ? Array.Empty<string>() : nationalDraft.Select(p => p.Id).ToArray();
                 if (Cup.SaveStarters(save, ids, CareerSaveSystem.Save))
@@ -84,7 +89,7 @@ namespace FC2026.Core
                 else
                 {
                     nationalError = true;
-                    nationalNotice = "Selection could not be saved. Your changes are still here.";
+                    nationalNotice = "Save failed. Your XI is still here.";
                 }
             }
         }
@@ -92,42 +97,37 @@ namespace FC2026.Core
         private int DrawNationalList(NationsLayout view, bool candidates, WorldPlayer[] list,
             ref Vector2 scroll, string heading)
         {
-            var area = view.Players(candidates);
-            var title = new Rect(area.x, area.y, area.width, view.HeadingHeight);
-            HubLabel(Section(title, 0f, .84f), heading, view.Font, HubTheme.AccentTextColor);
-            HubLabel(Section(title, .84f, .16f), "OVR", view.Font, HubTheme.SecondaryTextColor, TextAnchor.MiddleCenter);
-            var viewport = new Rect(area.x, title.yMax, area.width, area.height - title.height);
+            var title = view.ListHeading(candidates);
+            var viewport = view.ListViewport(candidates);
+            float width = view.PlayerWidth;
+            FittedLabel(new Rect(title.x + 4f, title.y, width - 40f, title.height), heading, cardTitleStyle);
+            FittedLabel(new Rect(title.x + width - 34f, title.y, 32f, title.height), "OVR", noticeStyle);
             if (list.Length == 0)
             {
-                HubLabel(viewport, "No other eligible players", view.Font, HubTheme.SecondaryTextColor,
-                    TextAnchor.MiddleCenter);
+                FittedLabel(viewport, "No other eligible players", noticeStyle);
                 return -1;
             }
 
             int selected = -1;
-            float width = area.width - 20f, stride = view.PlayerHeight;
+            float stride = view.PlayerHeight;
             scroll = GUI.BeginScrollView(viewport, scroll, new Rect(0f, 0f, width, list.Length * stride));
             int start = Mathf.Max(0, Mathf.FloorToInt(scroll.y / stride));
             int end = Mathf.Min(list.Length, Mathf.CeilToInt((scroll.y + viewport.height) / stride));
             for (int i = start; i < end; i++)
             {
                 var p = list[i];
-                var row = new Rect(0, i * stride, width, stride - 2f);
+                var row = view.PlayerRow(i);
+                var cells = new CallUpRow(row);
                 bool active = !candidates && i == selectedSlot;
                 GUI.Box(row, GUIContent.none, active ? heroCardStyle : cardStyle);
-                float size = Mathf.Min(row.height - 6f, width * .16f);
-                DrawPortrait(new Rect(4f, row.center.y - size / 2f, size, size), p);
-                float textX = 9f + size;
-                var name = new Rect(textX, row.y, width * .84f - textX, row.height * .54f);
-                HubLabel(name, p.Name, view.Font, active ? HubTheme.AccentTextColor : HubTheme.TextColor);
-                var club = WorldDatabase.GetClub(p.ClubId);
-                string team = club?.ShortName ?? "Free agent";
+                if (cells.Portrait.width > 0f)
+                    DrawPortrait(cells.Portrait, p);
+                FittedLabel(cells.Name, p.Name, active ? highlightStyle : tileLabelStyle);
+                string team = WorldDatabase.GetClub(p.ClubId)?.ShortName ?? "Free agent";
                 string role = candidates ? $"AGE {p.Age}" : $"#{i + 1}  {PositionLabel(p.Position)}";
-                HubLabel(new Rect(name.x, name.yMax, name.width, row.height * .44f),
-                    $"{role}   •   {team}", view.Font - 1,
-                    p.ClubId == save.managedClubId ? HubTheme.GoldTextColor : HubTheme.SecondaryTextColor);
-                HubLabel(Section(row, .84f, .14f), p.Overall.ToString(), view.Font * 1.12f,
-                    HubTheme.TextColor, TextAnchor.MiddleCenter);
+                FittedLabel(cells.Detail, $"{role}  •  {team}",
+                    p.ClubId == save.managedClubId ? highlightStyle : cardCaptionStyle);
+                FittedLabel(cells.Rating, p.Overall.ToString(), matchTeamStyle);
                 if (GUI.Button(row, GUIContent.none, hitboxStyle))
                     selected = i;
             }

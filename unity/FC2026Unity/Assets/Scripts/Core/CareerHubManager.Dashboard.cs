@@ -40,15 +40,6 @@ namespace FC2026.Core
                 HubTheme.Chip(view.Budget, budget, HubTheme.GoldTextColor, font);
                 HubTheme.Chip(view.Record, record, HubTheme.AccentTextColor, font);
 
-                if (FittedButton(view.Tab(0), "RESULTS", accentButtonStyle))
-                    OpenMatchReports();
-                if (FittedButton(view.Tab(1), "STANDINGS", buttonStyle))
-                    OpenLeagueTable();
-                if (FittedButton(view.Tab(2), "TRANSFERS", buttonStyle))
-                    OpenTransfers();
-                if (FittedButton(view.Tab(3), "SQUAD", buttonStyle))
-                    showSquadManagement = true;
-
                 DrawSeasonCard(view.Season, club, league, position, ranked);
                 DrawNextFixtureCard(view.Fixture, next);
                 if (view.Transfer.height > 0f)
@@ -72,40 +63,18 @@ namespace FC2026.Core
                 if (FittedButton(view.Fixture, $"{play}\n{round}  •  {venue} {opponent.Name}", primaryButtonStyle))
                     OpenMatchPreview();
             }
-
-            if (FittedButton(view.Action(0), "RESULTS", accentButtonStyle))
-                OpenMatchReports();
-            var table = view.Action(1);
-            if (FittedButton(table, table.width < 120f ? "TABLE" : "STANDINGS", buttonStyle))
-                OpenLeagueTable();
         }
 
         private void DrawClubActions(DashboardLayout view)
         {
-            // In compact mode Results and Standings occupy the first two cells.
-            bool Action(int index, string glyph, string title, string shortTitle)
-            {
-                if (!view.Compact)
-                    return DrawMenuTile(view.Action(index), glyph, title);
-
-                var cell = view.Action(index + 2);
-                return FittedButton(cell, cell.width < 144f ? shortTitle : title, buttonStyle);
-            }
-
-            if (Action(0, "S", "SQUAD & TACTICS", "SQUAD"))
-                showSquadManagement = true;
-            if (Action(1, "M", "PLAYER MARKET", "MARKET"))
-                OpenTransfers();
-            if (Action(2, "T", "TOURNAMENTS", "COMPETE"))
-                showTournamentHub = true;
-            if (Action(3, "K", "KIT ROOM", "KITS"))
-            {
-                selectedKitSlot = 0;
-                showKitRoom = true;
-            }
-            if (Action(4, "H", "MY CLUB", "MY CLUB"))
+            DrawCareerShortcuts(view.Action(0), view.Action(1), view.Action(2), view.Action(3), view.Compact);
+            if (MenuAction(view.Action(4), "R", "MATCH REPORTS", view.Compact, "REPORTS"))
+                OpenMatchReports();
+            if (MenuAction(view.Action(5), "L", "STANDINGS", view.Compact))
+                OpenLeagueTable();
+            if (MenuAction(view.Action(6), "F", "FACILITIES", view.Compact))
                 OpenFacilities();
-            if (Action(5, "W", "BROWSE WORLD", "WORLD"))
+            if (MenuAction(view.Action(7), "W", "BROWSE WORLD", view.Compact, "WORLD"))
             {
                 browserCountryId = string.Empty;
                 showClubBrowser = true;
@@ -136,7 +105,7 @@ namespace FC2026.Core
 
             var statsY = card.y + pad + Mathf.Max(68f, 26f + crestSize) + 6f;
             HubTheme.Divider(new Rect(card.x + pad, statsY, card.width - pad * 2f, 1f),
-                new Color32(0x2A, 0x6C, 0x94, 0xFF));
+                HubTheme.CardDivider);
             statsY += 8f;
             var statWidth = (card.width - pad * 2f) / 3f;
             DrawCardStat(new Rect(card.x + pad, statsY, statWidth, 44f), "BUDGET",

@@ -1,38 +1,53 @@
+using System.Collections.Generic;
 using FC2026.Core;
 using NUnit.Framework;
 using UnityEngine;
 
 public sealed class AcademyLayoutTests
 {
+    [TestCase(22, 18, 448, 208)]
+    [TestCase(37, 18, 382, 228)]
+    [TestCase(22, 18, 272, 458)]
+    [TestCase(22, 18, 288, 536)]
+    [TestCase(10, 10, 536, 268)]
     [TestCase(10, 10, 548, 300)]
     [TestCase(57, 22, 730, 337)]
     [TestCase(42, 109, 940, 550)]
     [TestCase(490, 265, 940, 550)]
+    [TestCase(150, 65, 820, 680)]
     public void IntakeKeepsChoicesAndConfirmationInsideTheSafePanel(int x, int y, int width, int height)
     {
         var panel = new Rect(x, y, width, height);
-        var layout = new AcademyLayout(panel);
-        CheckAreas(panel, layout.Header, layout.List, layout.Details, layout.Back, layout.Promote);
-        CheckAreas(layout.List, layout.Row(0), layout.Row(1), layout.Row(2), layout.Row(3));
-        CheckAreas(layout.Details, layout.Identity, layout.Terms, layout.Hint,
-            layout.Attribute(0), layout.Attribute(1), layout.Attribute(2),
-            layout.Attribute(3), layout.Attribute(4), layout.Attribute(5));
-        Assert.That(layout.Row(0).height, Is.GreaterThanOrEqualTo(40f));
-        Assert.That(layout.Promote.height, Is.GreaterThanOrEqualTo(40f));
-        Assert.That(layout.Back.height, Is.GreaterThanOrEqualTo(40f));
-    }
-
-    private static void CheckAreas(Rect container, params Rect[] areas)
-    {
-        for (int i = 0; i < areas.Length; i++)
+        var header = new HubHeaderLayout(panel, true, true);
+        var intake = new AcademyLayout(panel);
+        foreach (bool confirming in new[] { false, true })
         {
-            var area = areas[i];
-            Assert.That(area.width > 0f && area.height > 0f, Is.True);
-            Assert.That(area.xMin >= container.xMin - .001f && area.xMax <= container.xMax + .001f &&
-                        area.yMin >= container.yMin - .001f && area.yMax <= container.yMax + .001f,
-                        Is.True, $"{area} outside {container}");
-            for (int j = 0; j < i; j++)
-                Assert.That(area.Overlaps(areas[j]), Is.False, $"{area} overlaps {areas[j]}");
+            var view = new AcademyLayout(panel, confirming);
+            var regions = new List<Rect> { header.Back, header.Title, header.Subtitle, header.Divider,
+                view.Details, view.Promote };
+            Assert.That(view.Promote.height, Is.GreaterThanOrEqualTo(40f));
+            if (confirming)
+            {
+                regions.Add(view.Cancel);
+                Assert.That(view.Promote.Overlaps(intake.Promote), Is.False);
+            }
+            else if (view.ShowList)
+            {
+                regions.Add(view.List);
+                LayoutAssert.Separate(view.List, new[] { view.Row(0), view.Row(1), view.Row(2), view.Row(3) });
+                Assert.That(view.Row(0).height, Is.GreaterThanOrEqualTo(40f));
+            }
+            else
+            {
+                regions.AddRange(new[] { view.Previous, view.Page, view.Next });
+                Assert.That(view.Previous.width, Is.GreaterThanOrEqualTo(40f));
+                Assert.That(view.Next.width, Is.GreaterThanOrEqualTo(40f));
+            }
+            LayoutAssert.Separate(panel, regions);
+            LayoutAssert.Separate(view.Details, new[] { view.Identity, view.Terms, view.Hint,
+                view.Attribute(0), view.Attribute(1), view.Attribute(2),
+                view.Attribute(3), view.Attribute(4), view.Attribute(5) });
+            Assert.That(view.Attribute(0).height, Is.GreaterThanOrEqualTo(14f));
         }
     }
 }

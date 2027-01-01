@@ -26,7 +26,7 @@ public sealed class SquadLayoutTests
             controls.Add(view.Formation(i));
         for (int i = 0; i < CareerFormationSystem.TacticalStyles.Length; i++)
             controls.Add(view.Mentality(i));
-        int actions = view.CanShowPitch ? 4 : 3;
+        int actions = view.CanShowPitch ? 3 : 2;
         for (int i = 0; i < actions; i++)
             controls.Add(view.Footer(i));
         foreach (var button in controls)

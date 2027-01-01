@@ -35,14 +35,14 @@ namespace FC2026.Core
             for (int i = 0; i < CareerFormationSystem.FormationIds.Length; i++)
             {
                 var id = CareerFormationSystem.FormationIds[i];
-                if (FittedButton(view.Formation(i), id, id == formation ? accentButtonStyle : buttonStyle))
+                if (PageTab(view.Formation(i), id, id == formation))
                     SaveSquadTactics(id, mentality);
             }
             for (int i = 0; i < CareerFormationSystem.TacticalStyles.Length; i++)
             {
                 var style = CareerFormationSystem.TacticalStyles[i];
                 string label = view.SingleRow ? style.Substring(0, 3).ToUpperInvariant() : style;
-                if (FittedButton(view.Mentality(i), label, style == mentality ? accentButtonStyle : buttonStyle))
+                if (PageTab(view.Mentality(i), label, style == mentality))
                     SaveSquadTactics(formation, style);
             }
 
@@ -51,20 +51,15 @@ namespace FC2026.Core
             else
                 DrawSquadList(view.Body, squad);
 
-            if (FittedButton(view.Footer(0), "BACK", buttonStyle))
-                CloseSquad();
-            if (FittedButton(view.Footer(1), "ACADEMY", accentButtonStyle))
+            if (FittedButton(view.Footer(0), "ACADEMY", buttonStyle))
             {
                 tacticsSaveFailed = false;
                 OpenAcademy();
             }
-            if (view.CanShowPitch && FittedButton(view.Footer(2), squadListView ? "PITCH VIEW" : "LIST VIEW", buttonStyle))
+            if (view.CanShowPitch && FittedButton(view.Footer(1), squadListView ? "PITCH VIEW" : "LIST VIEW", buttonStyle))
                 squadListView = !squadListView;
-            if (FittedButton(view.Footer(view.CanShowPitch ? 3 : 2), "TABLE", buttonStyle))
-            {
-                CloseSquad();
+            if (FittedButton(view.Footer(view.CanShowPitch ? 2 : 1), "STANDINGS", buttonStyle))
                 OpenLeagueTable();
-            }
         }
 
         private void SaveSquadTactics(string formation, string style)

@@ -24,7 +24,7 @@ namespace FC2026.Core
         private static Texture2D stageGlow;
         private static Texture2D vignette;
         private static GUIStyle chipStyle;
-        private static int chipStyleFontSize = -1;
+        private static GUIStyle crestStyle;
 
         public static readonly Color32 TextColor = C(0xEA, 0xF3, 0xFB);
         public static readonly Color32 SecondaryTextColor = C(0x93, 0xAC, 0xC3);
@@ -42,7 +42,8 @@ namespace FC2026.Core
 
         private static readonly Color32 PanelTop = C(0x0A, 0x1B, 0x30);
         private static readonly Color32 PanelBottom = C(0x05, 0x0E, 0x1B);
-        private static readonly Color32 PanelEdge = C(0x1B, 0x4D, 0x70);
+        internal static readonly Color32 CardDivider = C(0x2A, 0x6C, 0x94);
+        internal static readonly Color32 PanelEdge = C(0x1B, 0x4D, 0x70);
         private static readonly Color32 CardTop = C(0x0B, 0x1F, 0x36);
         private static readonly Color32 CardBottom = C(0x08, 0x15, 0x25);
         private static readonly Color32 CardEdge = C(0x17, 0x44, 0x62);
@@ -57,14 +58,14 @@ namespace FC2026.Core
         private static readonly Color32 SecondaryHoverTop = C(0x15, 0x37, 0x58);
         private static readonly Color32 SecondaryActiveTop = C(0x0A, 0x1B, 0x2D);
         private static readonly Color32 PrimaryTop = C(0x1B, 0xC8, 0xF6);
-        private static readonly Color32 PrimaryBottom = C(0x0A, 0x78, 0xB3);
+        private static readonly Color32 PrimaryBottom = C(0x19, 0xA5, 0xDB);
         private static readonly Color32 PrimaryEdge = C(0x8D, 0xEF, 0xFF);
         private static readonly Color32 PrimaryHoverTop = C(0x33, 0xD8, 0xFF);
         private static readonly Color32 PrimaryActiveTop = C(0x0B, 0x8C, 0xC4);
-        private static readonly Color32 AccentTop = C(0x0E, 0x8F, 0xC4);
+        private static readonly Color32 AccentTop = C(0x0A, 0x68, 0x96);
         private static readonly Color32 AccentBottom = C(0x08, 0x5E, 0x8B);
         private static readonly Color32 AccentEdge = C(0x7C, 0xE6, 0xFF);
-        private static readonly Color32 AccentHoverTop = C(0x18, 0xB0, 0xE8);
+        private static readonly Color32 AccentHoverTop = C(0x0D, 0x74, 0xA1);
         private static readonly Color32 AccentActiveTop = C(0x0A, 0x6E, 0x9B);
         private static readonly Color32 DangerTop = C(0x8E, 0x30, 0x3C);
         private static readonly Color32 DangerBottom = C(0x5C, 0x1B, 0x25);
@@ -324,7 +325,7 @@ namespace FC2026.Core
         public static GUIStyle PrimaryButton(int fontSize)
         {
             return RoundedButton(fontSize, PrimaryTop, PrimaryBottom, PrimaryEdge,
-                PrimaryHoverTop, PrimaryActiveTop, Color.white, 14);
+                PrimaryHoverTop, PrimaryActiveTop, PanelBottom, 14);
         }
 
         public static GUIStyle AccentButton(int fontSize)
@@ -339,9 +340,13 @@ namespace FC2026.Core
                 DangerHoverTop, DangerActiveTop, Color.white, 14);
         }
 
-        public static GUIStyle Tab(int fontSize, bool selected)
+        internal static bool DrawTab(Rect rect, string label, bool selected, GUIStyle normal, GUIStyle active)
         {
-            return selected ? AccentButton(fontSize) : SecondaryButton(fontSize);
+            bool pressed = FittedButton(rect, label, selected ? active : normal);
+            // A short underline keeps selection visible independently of colour.
+            if (selected)
+                Divider(new Rect(rect.x + rect.width * .25f, rect.yMax - 4f, rect.width * .5f, 3f), AccentTextColor);
+            return pressed;
         }
 
         public static GUIStyle Row(int fontSize, bool selected)
@@ -378,7 +383,7 @@ namespace FC2026.Core
 
         public static void Chip(Rect rect, string text, Color textColor, int fontSize)
         {
-            if (chipStyle == null || chipStyleFontSize != fontSize)
+            if (chipStyle == null)
             {
                 chipStyle = new GUIStyle(GUI.skin.box)
                 {
@@ -389,11 +394,11 @@ namespace FC2026.Core
                     padding = new RectOffset(8, 8, 2, 2)
                 };
                 Apply(chipStyle, CardTop, CardBottom, CardEdge, 12);
-                chipStyleFontSize = fontSize;
             }
 
-            chipStyle.normal.textColor = textColor;
-            GUI.Box(rect, text, chipStyle);
+            chipStyle.fontSize = fontSize;
+            SetText(chipStyle, textColor);
+            FittedLabel(rect, text, chipStyle);
         }
 
         public static void Crest(Rect rect, Color32 primary, Color32 secondary, string initials, int fontSize)
@@ -406,8 +411,9 @@ namespace FC2026.Core
             GUI.color = Color.white;
             if (!string.IsNullOrEmpty(initials))
             {
-                var style = Label(fontSize, TextColor, TextAnchor.MiddleCenter, true);
-                GUI.Label(rect, initials, style);
+                crestStyle ??= Label(fontSize, TextColor, TextAnchor.MiddleCenter, true);
+                crestStyle.fontSize = fontSize;
+                FittedLabel(rect, initials, crestStyle);
             }
             GUI.color = previous;
         }
@@ -573,7 +579,7 @@ namespace FC2026.Core
                 wordWrap = true,
                 alignment = TextAnchor.MiddleCenter,
                 border = new RectOffset(radius + 2, radius + 2, radius + 2, radius + 2),
-                padding = new RectOffset(10, 10, 4, 4)
+                padding = new RectOffset(6, 6, 4, 4)
             };
             style.normal.background = RoundedTexture(top, bottom, edge, radius);
             style.hover.background = RoundedTexture(hover, hover, edge, radius);

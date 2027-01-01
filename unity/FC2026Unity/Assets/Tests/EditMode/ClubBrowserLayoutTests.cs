@@ -7,6 +7,8 @@ using UnityEngine;
 public sealed class ClubBrowserLayoutTests
 {
     [TestCase(288, 536)]
+    [TestCase(352, 208)]
+    [TestCase(382, 228)]
     [TestCase(382, 260)]
     [TestCase(448, 208)]
     [TestCase(448, 228)]
@@ -21,7 +23,7 @@ public sealed class ClubBrowserLayoutTests
         foreach (bool countries in new[] { true, false })
         {
             var layout = new ClubBrowserLayout(panel, body.y, countries);
-            var controls = new List<Rect> { layout.Viewport, layout.Back, layout.Hint };
+            var controls = new List<Rect> { layout.Viewport, layout.Hint };
             int tabCount = countries ? 6 : 3;
             for (int i = 0; i < tabCount; i++)
             {
@@ -31,7 +33,6 @@ public sealed class ClubBrowserLayoutTests
                 controls.Add(tab);
             }
             LayoutAssert.Separate(body, controls);
-            Assert.That(layout.Back.height, Is.GreaterThanOrEqualTo(40f));
             Assert.That(layout.Viewport.height, Is.GreaterThanOrEqualTo(layout.Item(0).height));
 
             int count = countries ? 43 : WorldDatabase.ClubsPerLeague;
@@ -63,5 +64,7 @@ public sealed class ClubBrowserLayoutTests
         Assert.That(layout.Warning.height, Is.GreaterThanOrEqualTo(20f));
         Assert.That(layout.Cancel.height, Is.GreaterThanOrEqualTo(44f));
         Assert.That(layout.Replace.height, Is.EqualTo(layout.Cancel.height));
+        var clubs = new ClubBrowserLayout(panel, new HubHeaderLayout(panel, true, true).BodyTop, false);
+        Assert.That(layout.Replace.Overlaps(clubs.Viewport), Is.False);
     }
 }

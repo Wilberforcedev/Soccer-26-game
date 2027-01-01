@@ -17,6 +17,7 @@ namespace FC2026.Core
         private GUIStyle reviewText, scoreboardStyle;
         internal GUIStyle Primary { get; private set; }
         internal GUIStyle Secondary { get; private set; }
+        private GUIStyle selectedTab;
         internal GUIStyle Danger { get; private set; }
 
         internal void SetMatch(WorldClub home, WorldClub away, IReadOnlyList<MatchGoal> goals,
@@ -85,7 +86,10 @@ namespace FC2026.Core
             reviewText.normal.textColor = color;
             reviewText.alignment = anchor;
             reviewText.wordWrap = wrap;
-            GUI.Label(area, text, reviewText);
+            if (wrap)
+                GUI.Label(area, text, reviewText);
+            else
+                HubTheme.FittedLabel(area, text, reviewText);
         }
 
         internal int PrepareStyles(MatchReviewLayout layout)
@@ -97,20 +101,24 @@ namespace FC2026.Core
                 Primary = HubTheme.PrimaryButton(font);
                 Secondary = HubTheme.SecondaryButton(font);
                 Danger = HubTheme.DangerButton(font);
+                selectedTab = HubTheme.AccentButton(font);
             }
 
             scoreboardStyle ??= HubTheme.Card();
             return font;
         }
 
+        internal bool Tab(Rect rect, string label, bool selected) =>
+            HubTheme.DrawTab(rect, label, selected, Secondary, selectedTab);
+
         internal void DrawBody(MatchReviewLayout layout, int possession, int homeShots, int awayShots,
             int homeOnTarget, int awayOnTarget, int homeTackles, int awayTackles, string penalties = null)
         {
             int font = Primary.fontSize;
             DrawReviewScore(layout.Score, font, penalties);
-            if (GUI.Button(layout.StatsTab, "MATCH STATS", showGoals ? Secondary : Primary))
+            if (Tab(layout.StatsTab, layout.StatsTab.width < 98f ? "STATS" : "MATCH STATS", !showGoals))
                 showGoals = false;
-            if (GUI.Button(layout.GoalsTab, $"GOALS  ({Goals.Count})", showGoals ? Primary : Secondary))
+            if (Tab(layout.GoalsTab, $"GOALS  ({Goals.Count})", showGoals))
                 showGoals = true;
             if (showGoals)
                 DrawGoalList(layout, font);
@@ -157,9 +165,13 @@ namespace FC2026.Core
             {
                 float h = area.height * .25f;
                 var line = new Rect(area.x, area.y + h * index, area.width, h * .83f);
-                Label(line, label, font, HubTheme.SecondaryTextColor);
-                Label(line, home + suffix, font * 1.16f, HubTheme.AccentTextColor, TextAnchor.MiddleLeft);
-                Label(line, away + suffix, font * 1.16f, HubTheme.DangerTextColor, TextAnchor.MiddleRight);
+                float side = line.width * .21f;
+                Label(new Rect(line.x + side, line.y, line.width - 2f * side, line.height),
+                    label, font, HubTheme.SecondaryTextColor);
+                Label(new Rect(line.x, line.y, side, line.height), home + suffix, font * 1.16f,
+                    HubTheme.AccentTextColor, TextAnchor.MiddleLeft);
+                Label(new Rect(line.xMax - side, line.y, side, line.height), away + suffix, font * 1.16f,
+                    HubTheme.DangerTextColor, TextAnchor.MiddleRight);
                 var track = new Rect(line.x, line.yMax, line.width, Mathf.Max(3f, h * .06f));
                 if (home + away == 0)
                 {
@@ -219,10 +231,10 @@ namespace FC2026.Core
                 return;
             var pager = layout.Pager;
             var button = new Rect(pager.x, pager.y, pager.width * .32f, pager.height);
-            if (goalPage > 0 && GUI.Button(button, "NEWER", Secondary))
+            if (goalPage > 0 && HubTheme.FittedButton(button, button.width < 60f ? "‹" : "NEWER", Secondary))
                 goalPage--;
             button.x = pager.xMax - button.width;
-            if (goalPage + 1 < layout.Pages && GUI.Button(button, "OLDER", Secondary))
+            if (goalPage + 1 < layout.Pages && HubTheme.FittedButton(button, button.width < 60f ? "›" : "OLDER", Secondary))
                 goalPage++;
             Label(new Rect(pager.x + button.width, pager.y, pager.width - button.width * 2f, pager.height),
                 $"{goalPage + 1} / {layout.Pages}", font, HubTheme.TextColor);

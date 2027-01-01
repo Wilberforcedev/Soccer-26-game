@@ -4,52 +4,81 @@ namespace FC2026.Core
 {
     internal readonly struct NationsLayout
     {
-        internal readonly Rect Back, Title, Record, Body, Status, Footer, Hero;
-        internal readonly int Font;
-        internal readonly float Gap, PlayerHeight, HeadingHeight;
+        internal readonly Rect Body, Status, Footer, Hero, Cancel, Confirm;
+        internal readonly bool Stacked;
+        internal readonly float PlayerHeight, PlayerWidth;
+        private readonly float gap, rowGap, headingHeight;
+        private readonly int columns, rows;
 
-        internal NationsLayout(Rect panel)
+        internal NationsLayout(Rect panel, float top, int actions)
         {
-            Gap = Mathf.Clamp(panel.height * .016f, 4f, 9f);
-            float pad = 2f * Gap, left = panel.x + pad, width = panel.width - 2f * pad;
-            float button = Mathf.Clamp(panel.height * .102f, 42f, 56f);
-            Back = new Rect(left, panel.y + pad, width * .16f, button);
-            Title = new Rect(Back.xMax + Gap, Back.y, width * .56f - 2f * Gap, button);
-            Record = new Rect(Title.xMax + Gap, Back.y, width * .28f, button);
-            Footer = new Rect(left, panel.yMax - pad - button, width, button);
-            float status = Mathf.Max(24f, panel.height * .072f);
-            Status = new Rect(left, Footer.y - Gap - status, width, status);
-            Body = new Rect(left, Back.yMax + Gap, width, Status.y - Back.yMax - 2f * Gap);
-            Hero = new Rect(left, Body.y, width, Body.height * .39f);
-            Font = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(width * .022f, panel.height * .04f)), 10, 17);
-            PlayerHeight = Mathf.Clamp(panel.height * .118f, 45f, 60f);
-            HeadingHeight = Mathf.Max(22f, Body.height * .09f);
+            float inset = HubLayout.Inset(panel);
+            gap = HubLayout.Gap(panel);
+            float width = panel.width - 2f * inset;
+            float x = panel.x + inset;
+            Stacked = width < 350f && panel.height >= 320f;
+            rows = Stacked && actions == 4 ? 2 : 1;
+            columns = actions / rows;
+            float button = HubLayout.ActionHeight(panel);
+            float height = rows * button + (rows - 1) * gap;
+            Footer = new Rect(x, panel.yMax - gap - height, width, height);
+            float status = Mathf.Clamp(panel.height * .06f, 18f, 30f);
+            Status = new Rect(x, Footer.y - gap - status, width, status);
+            Body = new Rect(x, top, width, Status.y - gap - top);
+            Hero = new Rect(x, top, width, Body.height * .38f);
+            rowGap = Body.height < 140f ? 2f : gap;
+            // Leave space for Unity's vertical scrollbar in both lists.
+            PlayerWidth = (Stacked ? width : (width - gap) * .5f) - 20f;
+            PlayerHeight = Mathf.Clamp(panel.height * .1f, 44f, 60f);
+            headingHeight = Mathf.Clamp(panel.height * .055f, 20f, 32f);
+
+            // A second tap on Simulate should cancel, never save a result.
+            float confirmWidth = (width - (Stacked ? gap : 3f * gap)) / (Stacked ? 2 : 4);
+            Confirm = new Rect(Footer.xMax - confirmWidth, Footer.yMax - button, confirmWidth, button);
+            Cancel = new Rect(x, Confirm.y, width - confirmWidth - gap, button);
         }
 
-        internal Rect Action(int index, int count)
-        {
-            float width = (Footer.width - Gap * (count - 1)) / count;
-            return new Rect(Footer.x + (width + Gap) * index, Footer.y, width, Footer.height);
-        }
+        internal Rect Action(int index) => HubLayout.Cell(Footer, index, columns, rows, gap);
 
         internal Rect Stage(int index)
         {
-            float stride = (Body.yMax - Hero.yMax) / 3f;
-            return new Rect(Body.x, Hero.yMax + stride * index + Gap, Body.width, stride - Gap);
+            var list = new Rect(Body.x, Hero.yMax + rowGap, Body.width, Body.yMax - Hero.yMax - rowGap);
+            return HubLayout.Cell(list, index, 1, CareerNationsCup.Rounds, rowGap);
         }
 
-        internal Rect Tie(int index, int count)
+        internal Rect Tie(int index, int count) => HubLayout.Cell(Body, index, 1, count, rowGap);
+
+        internal Rect PlayerRow(int index) => new(0f, index * PlayerHeight, PlayerWidth, PlayerHeight - 2f);
+
+        private Rect Players(bool candidates) => HubLayout.Cell(Body, candidates ? 1 : 0,
+            Stacked ? 1 : 2, Stacked ? 2 : 1, gap);
+
+        internal Rect ListHeading(bool candidates)
         {
-            float stride = (Body.height + Gap) / count;
-            return new Rect(Body.x, Body.y + stride * index, Body.width, stride - Gap);
+            var area = Players(candidates);
+            return new Rect(area.x, area.y, area.width, headingHeight);
         }
 
-        internal Rect Players(bool candidates)
+        internal Rect ListViewport(bool candidates)
         {
-            float split = Body.width * .45f;
-            return candidates
-                ? new Rect(Body.x + split + Gap, Body.y, Body.width - split - Gap, Body.height)
-                : new Rect(Body.x, Body.y, split, Body.height);
+            var area = Players(candidates);
+            return new Rect(area.x, area.y + headingHeight, area.width, area.height - headingHeight);
+        }
+    }
+
+    internal readonly struct CallUpRow
+    {
+        internal readonly Rect Portrait, Name, Detail, Rating;
+
+        internal CallUpRow(Rect row)
+        {
+            // Preserve the name, position and rating before adding a portrait.
+            float size = row.width < 185f ? 0f : Mathf.Min(row.height - 8f, row.width * .16f);
+            Portrait = new Rect(row.x + 4f, row.center.y - size * .5f, size, size);
+            float left = Portrait.xMax + 4f;
+            Rating = new Rect(row.xMax - 34f, row.y, 32f, row.height);
+            Name = new Rect(left, row.y, Rating.x - left, row.height * .52f);
+            Detail = new Rect(left, Name.yMax, Name.width, row.yMax - Name.yMax);
         }
     }
 }

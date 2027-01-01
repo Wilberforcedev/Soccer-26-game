@@ -18,7 +18,7 @@ namespace FC2026.Core
             string subtitle = view.ShowCards || club == null ? "YOUR CLUB. YOUR STORY." : $"{club.Name}  •  {season}";
             FittedLabel(view.Title, "SOCCER 27", titleStyle);
             FittedLabel(view.Subtitle, subtitle, tileCaptionStyle);
-            HubTheme.Divider(view.Divider, new Color32(0x1B, 0x4D, 0x70, 0xFF));
+            HubTheme.Divider(view.Divider, HubTheme.PanelEdge);
 
             if (view.ShowCards)
             {
@@ -34,31 +34,18 @@ namespace FC2026.Core
                     DrawNextFixtureCard(view.Fixture, next);
             }
 
-            bool Tile(Rect bounds, string glyph, string text, GUIStyle compactStyle, bool play = false) =>
-                view.ShowCards
-                    ? DrawMenuTile(bounds, glyph, text, play)
-                    : FittedButton(bounds, text, compactStyle);
-
-            if (Tile(view.Play, "P", "PLAY MATCH", primaryButtonStyle, true))
+            if (view.ShowCards ? DrawMenuTile(view.Play, "P", "PLAY MATCH", true)
+                : FittedButton(view.Play, "PLAY MATCH", primaryButtonStyle))
                 OpenMatchPreview();
 
             string career = view.Career.width < 290f ? "CAREER" : "CAREER  •  BUILD YOUR CLUB";
-            if (Tile(view.Career, "C", career, accentButtonStyle))
+            if (MenuAction(view.Career, "C", career, !view.ShowCards))
             {
                 showHomeScreen = false;
                 showClubBrowser = save == null;
             }
-            if (Tile(view.Shortcut(0), "S", "SQUAD", buttonStyle))
-                OpenCareerPage(() => showSquadManagement = true, "squad management");
-            if (Tile(view.Shortcut(1), "T", "TOURNAMENTS", buttonStyle))
-                OpenCareerPage(() => showTournamentHub = true, "tournaments");
-            if (Tile(view.Shortcut(2), "K", "KIT ROOM", buttonStyle))
-            {
-                selectedKitSlot = 0;
-                OpenCareerPage(() => showKitRoom = true, "the kit room");
-            }
-            if (Tile(view.Shortcut(3), "M", "PLAYER MARKET", buttonStyle))
-                OpenCareerPage(OpenTransfers, "the player market");
+            DrawCareerShortcuts(view.Shortcut(0), view.Shortcut(1), view.Shortcut(2), view.Shortcut(3),
+                !view.ShowCards);
 
             if (FittedButton(view.Shortcut(4), "SETTINGS", buttonStyle))
             {
@@ -66,8 +53,34 @@ namespace FC2026.Core
                 showSettingsScreen = true;
                 settingsPage = 0;
             }
-            if (GUI.Button(view.Shortcut(5), Donate, accentButtonStyle))
+            if (GUI.Button(view.Shortcut(5), Donate, buttonStyle))
                 Application.OpenURL(DonationUrl);
+        }
+
+        private bool MenuAction(Rect rect, string glyph, string label, bool compact, string shortLabel = null)
+        {
+            if (!compact)
+                return DrawMenuTile(rect, glyph, label);
+
+            return FittedButton(rect, rect.width < 120f && shortLabel != null ? shortLabel : label, buttonStyle);
+        }
+
+        private void DrawCareerShortcuts(Rect squad, Rect competitions, Rect kits, Rect transfers, bool compact)
+        {
+            if (MenuAction(squad, "S", "SQUAD", compact))
+                OpenCareerPage(() => showSquadManagement = true, "squad management");
+            if (MenuAction(competitions, "C", "COMPETITIONS", compact, "COMPETE"))
+                OpenCareerPage(() => showTournamentHub = true, "competitions");
+            if (MenuAction(kits, "K", "KIT ROOM", compact))
+                OpenCareerPage(OpenKitRoom, "the kit room");
+            if (MenuAction(transfers, "T", "TRANSFERS", compact))
+                OpenCareerPage(OpenTransfers, "transfers");
+        }
+
+        private void OpenKitRoom()
+        {
+            selectedKitSlot = CareerKitSystem.GetActiveMatchSlot(save.managedClubId);
+            showKitRoom = true;
         }
 
         private void DrawHomeClubCard(Rect card, WorldClub club, WorldLeague league, WorldCountry country)
@@ -99,7 +112,7 @@ namespace FC2026.Core
 
             var statsY = card.y + pad + crestSize + 12f;
             HubTheme.Divider(new Rect(card.x + pad, statsY, card.width - pad * 2f, 1f),
-                new Color32(0x2A, 0x6C, 0x94, 0xFF));
+                HubTheme.CardDivider);
             statsY += 10f;
 
             var squad = club == null ? Array.Empty<WorldPlayer>() : CareerTransferSystem.GetSquad(save, club.Id);

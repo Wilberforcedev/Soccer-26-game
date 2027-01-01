@@ -138,6 +138,14 @@ Start a drag on the joystick and steer in the direction you want to move on scre
 - Tap buttons dim if you slide off them. Release inside the button to confirm the tap. You can keep holding a sprint or charging a shot beyond the button edge.
 - Use the pause menu to change tactics, opponent difficulty and teammate difficulty independently.
 
+### Career menus
+
+**Home** and **Career** share four shortcuts in the same order. Choose **Squad**, **Competitions**, **Kit Room** or **Transfers**. The top-left arrow takes you back one screen. For example, opening Standings from Squad takes you back to Squad when you tap the arrow.
+
+A cyan underline marks the selected tab. On small screens **Competitions** and **Match Reports** may appear as **Compete** and **Reports**.
+
+In **Kit Room**, choose Home, Away or Third to set your match shirt. Choose Goalkeeper to change the keeper’s colours separately. Reopening the room shows the active outfield kit.
+
 ### Reviewing a match
 
 Open **Pause** during play, or wait for half time or full time. Choose **Goals** to see the latest goal first, with the score after each finish. Use **Older** and **Newer** to page through a long list. **Match Stats** compares possession, shots, shots on target and tackles won. Your team stays on the left after the change of ends.
@@ -155,7 +163,7 @@ With a career loaded, choose **Play Match** or open the next fixture on the care
 
 ### Career results
 
-After playing in 3D, choose **Save Result & Return** at full time. Simulated games save automatically when confirmed and carry a **SIM** label. Open **Career → Results** or **Tournaments → Match Reports** to review your last 34 saved club fixtures. Select a match on the right to see the teams, venue, goals and statistics. Use the right-hand **Older** and **Newer** buttons to move through matches. The buttons under the goal list move through the goals in that match.
+After playing in 3D, choose **Save Result & Return** at full time. Simulated games save automatically when confirmed and carry a **SIM** label. Open **Career → Match Reports** or **Competitions → Match Reports** to review your last 34 saved club fixtures. Choose a match beside the statistics or below them on a narrow screen. Use **Older** and **Newer** or the arrows in the match list to change fixtures. The controls under the goal list move through the goals in the selected fixture.
 
 The score always shows your team first, even away from home. The win or loss marker includes the outcome of a shootout. Penalty kicks appear separately below the score. Reports keep the original scorers, shirt numbers and assists through transfers and season changes.
 
@@ -163,7 +171,7 @@ Saves from before version 9 retain their career progress and start with an empty
 
 ### Transfers and contracts
 
-Open **Player Market** or **Transfers**. Tap **Position** to cycle through goalkeepers, defenders, midfielders and forwards. Tap **Any Price** to show only players your club can sign within its transfer budget, weekly wage limit and 26-player squad limit. Tap **Affordable** to see all prices again.
+Open **Transfers** from Home or Career. Tap **Position** to cycle through goalkeepers, defenders, midfielders and forwards. Tap **Any Price** to show only players your club can sign within its transfer budget, weekly wage limit and 26-player squad limit. Tap **Affordable** to see all prices again.
 
 Use **Scout** to choose a country and club. The back arrow returns one level at a time. On very short screens, use **Next Region** to change confederations.
 
@@ -183,7 +191,7 @@ In **Browse World**, choose a country. **Single League** keeps the original 16-c
 
 ### Nations Cup
 
-Open **Tournaments → Nations Cup** to manage the country where your club plays. For example, choose a Ugandan club to manage Uganda. Each season brings a new eight-country draw. **View Draw** shows all seven ties, including the results of the other teams.
+Open **Competitions → Nations Cup** to manage the country where your club plays. For example, choose a Ugandan club to manage Uganda. Each season brings a new eight-country draw. **View Draw** shows all seven ties, including the results of the other teams.
 
 | Round | Opens in club week |
 | --- | ---: |
@@ -193,7 +201,7 @@ Open **Tournaments → Nations Cup** to manage the country where your club plays
 
 The tournament is optional. Win to advance. An unlocked tie stays available until the club season ends, so you can catch up if you start late. After a loss you can follow the remaining rounds in **View Draw**.
 
-1. Open **Call-Ups**. Select a starter on the left, then a replacement in the same position on the right. **My Club Only** shows eligible teammates. Players retain their original nationality after transfers, releases and changes of division. Promoted academy players are eligible too.
+1. Open **Call-Ups**. Select a starter, then a replacement in the same position. On narrow screens the replacements appear below the starting eleven. **My Club Only** shows eligible teammates. Players retain their original nationality after transfers, releases and changes of division. Promoted academy players are eligible too.
 2. Choose **Save XI** to keep your 4-3-3 lineup for this season. To let the game pick the highest-rated available players by position, choose **Auto XI** and save. **Back** discards unconfirmed changes.
 3. Choose **Kick Off** to play in 3D or **Simulate** to confirm an instant result. A draw goes to a simulated penalty shootout. In 3D, choose **Save Cup Result** at full time. Abandoning a game leaves the tie open.
 
@@ -201,7 +209,7 @@ Your international players start each game with full stamina. Club fitness, the 
 
 ### Youth academy
 
-Open **Squad & Tactics → Academy**. Each season brings a goalkeeper, defender, midfielder and forward aged 16–18. Compare their current rating (OVR), potential (POT), attributes and weekly wages. You can leave the screen and come back to the same players until the season ends.
+Open **Squad → Academy**. Select a player from the list or use the arrows to compare players on a small screen. Each season brings a goalkeeper, defender, midfielder and forward aged 16–18. Compare their current rating (OVR), potential (POT), attributes and weekly wages. You can leave the screen and come back to the same players until the season ends.
 
 Choose **Promote to First Team** and confirm. The player signs a three-year deal with no transfer fee. A new squad normally has 25 players and room for one more. You can promote more prospects if you free up space under the 26-player limit and have enough wage budget. Graduates can train, transfer and become free agents. Selling or releasing a graduate keeps them out of the intake. Any unpromoted prospects leave at season end.
 
@@ -213,7 +221,7 @@ The pick survives a reload or an abandoned match. Saving the result clears it, e
 
 ### Club facilities
 
-Open **Career → My Club** to see your transfer budget, training ground and youth academy. Each facility starts at level 0. Choose an upgrade to see the balance you would have left. Confirm the purchase or cancel to keep your budget. The **Club Honours** button opens your trophies.
+Open **Career → Facilities** to see your transfer budget, training ground and youth academy. Each facility starts at level 0. Choose an upgrade to see the balance you would have left. Confirm the purchase or cancel to keep your budget. The **Club Honours** button opens your trophies.
 
 | Level | Training ground cost | Points per normal session | Academy cost | Next intake bonus |
 | --- | ---: | ---: | ---: | --- |
@@ -236,7 +244,7 @@ In **Squad & Tactics**, select a player aged 29 or younger. Choose a **Focus** a
 
 Every training ground level adds five points to each load. Each 100 points improves the chosen attribute by one. For example, earning 35 points from 90 improves the attribute and leaves 25 points. Every third improvement can raise the overall rating until the player reaches their potential. **Switch & Train** replaces partial progress in the previous focus.
 
-In **My Club → Squad Training**, tap the intensity at the top to preview a different load. Tap a ready player to rest them and tap again to include them. **Train** applies to the displayed number of players across all pages using their saved focus. Resting skips this session only. Closing the planner clears your choices. A failed save lets you retry.
+In **Facilities → Squad Training**, tap the intensity at the top to preview a different load. Tap a ready player to rest them and tap again to include them. **Train** applies to the displayed number of players across all pages using their saved focus. Resting skips this session only. Closing the planner clears your choices. A failed save lets you retry.
 
 Check **FIT** in the squad list and the lowest starting fitness in **Match Preview**. Fitness sets both the starting stamina and how far stamina can recover during the match. Each saved start costs five fitness points. A new matchweek restores 12 points and the off-season restores full fitness. Training that would take a player below 70% is blocked.
 
@@ -262,6 +270,7 @@ Start in [Assets/Scripts](unity/FC2026Unity/Assets/Scripts) for the active game.
 
 | To change | Start here |
 | --- | --- |
+| Menu layout and colours | [HubLayout](unity/FC2026Unity/Assets/Scripts/Core/HubLayout.cs) defines margins, the header and action rows. [HubTheme](unity/FC2026Unity/Assets/Scripts/Core/HubTheme.cs) supplies the common styles, tab markers and text sizing. Check new layouts against [the hub tests](unity/FC2026Unity/Assets/Tests/EditMode/HubLayoutTests.cs). |
 | Career navigation and screens | [CareerHubManager](unity/FC2026Unity/Assets/Scripts/Core/CareerHubManager.cs) selects the current page. Each page has its own file, including [the dashboard](unity/FC2026Unity/Assets/Scripts/Core/CareerHubManager.Dashboard.cs) and [scouting](unity/FC2026Unity/Assets/Scripts/Core/CareerHubManager.Scouting.cs). |
 | Transfer fees, wages and sorting | [CareerTransferSystem.Market](unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.Market.cs) supplies both the market and the scout screen. |
 | Simulated fixtures | [CareerClubSimulation](unity/FC2026Unity/Assets/Scripts/Core/CareerClubSimulation.cs) checks the preview, runs the match and records the result. Keep random draws in order so the same fixture remains reproducible. |

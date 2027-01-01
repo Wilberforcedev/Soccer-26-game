@@ -15,10 +15,10 @@ namespace FC2026.Core
         {
             ShowCards = panel.width >= 680f && panel.height >= 500f;
             bool shortScreen = panel.height < 340f;
-            float pad = ShowCards ? 20f : shortScreen ? 6f : 12f;
-            gap = shortScreen ? 5f : 8f;
+            float pad = HubLayout.Inset(panel);
+            gap = HubLayout.Gap(panel);
             float x = panel.x + pad;
-            float y = panel.y + pad;
+            float y = panel.y + (shortScreen ? 6f : pad);
             float width = panel.width - 2f * pad;
             float titleHeight = shortScreen ? 30f : ShowCards ? 42f : 36f;
             float titleWidth = shortScreen ? width * .45f : width;
@@ -36,7 +36,8 @@ namespace FC2026.Core
             Divider = new Rect(x, Subtitle.yMax + (shortScreen ? 2f : 10f), width, 1f);
 
             float top = Divider.yMax + (ShowCards ? 14f : gap);
-            float height = panel.yMax - pad - top;
+            float bottom = panel.yMax - (shortScreen ? 6f : pad);
+            float height = bottom - top;
             float menuWidth = width;
             if (ShowCards)
             {
@@ -49,8 +50,8 @@ namespace FC2026.Core
 
             // On the shortest landscape screens, trading a row for an extra
             // column keeps the last two buttons clear of the kit and market.
-            columns = height < 182f && menuWidth >= 360f ? 3 : 2;
-            if (shortScreen && menuWidth >= 360f)
+            columns = height < 182f && menuWidth >= 300f ? 3 : 2;
+            if (shortScreen && menuWidth >= 300f)
             {
                 int rows = 1 + 6 / columns;
                 float rowHeight = (height - gap * (rows - 1)) / rows;
@@ -65,7 +66,7 @@ namespace FC2026.Core
                 Career = new Rect(x, Play.yMax + gap, menuWidth, unit * 1.15f);
             }
             float shortcutsY = Career.yMax + gap;
-            shortcuts = new Rect(x, shortcutsY, menuWidth, panel.yMax - pad - shortcutsY);
+            shortcuts = new Rect(x, shortcutsY, menuWidth, bottom - shortcutsY);
         }
 
         internal Rect Shortcut(int index) => HubLayout.Cell(shortcuts, index, columns, 6 / columns, gap);

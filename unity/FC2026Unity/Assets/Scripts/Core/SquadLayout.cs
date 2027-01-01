@@ -12,19 +12,19 @@ namespace FC2026.Core
 
         internal SquadLayout(Rect panel, float top)
         {
-            gap = Mathf.Clamp(panel.height * .012f, 4f, 8f);
-            float pad = 2f * gap;
+            gap = HubLayout.Gap(panel);
+            float pad = HubLayout.Inset(panel);
             float left = panel.x + pad;
             float width = panel.width - 2f * pad;
             float chip = Mathf.Clamp(width * .17f, 66f, 132f);
-            Rating = new Rect(panel.xMax - chip - 16f, panel.y + 12f, chip, 32f);
+            Rating = new Rect(panel.xMax - chip - pad, panel.y + 12f, chip, 32f);
 
             float tabHeight = Mathf.Clamp(panel.height * .07f, 40f, 48f);
             SingleRow = panel.height < 250f;
             if (SingleRow)
             {
                 // Keep the selected style's full name in the header.
-                float groupWidth = (width - 2f * gap) * .53f;
+                float groupWidth = (width - 2f * gap) * .56f;
                 formations = new Rect(left, top, groupWidth, tabHeight);
                 mentalities = new Rect(formations.xMax + 2f * gap, top, width - groupWidth - 2f * gap, tabHeight);
                 FormationLabel = MentalityLabel = Rect.zero;
@@ -38,8 +38,7 @@ namespace FC2026.Core
                 MentalityLabel = new Rect(left, mentalities.y, labels, tabHeight);
             }
 
-            float height = Mathf.Clamp(panel.height * .085f, 40f, 56f);
-            footer = new Rect(left, panel.yMax - pad - height, width, height);
+            footer = HubLayout.Footer(panel);
             Body = new Rect(left, mentalities.yMax + gap, width, footer.y - mentalities.yMax - 2f * gap);
             CanShowPitch = Body.width >= 560f && Body.height >= 250f;
         }
@@ -50,7 +49,7 @@ namespace FC2026.Core
         internal Rect Mentality(int index) =>
             HubLayout.Cell(mentalities, index, CareerFormationSystem.TacticalStyles.Length, 1, gap);
 
-        internal Rect Footer(int index) => HubLayout.Cell(footer, index, CanShowPitch ? 4 : 3, 1, gap);
+        internal Rect Footer(int index) => HubLayout.Cell(footer, index, CanShowPitch ? 3 : 2, 1, gap);
     }
 
     internal readonly struct SquadListLayout

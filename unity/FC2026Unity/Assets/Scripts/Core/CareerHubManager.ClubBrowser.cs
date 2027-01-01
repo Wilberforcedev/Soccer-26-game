@@ -11,11 +11,14 @@ namespace FC2026.Core
 
         private void DrawClubBrowser(Rect panel)
         {
+            string country = browserCountryId;
             var league = careerStart == CareerStart.Division2
                 ? WorldDatabase.GetSecondLeagueForCountry(browserCountryId)
                 : WorldDatabase.GetLeagueForCountry(browserCountryId);
             float top = DrawHeader(panel, "BROWSE WORLD", league?.Name ?? "Choose a confederation and country",
-                true, CloseClubBrowser);
+                true, BackFromClubBrowser);
+            if (showHomeScreen || country != browserCountryId)
+                return;
 
             var layout = new ClubBrowserLayout(panel, top, league == null);
             if (league == null)
@@ -24,11 +27,16 @@ namespace FC2026.Core
                 DrawClubPicker(layout, league);
         }
 
-        private void CloseClubBrowser()
+        private void BackFromClubBrowser()
         {
-            showClubBrowser = false;
-            browserCountryId = string.Empty;
             careerStartFailed = false;
+            if (!string.IsNullOrEmpty(browserCountryId))
+            {
+                browserCountryId = string.Empty;
+                return;
+            }
+
+            showClubBrowser = false;
             if (save == null)
                 showHomeScreen = true;
             else
@@ -40,8 +48,7 @@ namespace FC2026.Core
             for (int i = 0; i < Confederations.Length; i++)
             {
                 string confederation = Confederations[i];
-                var style = browserConfederation == confederation ? accentButtonStyle : buttonStyle;
-                if (FittedButton(layout.Tab(i), confederation, style))
+                if (PageTab(layout.Tab(i), confederation, browserConfederation == confederation))
                 {
                     browserConfederation = confederation;
                     browserCountries = null;
@@ -65,12 +72,7 @@ namespace FC2026.Core
             }
             GUI.EndScrollView();
 
-            bool compact = layout.Hint.width < 200f;
-            string summary = compact ? $"{countries.Count} countries" : $"{countries.Count} countries  •  1 or 2 divisions";
-            FittedLabel(layout.Hint, summary, smallStyle);
-            string back = save == null ? "BACK TO SOCCER 27" : "RESUME CAREER";
-            if (FittedButton(layout.Back, back, buttonStyle))
-                CloseClubBrowser();
+            FittedLabel(layout.Hint, $"{countries.Count} countries  •  1 or 2 divisions", noticeStyle);
         }
 
         private void DrawClubPicker(ClubBrowserLayout layout, WorldLeague league)
@@ -82,7 +84,7 @@ namespace FC2026.Core
                 string label = i == 0 ? "SINGLE LEAGUE" : "START IN D" + i;
                 if (tab.width < 120f)
                     label = i == 0 ? "SINGLE\nLEAGUE" : "START\nIN D" + i;
-                if (FittedButton(tab, label, careerStart == option ? accentButtonStyle : buttonStyle))
+                if (PageTab(tab, label, careerStart == option))
                 {
                     careerStart = option;
                     clubScroll = Vector2.zero;
@@ -110,13 +112,6 @@ namespace FC2026.Core
                 }
             }
             GUI.EndScrollView();
-
-            if (FittedButton(layout.Back, "BACK", buttonStyle))
-            {
-                browserCountryId = string.Empty;
-                careerStartFailed = false;
-                notice = "Choose another country.";
-            }
 
             string format = careerStart == CareerStart.Single
                 ? $"{clubs.Length} clubs in one league"

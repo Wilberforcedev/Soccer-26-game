@@ -23,9 +23,12 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 
 ## Home and career navigation
 
-- [ ] Try 568 × 320, 320 × 568 and 1280 × 720 in the Game view, then check a phone with a screen cutout. Check all eight home actions with and without a saved career. Settings and Donate should stay clear of Kit Room and Player Market.
+- [ ] Try 568 × 320, 320 × 568 and 1280 × 720 in the Game view, then check a phone with a screen cutout. Check all eight home actions with and without a saved career. Settings and Donate should stay clear of Kit Room and Transfers.
+- [ ] Open Squad, Competitions, Kit Room and Transfers from both Home and Career. Check the same order, left and right margins and top-left arrow. Follow a nested route such as Squad → Standings and check that each tap of the arrow goes back one level.
+- [ ] Compare the selected tabs in Squad, Transfers, Browse World, Kit Room, Nations Cup and Match Reports. Check the cyan underline stays clear of the text. Confirm that an action uses dark text on bright cyan and a destructive action uses red.
+- [ ] Pick an away shirt and a different goalkeeper kit. Reopen Kit Room, check Away is selected and compare both shirts with the match preview and the players on the pitch.
 - [ ] In Settings, page through the touch, keyboard and display instructions. Resize the window on the last page and check the text and Back button remain visible.
-- [ ] Browse all six confederations and scroll to the last country and club. Check both division tabs and Single League. Cancel a replacement and check your original career still opens.
+- [ ] Browse all six confederations and scroll to the last country and club. Check both division tabs and Single League. Tap a club twice in the same spot. Check the replacement still needs confirmation, then cancel it. Check that the arrow takes you from clubs to countries before leaving the browser.
 - [ ] Open Career on a short screen. Tap the fixture and each of the eight shortcuts, returning to the dashboard between taps. Check the club name, budget and position are readable.
 
 ## Match loop
@@ -59,21 +62,21 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] Start a new career and confirm a managed club and league are selected.
 - [ ] Advance one fixture and confirm the result updates the table and calendar.
 - [ ] Save, return to the hub, and reload the career.
-- [ ] Open Career → Results and Tournaments → Match Reports. Check a scoreless game, an away win with assists and a cup shootout. Compare both tabs against the original match. Check the team you manage stays on the left.
+- [ ] Open Career → Match Reports and Competitions → Match Reports. Check a scoreless game, an away win with assists and a cup shootout. Compare both tabs against the original match. Check the team you manage stays on the left.
 - [ ] Navigate more than three reports, then page through goals within one match. Verify each set of buttons changes only the intended list and Back returns to the previous screen.
 - [ ] Start with a version 8 save. Check the existing standings and training survive and reports begin empty. Play into the next season and confirm the oldest report drops off only after the 35th saved fixture.
 - [ ] Simulate a failed save on a test career. Retry at full time and confirm the calendar advances once. Check that cancellation preserves the unsaved report and confirmed discard leaves the career unchanged.
 - [ ] On a small landscape screen, inspect a player, scroll through the six attributes and train. With a level 0 training ground and Normal load, confirm progress increases by 25 once per week, even on cup weeks. Check the focus change warning and a failed training save followed by a retry.
 - [ ] Load a version 9 save. Check that reports, standings, contracts and training carry over and no starter is selected.
-- [ ] Open Squad & Tactics → Academy on a narrow landscape phone and a tablet. Compare four players. Cancel a promotion, reload and check the names, positions, potential and wages stay the same.
+- [ ] Open Squad → Academy on a narrow landscape phone and a tablet. Compare four players. Tap Promote twice in the same place and check the player remains in the academy. Cancel the promotion, reload and check the names, positions, potential and wages stay the same.
 - [ ] Confirm a promotion. Check the new shirt number, three-year contract, unchanged transfer budget, increased wages and training profile. Check full-squad and insufficient-wage messages. Force a failed save and retry once.
 - [ ] Choose Start Next on a reserve. Check the pitch preview and live match agree after a formation change. Abandon the match and check the pick remains. Try Replace Pick and Undo Start, then save a league result before a cup tie. Confirm the pick clears between games.
 - [ ] Sell or release a nominated graduate. Verify the pick clears and the player stays out of the academy. Play into a new season and check that the four new prospects replace the previous intake.
-- [ ] Load a version 10 career. Open Career → My Club, check both facilities start at level 0 and open Club Honours. Check that Back returns to My Club and that the competition screen still opens trophies.
+- [ ] Load a version 10 career. Open Career → Facilities, check both facilities start at level 0 and open Club Honours. Check that Back returns to Facilities and that the competition screen still opens trophies.
 - [ ] Cancel a training ground upgrade and verify the transfer budget stays unchanged. Buy level 1 and check that exactly 1,500,000 is deducted. Reopen the career and confirm the level and balance. Check that a failed save allows one retry and a repeated confirmation cannot buy a second level.
 - [ ] Test all three levels, a balance just below the price and a balance equal to the price. Check that max-level facilities offer no further upgrades.
 - [ ] Compare the same club in two test careers. Upgrade the academy in one, check the existing intake stays identical and then advance both to next season. Check +1 overall and +2 potential per level, capped at 99. Confirm an older graduate keeps the same ratings after a transfer.
-- [ ] Train one player manually. In My Club → Squad Training, check that player sits out. Page through all players, confirm the squad session and verify the displayed number trained across all pages. Check 90 points plus 35 leaves 25 and raises the attribute once. Force a failed save, retry and play a same-week cup tie. Nobody should train twice.
+- [ ] Train one player manually. In Facilities → Squad Training, check that player sits out. Page through all players, confirm the squad session and verify the displayed number trained across all pages. Check 90 points plus 35 leaves 25 and raises the attribute once. Force a failed save, retry and play a same-week cup tie. Nobody should train twice.
 - [ ] On a level 0 training ground, cycle Load on a fully fit player. Compare Light, Normal and Intense previews with 15, 25 and 35 points and 97%, 92% and 85% fitness. Check that the top-left arrow leaves the profile without spending the session.
 - [ ] In Squad Training, rest a ready player on page one. Change pages and load, check the count, then confirm. Reload and verify that the rested player can still train. Try a load that would drop fitness below 70% and check the lighter option.
 - [ ] Start a fully fit player after Intense training in a league game and the same week's cup tie. Verify the squad list, Match Preview and in-match stamina agree at 85%, then 80%. Sprint, recover and change ends. Check the ceiling holds and next week starts at 87%. Check that abandoning a fixture costs nothing.
@@ -114,8 +117,8 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 
 ## Nations Cup
 
-- [ ] Load a version 12 career after week 11. Confirm club progress and fitness survive. Open Tournaments → Nations Cup. Check the user country matches the club's country and View Draw contains eight different countries.
-- [ ] On a narrow phone and tablet, scroll both Call-Ups lists to the bottom. Choose a goalkeeper, switch My Club Only on and off, and replace a forward. Check that Back discards the draft. Retry with Save XI, reload and compare the players and shirt numbers. Try Auto XI.
+- [ ] Load a version 12 career after week 11. Confirm club progress and fitness survive. Open Competitions → Nations Cup. Check the user country matches the club's country and View Draw contains eight different countries.
+- [ ] On a narrow phone and tablet, scroll both Call-Ups lists to the bottom. Check they stack in portrait and sit side by side in landscape. Choose a goalkeeper, switch My Club Only on and off, and replace a forward. Check that Back discards the draft. Retry with Save XI, reload and compare the players and shirt numbers. Try Auto XI.
 - [ ] Call up a promoted graduate, transfer the player abroad and reload. Confirm the player stays eligible and shows the current club. Check the new owner's roster and the original club's roster.
 - [ ] Nominate a tired player for club and country. In a 3D international, check the saved team, 4-3-3 positions and full stamina. Abandon and replay. Check that a draw gives the same penalty tally on the results screen and the draw after a reload.
 - [ ] Confirm the return to the tournament, then play the pending club match. Check formation, stamina, starting pick, league table and match reports. Compare with a career that skipped the tournament.
