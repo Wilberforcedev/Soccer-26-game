@@ -71,8 +71,9 @@ namespace FC2026.Core
         private bool showSquadManagement;
         private bool showTransfers;
         private enum TransferTab { Market, Scout, Squad }
-        private enum TransferAction { None, Sign, Sell, Release, Renew }
         private TransferTab transferTab;
+        private string transferNotice;
+        private TransferTarget[] visibleTargets;
         private TransferTarget[] marketCache;
         private TransferTarget[] scoutCache;
         private string scoutCacheClubId = string.Empty;
@@ -81,8 +82,11 @@ namespace FC2026.Core
         private string scoutClubId = string.Empty;
         private Vector2 scoutScroll;
         private string selectedTransferPlayerId = string.Empty;
-        private string pendingTransferPlayerId = string.Empty;
-        private TransferAction pendingTransferAction;
+        private TransferReview transferReview;
+        private WorldPlayer reviewedPlayer;
+        private bool transferSaveFailed;
+        private PlayerPosition? transferPosition;
+        private bool affordableOnly;
         private bool showHomeScreen = true;
         private bool showSettingsScreen;
         private bool showClubBrowser;

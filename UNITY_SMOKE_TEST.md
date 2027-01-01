@@ -84,6 +84,15 @@ Use this checklist on a clean Editor run and again on an Android build. Record t
 - [ ] If migration fixtures are available, load each supported legacy schema and verify the migrated career.
 - [ ] If recovery fixtures are available, verify invalid-primary/valid-backup recovery and future-schema protection.
 
+## Squad and transfers
+
+- [ ] On a 568 × 320 screen, open Squad, change both tactics and reload the career. Check that a failed save restores the previous choices. At desktop size, select every player in each formation and switch between pitch and list.
+- [ ] On a 320 × 568 screen, open a profile, scroll through all six attributes and check the training preview, starter selection and focus warning stay visible.
+- [ ] In Transfers, select Affordable and cycle all positions. Open Scout, choose another country, then a club. Check the same filters there. Scroll to the last row, open an offer and tap the same spot again. Check that the deal still needs confirmation.
+- [ ] Compare the quoted fee, wages and squad size with the saved amounts after signing. Check that a full squad shows no affordable signings.
+- [ ] Review a sale, release and renewal for the nominated starter. Cancel each and confirm the pick stays. Force a save failure, retry and reload. Only a completed sale or release should clear the pick.
+- [ ] Change the saved career while an offer is open. Confirm the offer and verify the newer career loads without the proposed deal.
+
 ## Club match simulation
 
 - [ ] With no career, choose Play Match and verify a 3D quick match starts. Load a career and check that Play Match, the home fixture card and the career fixture card each open Match Preview.

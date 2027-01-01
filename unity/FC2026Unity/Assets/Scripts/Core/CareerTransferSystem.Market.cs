@@ -190,4 +190,36 @@ namespace FC2026.Core
             return value.ToString();
         }
     }
+
+    internal readonly struct TransferBudget
+    {
+        internal readonly int Balance, WageBill, WageLimit, SquadSize;
+
+        internal TransferBudget(CareerSaveData save)
+        {
+            Balance = save.transferBudget;
+            WageBill = CareerTransferSystem.WageBill(save);
+            WageLimit = CareerTransferSystem.WageBudget(CareerLeagueSystem.GetManagedClub(save));
+            SquadSize = CareerTransferSystem.GetSquad(save, save.managedClubId).Length;
+        }
+
+        internal bool Allows(TransferTarget target) => SquadSize < CareerTransferSystem.MaxSquadSize &&
+            target.Price <= Balance && target.Wage <= WageLimit - WageBill;
+
+        internal TransferTarget[] Filter(TransferTarget[] targets, PlayerPosition? position, bool affordableOnly)
+        {
+            if (!position.HasValue && !affordableOnly)
+                return targets;
+
+            var matches = new List<TransferTarget>();
+            foreach (var target in targets)
+            {
+                if (position.HasValue && target.Player.Position != position.Value)
+                    continue;
+                if (!affordableOnly || Allows(target))
+                    matches.Add(target);
+            }
+            return matches.ToArray();
+        }
+    }
 }

@@ -2,14 +2,48 @@ using UnityEngine;
 
 namespace FC2026.Core
 {
+    // The country browser and the scout share the same six tabs.
+    internal readonly struct ConfederationTabs
+    {
+        private const float LongTabWidth = 90f;
+        private readonly Rect tabs;
+        private readonly float gap;
+        private readonly int columns;
+        internal float Bottom => columns == 6 ? tabs.yMax : tabs.yMax + gap + tabs.height;
+
+        internal ConfederationTabs(Rect tabs, float gap)
+        {
+            this.tabs = tabs;
+            this.gap = gap;
+            columns = tabs.width - 5f * gap >= 2f * LongTabWidth + 4f * 50f ? 6 : 3;
+        }
+
+        internal Rect Tab(int index)
+        {
+            float space = tabs.width - (columns - 1) * gap;
+            float width = space / columns;
+            float x = tabs.x + (index % columns) * (width + gap);
+            // CONMEBOL and CONCACAF need more room than the four short names.
+            if (columns == 6 && width < LongTabWidth)
+            {
+                float shortWidth = (space - 2f * LongTabWidth) / 4f;
+                float extra = LongTabWidth - shortWidth;
+                x = tabs.x + index * (shortWidth + gap) + Mathf.Clamp(index - 1, 0, 2) * extra;
+                width = index == 1 || index == 2 ? LongTabWidth : shortWidth;
+            }
+            return new Rect(x, tabs.y + (index / columns) * (tabs.height + gap), width, tabs.height);
+        }
+    }
+
     // Keep navigation fixed while the list scrolls. Only the list items use local coordinates.
     internal readonly struct ClubBrowserLayout
     {
         private const float Scrollbar = 22f;
-        private const float LongTabWidth = 90f;
+        private readonly ConfederationTabs confederations;
+        private readonly bool countries;
         internal readonly Rect Viewport, Back, Hint;
         private readonly Rect tabs;
-        private readonly int tabColumns, columns;
+        private readonly int columns;
         private readonly float gap, rowHeight;
         private float ContentWidth => Viewport.width - Scrollbar;
 
@@ -25,10 +59,10 @@ namespace FC2026.Core
             Back = new Rect(countries ? left + width - backWidth : left, bottom, backWidth, buttonHeight);
             Hint = new Rect(countries ? left : Back.xMax + gap, bottom, width - backWidth - gap, buttonHeight);
 
-            tabColumns = countries && width - 5f * gap >= 2f * LongTabWidth + 4f * 50f ? 6 : 3;
-            int tabRows = countries && tabColumns == 3 ? 2 : 1;
+            this.countries = countries;
             tabs = new Rect(left, top, width, Mathf.Clamp(panel.height * .07f, 40f, 48f));
-            float listTop = top + tabRows * (tabs.height + gap);
+            confederations = new ConfederationTabs(tabs, gap);
+            float listTop = (countries ? confederations.Bottom : tabs.yMax) + gap;
             Viewport = new Rect(left, listTop, width, bottom - gap - listTop);
 
             float minWidth = countries ? 156f : 204f;
@@ -36,21 +70,9 @@ namespace FC2026.Core
             rowHeight = Mathf.Clamp(panel.height * .09f, countries ? 42f : 48f, 62f);
         }
 
-        internal Rect Tab(int index)
-        {
-            float space = tabs.width - (tabColumns - 1) * gap;
-            float width = space / tabColumns;
-            float x = tabs.x + (index % tabColumns) * (width + gap);
-            // CONMEBOL and CONCACAF need more room than the four short names.
-            if (tabColumns == 6 && width < LongTabWidth)
-            {
-                float shortWidth = (space - 2f * LongTabWidth) / 4f;
-                float extra = LongTabWidth - shortWidth;
-                x = tabs.x + index * (shortWidth + gap) + Mathf.Clamp(index - 1, 0, 2) * extra;
-                width = index == 1 || index == 2 ? LongTabWidth : shortWidth;
-            }
-            return new Rect(x, tabs.y + (index / tabColumns) * (tabs.height + gap), width, tabs.height);
-        }
+        internal Rect Tab(int index) => countries
+            ? confederations.Tab(index)
+            : HubLayout.Cell(tabs, index, 3, 1, gap);
 
         internal Rect Content(int count)
         {

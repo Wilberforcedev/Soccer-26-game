@@ -67,6 +67,27 @@ namespace FC2026.Core
             return IsValidTacticalStyle(style) ? style : TacticalStyles[0];
         }
 
+        internal static bool SaveTactics(CareerSaveData save, string formation, string style,
+            Func<CareerSaveData, bool> persist)
+        {
+            if (save == null || persist == null || !IsValidFormation(formation) || !IsValidTacticalStyle(style))
+                return false;
+
+            var previousFormation = save.formationId;
+            var previousStyle = save.tacticalStyle;
+            if (previousFormation == formation && previousStyle == style)
+                return true;
+
+            save.formationId = formation;
+            save.tacticalStyle = style;
+            if (persist(save))
+                return true;
+
+            save.formationId = previousFormation;
+            save.tacticalStyle = previousStyle;
+            return false;
+        }
+
         public static Vector3[] GetPositions(string formationId, string tacticalStyle)
         {
             var source = NormalizeFormation(formationId) switch

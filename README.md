@@ -161,6 +161,16 @@ The score always shows your team first, even away from home. The win or loss mar
 
 Saves from before version 9 retain their career progress and start with an empty report list. Quick matches without a career and abandoned matches stay out of the list. If saving fails, the full-time screen stays open for a retry. Leaving without saving requires confirmation.
 
+### Transfers and contracts
+
+Open **Player Market** or **Transfers**. Tap **Position** to cycle through goalkeepers, defenders, midfielders and forwards. Tap **Any Price** to show only players your club can sign within its transfer budget, weekly wage limit and 26-player squad limit. Tap **Affordable** to see all prices again.
+
+Use **Scout** to choose a country and club. The back arrow returns one level at a time. On very short screens, use **Next Region** to change confederations.
+
+Select a player to review the fee, weekly wages, contract and the budget you would have left. In **My Squad**, select a player and choose **Renew**, **Sell** or **Release** to review the change. Releasing a player earns no fee. Selling or releasing your chosen starter clears the pick when you confirm.
+
+If saving fails, choose **Retry** or **Cancel**. Your current squad stays intact until the game saves the deal. If another change has already been saved, the game cancels the old offer and loads the updated career.
+
 ### Promotion and relegation
 
 In **Browse World**, choose a country. **Single League** keeps the original 16-club format. **Start in D1** and **Start in D2** enable two divisions and show the clubs available in your chosen division. Select a club to begin. If you already have a career, the game asks before replacing it. Older saves keep their existing format.

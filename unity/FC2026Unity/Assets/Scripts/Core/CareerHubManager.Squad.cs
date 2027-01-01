@@ -8,145 +8,167 @@ namespace FC2026.Core
 {
     public sealed partial class CareerHubManager
     {
+        private bool tacticsSaveFailed;
+        private static readonly string[] SquadHeaders = { "#", "NAME", "POS", "AGE", "FIT", "OVR", "PAC", "SHO", "PAS" };
+        private static readonly float[] SquadColumns = { 0f, .06f, .405f, .49f, .56f, .66f, .75f, .83f, .915f, 1f };
+
         private void DrawSquadManagement(Rect panel)
         {
-            var x = panel.x + 18f;
-            var width = panel.width - 36f;
-            var club = CareerLeagueSystem.GetManagedClub(save);
             var squad = CareerTransferSystem.GetSquad(save, save.managedClubId);
             var formation = CareerFormationSystem.NormalizeFormation(save.formationId);
             var mentality = CareerFormationSystem.NormalizeTacticalStyle(save.tacticalStyle);
+            var header = new HubHeaderLayout(panel, true, true);
+            var view = new SquadLayout(panel, header.BodyTop);
+            string summary = tacticsSaveFailed ? "Save failed. Try again." : $"{formation}  •  {mentality}";
+            DrawHeader(panel, "SQUAD & TACTICS", summary, true, CloseSquad,
+                view.Rating.width + 12f, tacticsSaveFailed ? highlightStyle : cardCaptionStyle);
+            if (!showSquadManagement)
+                return;
 
-            var chipWidth = Mathf.Clamp(width * 0.17f, 92f, 132f);
-            var y = DrawHeader(panel, "SQUAD & TACTICS", $"{formation}  •  {mentality}", true,
-                () => showSquadManagement = false, chipWidth + 8f);
-            HubTheme.Chip(new Rect(x + width - chipWidth, panel.y + 12f, chipWidth,
-                    Mathf.Clamp(panel.height * 0.062f, 30f, 42f)),
-                "OVR " + SquadRating(squad), HubTheme.AccentTextColor, HubTheme.ResponsiveFontSize(60f, 11, 16));
-
-            var gap = 6f;
-            var footerHeight = Mathf.Clamp(panel.height * 0.085f, 40f, 56f);
-            var footerY = panel.yMax - footerHeight - 12f;
-            var tabHeight = Mathf.Clamp(panel.height * 0.06f, 30f, 40f);
-            var tabFont = HubTheme.ResponsiveFontSize(58f, 11, 16);
-            var labelWidth = Mathf.Clamp(width * 0.18f, 90f, 132f);
-
-            GUI.Label(new Rect(x, y, labelWidth - 4f, tabHeight), "FORMATION", cardTitleStyle);
-            var formations = CareerFormationSystem.FormationIds;
-            var tabLeft = x + labelWidth;
-            var tabWidth = (x + width - tabLeft - gap * (formations.Length - 1)) / formations.Length;
-            for (var i = 0; i < formations.Length; i++)
+            HubTheme.Chip(view.Rating, "OVR " + SquadRating(squad), HubTheme.AccentTextColor,
+                view.Rating.width < 90f ? 10 : HubTheme.ResponsiveFontSize(60f, 11, 16));
+            if (view.FormationLabel.width > 0f)
             {
-                var id = formations[i];
-                if (GUI.Button(new Rect(tabLeft + i * (tabWidth + gap), y, tabWidth, tabHeight), id,
-                    HubTheme.Tab(tabFont, save.formationId == id)))
-                {
-                    save.formationId = id;
-                    CareerSaveSystem.Save(save);
-                    notice = "Formation saved: " + id;
-                }
+                FittedLabel(view.FormationLabel, "FORMATION", cardTitleStyle);
+                FittedLabel(view.MentalityLabel, "MENTALITY", cardTitleStyle);
             }
-            y += tabHeight + 6f;
-
-            GUI.Label(new Rect(x, y, labelWidth - 4f, tabHeight), "MENTALITY", cardTitleStyle);
-            var styles = CareerFormationSystem.TacticalStyles;
-            var styleLeft = x + labelWidth;
-            var styleWidth = (x + width - styleLeft - gap * (styles.Length - 1)) / styles.Length;
-            for (var i = 0; i < styles.Length; i++)
+            for (int i = 0; i < CareerFormationSystem.FormationIds.Length; i++)
             {
-                var style = styles[i];
-                if (GUI.Button(new Rect(styleLeft + i * (styleWidth + gap), y, styleWidth, tabHeight), style,
-                    HubTheme.Tab(tabFont, save.tacticalStyle == style)))
-                {
-                    save.tacticalStyle = style;
-                    CareerSaveSystem.Save(save);
-                    notice = "Team mentality saved: " + style;
-                }
+                var id = CareerFormationSystem.FormationIds[i];
+                if (FittedButton(view.Formation(i), id, id == formation ? accentButtonStyle : buttonStyle))
+                    SaveSquadTactics(id, mentality);
             }
-            y += tabHeight + 10f;
+            for (int i = 0; i < CareerFormationSystem.TacticalStyles.Length; i++)
+            {
+                var style = CareerFormationSystem.TacticalStyles[i];
+                string label = view.SingleRow ? style.Substring(0, 3).ToUpperInvariant() : style;
+                if (FittedButton(view.Mentality(i), label, style == mentality ? accentButtonStyle : buttonStyle))
+                    SaveSquadTactics(formation, style);
+            }
 
-            var contentHeight = Mathf.Max(80f, footerY - y - 8f);
-            var canPitch = width >= 560f && contentHeight >= 250f;
-            if (canPitch && !squadListView)
-                DrawSquadPitch(new Rect(x, y, width, contentHeight), squad, formation, mentality);
+            if (view.CanShowPitch && !squadListView)
+                DrawSquadPitch(view.Body, squad, formation, mentality);
             else
-                DrawSquadList(new Rect(x, y, width, contentHeight), squad);
+                DrawSquadList(view.Body, squad);
 
-            int buttons = canPitch ? 4 : 3;
-            float buttonWidth = (width - gap * (buttons - 1)) / buttons;
-            Rect Footer(int index) => new Rect(x + (buttonWidth + gap) * index, footerY, buttonWidth, footerHeight);
-            if (GUI.Button(Footer(0), "BACK", buttonStyle))
-                showSquadManagement = false;
-            if (GUI.Button(Footer(1), "ACADEMY", accentButtonStyle))
-                OpenAcademy();
-            if (canPitch && GUI.Button(Footer(2), squadListView ? "PITCH VIEW" : "LIST VIEW", buttonStyle))
-                squadListView = !squadListView;
-            if (GUI.Button(Footer(buttons - 1), "TABLE", buttonStyle))
+            if (FittedButton(view.Footer(0), "BACK", buttonStyle))
+                CloseSquad();
+            if (FittedButton(view.Footer(1), "ACADEMY", accentButtonStyle))
             {
-                showSquadManagement = false;
+                tacticsSaveFailed = false;
+                OpenAcademy();
+            }
+            if (view.CanShowPitch && FittedButton(view.Footer(2), squadListView ? "PITCH VIEW" : "LIST VIEW", buttonStyle))
+                squadListView = !squadListView;
+            if (FittedButton(view.Footer(view.CanShowPitch ? 3 : 2), "TABLE", buttonStyle))
+            {
+                CloseSquad();
                 OpenLeagueTable();
             }
         }
 
+        private void SaveSquadTactics(string formation, string style)
+        {
+            tacticsSaveFailed = !CareerFormationSystem.SaveTactics(save, formation, style, CareerSaveSystem.Save);
+            notice = tacticsSaveFailed ? "Could not save tactics. Your previous choices remain in place."
+                : $"Tactics saved. {formation}  •  {style}";
+        }
+
+        private void CloseSquad()
+        {
+            showSquadManagement = false;
+            tacticsSaveFailed = false;
+        }
+
+        private void OpenSquadPlayer(WorldPlayer player)
+        {
+            CloseSquad();
+            selectedPlayer = player;
+            showPlayerDetails = true;
+        }
+
         private void DrawSquadList(Rect area, WorldPlayer[] squad)
         {
-            var rowHeight = Mathf.Clamp(area.height * 0.055f, 20f, 30f);
-            var innerWidth = area.width - 22f;
-            var columns = new[] { 0f, .06f, .405f, .49f, .56f, .66f, .75f, .83f, .915f, 1f };
-            var headers = new[] { "#", "NAME", "POS", "AGE", "FIT", "OVR", "PAC", "SHO", "PAS" };
-            GUI.DrawTexture(new Rect(area.x, area.y, innerWidth, rowHeight), tableHeaderTexture);
-            for (var i = 0; i < headers.Length; i++)
+            var list = new SquadListLayout(area);
+            if (!list.Compact)
             {
-                GUI.Label(new Rect(area.x + innerWidth * columns[i], area.y,
-                    innerWidth * (columns[i + 1] - columns[i]), rowHeight), headers[i],
-                    i == 1 ? tableHeaderNameStyle : tableHeaderStyle);
+                GUI.DrawTexture(list.Header, tableHeaderTexture);
+                for (int i = 0; i < SquadHeaders.Length; i++)
+                    FittedLabel(SquadCell(list.Header, i), SquadHeaders[i],
+                        i == 1 ? tableHeaderNameStyle : tableHeaderStyle);
             }
 
-            var view = new Rect(area.x, area.y + rowHeight + 2f, area.width, area.height - rowHeight - 2f);
-            squadScroll = GUI.BeginScrollView(view, squadScroll,
-                new Rect(0f, 0f, innerWidth, squad.Length * rowHeight + 4f));
-            var cell = new GUIStyle(smallStyle) { alignment = TextAnchor.MiddleLeft };
-            for (var i = 0; i < squad.Length; i++)
+            squadScroll = GUI.BeginScrollView(list.Viewport, squadScroll, list.Content(squad.Length));
+            for (int i = 0; i < squad.Length; i++)
             {
+                var row = list.Row(i);
                 var player = squad[i];
-                GUI.DrawTexture(new Rect(0f, i * rowHeight, innerWidth, rowHeight),
-                    i % 2 == 1 ? tableAltRowTexture : tableRowTexture);
-                if (GUI.Button(new Rect(0f, i * rowHeight, innerWidth, rowHeight), GUIContent.none,
-                    save.nextStarterId == player.Id ? selectedRowStyle : rowStyle))
-                {
-                    selectedPlayer = player;
-                    showSquadManagement = false;
-                    showPlayerDetails = true;
-                }
-                var values = new[]
-                {
-                    player.ShirtNumber.ToString(), player.Name, PositionLabel(player.Position),
-                    player.Age.ToString(), $"{CareerFitnessSystem.StaminaPercent(save, player.Id)}%",
-                    player.Overall.ToString(), player.Pace.ToString(), player.Shooting.ToString(),
-                    player.Passing.ToString()
-                };
-                for (var column = 0; column < values.Length; column++)
-                {
-                    var label = new Rect(innerWidth * columns[column], i * rowHeight,
-                        innerWidth * (columns[column + 1] - columns[column]), rowHeight);
-                    if (column == 1 && label.width >= 140f)
-                    {
-                        float size = rowHeight - 4f;
-                        DrawPortrait(new Rect(label.x, label.y + 2f, size, size), player);
-                        label.xMin += size + 5f;
-                    }
-                    GUI.Label(label, values[column], column == 1 ? tableNameStyle : cell);
-                }
+                bool picked = save.nextStarterId == player.Id;
+                GUI.DrawTexture(row, i % 2 == 1 ? tableAltRowTexture : tableRowTexture);
+                if (GUI.Button(row, GUIContent.none, picked ? selectedRowStyle : rowStyle))
+                    OpenSquadPlayer(player);
+
+                if (row.yMax < squadScroll.y || row.y > squadScroll.y + list.Viewport.height)
+                    continue;
+
+                int fitness = CareerFitnessSystem.StaminaPercent(save, player.Id);
+                if (list.Compact)
+                    DrawCompactSquadRow(row, player, fitness, picked);
+                else
+                    DrawSquadStatRow(row, player, fitness);
             }
             GUI.EndScrollView();
         }
 
+        private void DrawCompactSquadRow(Rect row, WorldPlayer player, int fitness, bool picked)
+        {
+            float x = row.x + 6f;
+            if (row.width >= 310f)
+            {
+                float size = row.height - 8f;
+                DrawPortrait(new Rect(x, row.y + 4f, size, size), player);
+                x += size + 6f;
+            }
+            float half = row.height * .5f;
+            float split = row.xMax - 76f;
+            string detail = $"#{player.ShirtNumber}  •  {PositionLabel(player.Position)}  •  AGE {player.Age}";
+            if (picked)
+                detail += "  •  NEXT";
+            FittedLabel(new Rect(x, row.y, split - x, half), player.Name, tileLabelStyle);
+            FittedLabel(new Rect(x, row.y + half, split - x, half), detail, cardCaptionStyle);
+            FittedLabel(new Rect(split, row.y, 70f, half), $"OVR {player.Overall}", statValueStyle);
+            FittedLabel(new Rect(split, row.y + half, 70f, half), $"FIT {fitness}%", statValueStyle);
+        }
+
+        private static Rect SquadCell(Rect row, int column)
+        {
+            float x = SquadColumns[column];
+            return new Rect(row.x + x * row.width, row.y,
+                row.width * (SquadColumns[column + 1] - x), row.height);
+        }
+
+        private void DrawSquadStatRow(Rect row, WorldPlayer player, int fitness)
+        {
+            var name = SquadCell(row, 1);
+            float size = row.height - 6f;
+            DrawPortrait(new Rect(name.x, name.y + 3f, size, size), player);
+            name.xMin += size;
+            FittedLabel(name, player.Name, tableNameStyle);
+            FittedLabel(SquadCell(row, 0), player.ShirtNumber.ToString(), tableHeaderStyle);
+            FittedLabel(SquadCell(row, 2), PositionLabel(player.Position), tableHeaderStyle);
+            FittedLabel(SquadCell(row, 3), player.Age.ToString(), tableHeaderStyle);
+            FittedLabel(SquadCell(row, 4), $"{fitness}%", tableHeaderStyle);
+            FittedLabel(SquadCell(row, 5), player.Overall.ToString(), tableHeaderStyle);
+            FittedLabel(SquadCell(row, 6), player.Pace.ToString(), tableHeaderStyle);
+            FittedLabel(SquadCell(row, 7), player.Shooting.ToString(), tableHeaderStyle);
+            FittedLabel(SquadCell(row, 8), player.Passing.ToString(), tableHeaderStyle);
+        }
+
         private void DrawSquadPitch(Rect area, WorldPlayer[] squad, string formation, string mentality)
         {
-            var subsWidth = Mathf.Clamp(area.width * 0.3f, 180f, 260f);
-            var gap = 8f;
-            var pitch = new Rect(area.x, area.y, area.width - subsWidth - gap, area.height);
-            var subs = new Rect(pitch.xMax + gap, area.y, subsWidth, area.height);
+            var view = new SquadPitchLayout(area);
+            var pitch = view.Pitch;
+            var subs = view.Bench;
 
             GUI.Box(pitch, GUIContent.none, pitchStyle);
             HubTheme.PitchLines(pitch);
@@ -156,42 +178,27 @@ namespace FC2026.Core
             var primary = (Color32)CareerKitSystem.GetPrimary(save.managedClubId,
                 CareerKitSystem.GetActiveMatchSlot(save.managedClubId), Color.white);
 
-            var cardWidth = Mathf.Clamp(pitch.width * 0.13f, 40f, 70f);
-            var cardHeight = Mathf.Clamp(pitch.height * 0.19f, 44f, 58f);
-            var edge = pitch.width * 0.045f + 2f;
-            var minX = pitch.x + edge + cardWidth * 0.5f;
-            var maxX = pitch.xMax - edge - cardWidth * 0.5f;
-            var minY = pitch.y + edge + cardHeight * 0.5f;
-            var maxY = pitch.yMax - edge - cardHeight * 0.5f;
-            for (var i = 0; i < positions.Length && i < lineup.Length; i++)
-            {
-                var point = positions[i];
-                var nx = Mathf.Clamp01((point.x + 30f) / 60f);
-                var ny = Mathf.Clamp01((point.z + 50f) / 62f);
-                var cx = Mathf.Lerp(minX, maxX, nx);
-                var cy = Mathf.Lerp(maxY, minY, ny);
-                DrawPitchPlayer(new Rect(cx - cardWidth * 0.5f, cy - cardHeight * 0.5f, cardWidth, cardHeight),
-                    lineup[i], primary);
-            }
+            for (int i = 0; i < positions.Length && i < lineup.Length; i++)
+                DrawPitchPlayer(view.Starter(i, positions[i], formation), lineup[i], primary);
 
             GUI.Box(subs, GUIContent.none, cardStyle);
             var pad = Mathf.Clamp(area.width * 0.012f, 8f, 12f);
             var titleHeight = Mathf.Clamp(area.height * 0.06f, 18f, 26f);
             var bench = BenchPlayers(squad, lineup);
-            GUI.Label(new Rect(subs.x + pad, subs.y + pad * 0.6f, subs.width - pad * 2f, titleHeight),
+            FittedLabel(new Rect(subs.x + pad, subs.y + pad * 0.6f, subs.width - pad * 2f, titleHeight),
                 $"SUBSTITUTES  •  {bench.Length}", cardTitleStyle);
             HubTheme.Divider(new Rect(subs.x + pad, subs.y + pad * 0.6f + titleHeight,
                 subs.width - pad * 2f, 1f), HubTheme.TableHeaderColor);
 
             var listTop = subs.y + pad * 0.6f + titleHeight + 6f;
             var listHeight = Mathf.Max(30f, subs.yMax - listTop - pad * 0.6f);
-            var rowHeight = Mathf.Clamp(listHeight * 0.16f, 34f, 54f);
+            var rowHeight = Mathf.Clamp(listHeight * .16f, 44f, 54f);
             var listWidth = subs.width - pad * 1.2f;
             substitutesScroll = GUI.BeginScrollView(
                 new Rect(subs.x + pad * 0.6f, listTop, listWidth, listHeight), substitutesScroll,
-                new Rect(0f, 0f, listWidth - 18f, bench.Length * rowHeight + 2f));
+                new Rect(0f, 0f, listWidth - 22f, bench.Length * rowHeight + 2f));
             for (var i = 0; i < bench.Length; i++)
-                DrawBenchRow(new Rect(0f, i * rowHeight, listWidth - 18f, rowHeight - 4f), bench[i]);
+                DrawBenchRow(new Rect(0f, i * rowHeight, listWidth - 22f, rowHeight - 4f), bench[i]);
             GUI.EndScrollView();
         }
 
@@ -222,15 +229,11 @@ namespace FC2026.Core
             GUI.color = previous;
             DrawPortrait(new Rect(frame.x + 1f, top + 1f, size - 2f, size - 2f), player);
 
-            GUI.Label(new Rect(rect.x + pad * 0.5f, rect.yMax - nameHeight - 1f, rect.width - pad, nameHeight),
+            FittedLabel(new Rect(rect.x + pad * 0.5f, rect.yMax - nameHeight - 1f, rect.width - pad, nameHeight),
                 ShortPlayerName(player.Name), pitchNameStyle);
 
             if (GUI.Button(rect, GUIContent.none, hitboxStyle))
-            {
-                selectedPlayer = player;
-                showSquadManagement = false;
-                showPlayerDetails = true;
-            }
+                OpenSquadPlayer(player);
         }
 
         private void DrawBenchRow(Rect rect, WorldPlayer player)
@@ -248,15 +251,11 @@ namespace FC2026.Core
                 DrawPortrait(new Rect(nameBox.x, rect.center.y - size * .5f, size, size), player);
                 nameBox.xMin += size + 4f;
             }
-            GUI.Label(nameBox, ShortPlayerName(player.Name), subNameStyle);
+            FittedLabel(nameBox, ShortPlayerName(player.Name), subNameStyle);
             GUI.Label(new Rect(rect.xMax - pad - 34f, rect.y, 34f, rect.height),
                 PositionLabel(player.Position), pitchPosStyle);
             if (GUI.Button(rect, GUIContent.none, hitboxStyle))
-            {
-                selectedPlayer = player;
-                showSquadManagement = false;
-                showPlayerDetails = true;
-            }
+                OpenSquadPlayer(player);
         }
 
         private static WorldPlayer[] BenchPlayers(WorldPlayer[] squad, WorldPlayer[] lineup)
