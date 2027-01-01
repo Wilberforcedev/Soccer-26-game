@@ -39,11 +39,13 @@ These are layout previews rendered from the [Unity menu code](unity/FC2026Unity/
 
 ## Browser screenshots
 
-The live-match screenshots show the previous kickoff positions; use the live demo for the current match and defensive controls.
+The match preview, live-match and report screenshots are from an earlier build. Use the live demo for the latest opponent styles, passing controls and two-team statistics.
 
 [Open Soccer 27](https://fc2026-ten.vercel.app/) and select **Play Match → Kick Off**. On a phone, use the joystick and action buttons. On a keyboard, move with **WASD** or the arrow keys, pass (or switch defenders) with **Space**, shoot with **J** and tackle with **K**. **Shift** sprints toward goal in attack or toward the ball in defence.
 
-Live matches start at halfway. The opponent presses with an outfielder and attacks only when it wins the ball. Gold outlines identify the ball carrier or selected player. When defending, **PASS** becomes **SWITCH**; tap it (or tap a blue player) to select a defender. Move close and tackle to recover possession. Passing favours open lanes and shooting favours close, central chances. Goals restart at halfway, and saved or missed shots change possession.
+Live matches start at halfway. The opponent presses with an outfielder and attacks only when it wins the ball. Gold outlines identify the ball carrier or selected player. When defending, **PASS** becomes **SWITCH**; tap it (or tap a blue player) to select a defender. Move close and tackle to recover possession. Passing favours open lanes and shooting favours close, central chances. Tap any blue teammate to pass directly to them, or use **PASS / Space** to let the engine choose. Goals restart at halfway, the away side starts the second half, and saved or missed shots change possession.
+
+The match preview shows each opponent's game-defined playing style: possession teams seek forward passes, high-press teams close down faster, and counter-attack teams carry the ball forward more quickly. Both live and simulated fixtures use these opponent profiles. These styles and ratings are gameplay settings, not real-world club statistics.
 
 For a quick result, choose **Play Match → Simulate → Confirm Simulation**. The game uses your starting eleven, fitness, formation and tactics. Each starter spends up to eight fitness points. You can cancel before confirming. Drawn cup ties go to penalties. The standalone Penalty Shootout stays manual.
 
@@ -53,11 +55,11 @@ For a quick result, choose **Play Match → Simulate → Confirm Simulation**. T
 
 Use **Match Preview → Squad & Tactics** to change the team and return to the same fixture. During a match, open **Pause → Squad & Tactics** or wait for half-time. When you resume, the ball stays where you left it, even after a reload.
 
-**Career → Results** keeps the last 34 completed matches on this device, newest first. Tap a result to review the goals and substitutions. The form strip shows your last five results with the newest on the right. Older saves start recording results from the next completed match.
+**Career → Results** keeps the last 34 completed matches on this device, newest first. Tap a result to review the goals, substitutions and both teams' possession, shots, pass attempts, pass accuracy and tackles won. Older reports retain their original home-side summaries. The form strip shows your last five results with the newest on the right. Older saves start recording results from the next completed match.
 
 | Recent form | Results | Match report |
 | --- | --- | --- |
-| [![Career showing the last five results and upcoming fixtures](ui-previews/ui-career-mobile.png)](ui-previews/ui-career-mobile.png) | [![Five saved league results, newest first](ui-previews/ui-results-mobile.png)](ui-previews/ui-results-mobile.png) | [![Real Madrid come from behind to beat Girona 2–1](ui-previews/ui-report-mobile.png)](ui-previews/ui-report-mobile.png) |
+| [![Career showing the last five results and upcoming fixtures](ui-previews/ui-career-mobile.png)](ui-previews/ui-career-mobile.png) | [![Five saved league results, newest first](ui-previews/ui-results-mobile.png)](ui-previews/ui-results-mobile.png) | [![Example match report with the previous statistics layout](ui-previews/ui-report-mobile.png)](ui-previews/ui-report-mobile.png) |
 
 <details>
 <summary><strong>See how to pick the starting XI, make a substitution and choose a captain</strong></summary>
@@ -413,7 +415,7 @@ dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configu
 
 The Python suite checks the project links, both web pages, Flutter image paths and catalogue validation. The catalogue command also checks the actual league, club, player and competition records in `unity_app`.
 
-The Node match-engine tests exercise the live browser game's possession, shooting, passing, recovery and kickoff rules with lightweight pitch markers. Run the Playwright suite above for the full UI and input checks.
+The Node match-engine tests exercise the live browser game's possession, shooting, passing, opponent profiles, recovery, simulated statistics and kickoff rules with lightweight pitch markers. Run the Playwright suite above for the full UI and input checks.
 
 The .NET 8 tests compile the engine-independent code in [Soccer.Rules](tests/Soccer.Rules/Soccer.Rules.csproj). Add a compile entry there when you split a rule across files. The suite covers world generation, scoring, pitch boundaries, transfers, player development and career progression. The simulation tests cover lineups, tactics, fatigue, shootouts, repeatability and stale previews.
 

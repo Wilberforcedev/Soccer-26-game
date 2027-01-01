@@ -7,7 +7,11 @@ import vm from 'node:vm';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const engine = html.slice(html.indexOf('    function positionOf('), html.indexOf('    // Match controls'));
+const simulation = html.slice(html.indexOf('    function simulateFixture('), html.indexOf('    const simulationDialog'));
+const archive = html.slice(html.indexOf('    function saveReport('), html.indexOf('    function validChanges('));
 const formationSource = html.slice(html.indexOf('    const positions = {'), html.indexOf('    };', html.indexOf('    const positions = {')) + 6);
+
+const shape = vm.runInNewContext(formationSource + '\npositions["4-3-3"]');
 
 function marker(x, y, index, controlled = false) {
   const classes = new Set(controlled ? ['controlled'] : []);
@@ -21,18 +25,21 @@ function marker(x, y, index, controlled = false) {
 }
 
 function setup() {
-  const home = [88, 69, 73, 73, 69, 49, 53, 47, 25, 20, 25]
-    .map((y, index) => marker(50, y, index, index === 9));
-  const away = home.map((p, index) => marker(50, 100 - parseFloat(p.style.top), index));
+  const home = shape.map(([x, y], index) => marker(x, y, index, index === 9));
+  const away = shape.map(([x, y], index) => marker(100 - x, 100 - y, index));
   const ball = marker(50, 50);
   const match = {
     possessionTeam: 'home', minute: 0, second: 0, stamina: 100,
     home: 0, away: 0, shots: 0, onTarget: 0, opponentShots: 0,
     opponentOnTarget: 0, controlledIndex: 9, passes: 0, tackles: 0,
-    possessions: 50, playerName: 'Player 9', events: [], inProgress: true,
+    interceptions: 0, opponentPasses: 0, opponentPassesLost: 0, opponentTackles: 0,
+    twoTeamStats: true, opponent: 'Visitors', mode: 'league', badge: 'VIS',
+    competition: 'League', possessions: 50, playerName: 'Player 9', events: [],
+    inProgress: true,
   };
   const game = {
-    match, formation: '4-3-3', tactic: 'Balanced',
+    match, formation: '4-3-3', tactic: 'Balanced', reports: [],
+    season: { played: 33, standings: [] },
     players: home.map((_, index) => ({
       name: 'Player ' + index, role: index === 0 ? 'GK' : 'CM',
       rating: 84, shoot: 80, pass: 82, defend: 75, dribble: 80, fitness: 100,
@@ -43,13 +50,13 @@ function setup() {
     querySelector() { return home.find(p => p.classList.contains('controlled')); },
   };
   const context = vm.createContext({
-    game, document, defaultPlayerIndex: 9, Math: Object.create(Math),
-    byId: () => ball, currentMatchInfo: () => ({ opponent: 'Visitors' }),
+    game, document, defaultPlayerIndex: 9, reportLimit: 34, Math: Object.create(Math),
+    rewardMessage: () => 'Reward', byId: () => ball, currentMatchInfo: () => ({ opponent: 'Visitors' }),
     clamp: (value, min, max) => Math.max(min, Math.min(max, value)),
     canPlayOnPitch: () => !match.paused,
-    playEffect() {}, buzz() {}, toast() {}, saveGame() {}, updateMatch() {},
+    playEffect() {}, buzz() {}, toast() {}, saveGame() {}, updateMatch() {}, stopDrag() {},
   });
-  vm.runInContext(formationSource + '\n' + engine, context);
+  vm.runInContext([formationSource, engine, simulation, archive].join('\n'), context);
   context.restartKickoff('home');
   return { context, home, away, ball, match, game };
 }
@@ -202,4 +209,136 @@ test('the opponent needs sustained pressure to win the ball', () => {
   context.updateOpponentAI();
   assert.equal(match.possessionTeam, 'away');
   assert.equal(match.opponentShots, 0);
+});
+
+test('fixture profiles have distinct playing tendencies and a safe fallback', () => {
+  const { context } = setup();
+  const possession = context.opponentProfile('Barcelona');
+  const press = context.opponentProfile('Liverpool');
+  const counter = context.opponentProfile('Atlético Madrid');
+  assert.equal(possession.style, 'Possession');
+  assert.equal(press.style, 'High press');
+  assert.equal(counter.style, 'Counter attack');
+  assert.ok(possession.passSkill > counter.passSkill);
+  assert.ok(press.pressSpeed > possession.pressSpeed);
+  assert.ok(counter.carrySpeed > press.carrySpeed);
+  assert.equal(context.opponentProfile('Unknown').style, 'Balanced');
+});
+
+test('an opponent pass uses the same lane test and switches control on interception', () => {
+  const { context, match, away, home } = setup();
+  home.forEach(p => context.setPosition(p, 90, 90));
+  context.setPosition(away[5], 20, 40);
+  context.setPosition(away[6], 20, 60);
+  context.setPosition(home[2], 20, 50);
+  context.givePossession('away', away[5]);
+  context.Math.random = () => 0;
+  context.passOpponentBall(away[5], away[6], context.opponentProfile('Barcelona'));
+  assert.equal(match.opponentPasses, 1);
+  assert.equal(match.opponentPassesLost, 1);
+  assert.equal(match.possessionTeam, 'home');
+  assert.equal(match.controlledIndex, 2);
+  assert.equal(match.tackles, 0, 'a pass interception is not a tackle');
+});
+
+test('an accurate away pass preserves a pending tackle cooldown', () => {
+  const { context, match, away, home } = setup();
+  home.forEach(p => context.setPosition(p, 90, 90));
+  context.setPosition(away[5], 20, 40);
+  context.setPosition(away[6], 20, 60);
+  context.givePossession('away', away[5]);
+  match.tackleCooldown = 1;
+  context.Math.random = () => 0;
+  context.passOpponentBall(away[5], away[6], context.opponentProfile('Barcelona'));
+  assert.equal(match.opponentPasses, 1);
+  assert.equal(match.opponentPassesLost, 0);
+  assert.equal(match.awayCarrier, 6);
+  assert.equal(match.tackleCooldown, 1);
+});
+
+test('a forward passing option respects its maximum range and excludes the carrier', () => {
+  const { context, away, home } = setup();
+  home.forEach(p => context.setPosition(p, 90, 90));
+  context.setPosition(away[5], 20, 40);
+  context.setPosition(away[6], 20, 55);
+  context.setPosition(away[7], 20, 80);
+  context.setPosition(away[8], 20, 21);
+  const option = context.choosePass(away[5], [away[5], away[6], away[7], away[8]], home, 1, 30, 6);
+  assert.equal(option.teammate, away[6]);
+});
+
+test('the possession opponent looks for a forward pass while in open play', () => {
+  const { context, match, away, home } = setup();
+  match.opponent = 'Barcelona';
+  home.forEach(p => context.setPosition(p, 90, 90));
+  context.setPosition(away[5], 20, 30);
+  context.setPosition(away[9], 20, 59);
+  context.givePossession('away', away[5]);
+  match.possessionTicks = 2;
+  context.Math.random = () => .99;
+  context.updateOpponentAI();
+  assert.equal(match.opponentPasses, 1);
+  assert.equal(match.possessionTeam, 'away');
+  assert.notEqual(match.awayCarrier, 5);
+});
+
+test('pass accuracy is bounded and unattempted passing has no percentage', () => {
+  const { context } = setup();
+  assert.equal(context.passAccuracy(0, 0), null);
+  assert.equal(context.passAccuracy(10, 3), 70);
+  assert.equal(context.passAccuracy(10, 20), 0);
+  assert.equal(context.passAccuracy(10, -1), 100);
+});
+
+test('simulated reports contain complete two-team statistics across varied fixtures', () => {
+  for (let trial = 1; trial <= 40; trial++) {
+    const { context, match, game } = setup();
+    match.opponent = ['Barcelona', 'Liverpool', 'Atlético Madrid', 'Sevilla'][trial % 4];
+    game.tactic = ['Balanced', 'High press', 'Counter attack', 'Possession'][trial % 4];
+    let seed = trial;
+    context.Math.random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    context.simulateFixture(match);
+    context.saveReport(match);
+    const report = game.reports[0];
+    assert.equal(report.twoTeamStats, true);
+    assert.ok(report.passes > 0 && report.opponentPasses > 0);
+    assert.ok(report.interceptions <= report.passes);
+    assert.ok(report.opponentPassesLost <= report.opponentPasses);
+    assert.ok(report.home <= report.onTarget && report.onTarget <= report.shots);
+    assert.ok(report.away <= report.opponentOnTarget && report.opponentOnTarget <= report.opponentShots);
+    assert.equal(report.events.length, report.home + report.away);
+    assert.ok(report.events.every((event, i) => i === 0 || event.minute > report.events[i - 1].minute));
+    assert.ok(report.possessions >= 0 && report.possessions <= 100);
+  }
+});
+
+test('an older in-progress save keeps the original report layout', () => {
+  const { context, match, game } = setup();
+  delete match.twoTeamStats;
+  delete match.opponentPasses;
+  context.saveReport(match);
+  assert.equal(game.reports[0].twoTeamStats, false);
+  assert.equal(game.reports[0].opponentPasses, undefined);
+});
+
+test('a requested teammate receives the pass instead of the automatic target', () => {
+  const { context, home, away, match } = setup();
+  away.forEach(p => context.setPosition(p, 90, 90));
+  context.Math.random = () => .99;
+  context.passBall(home[1]);
+  assert.equal(match.controlledIndex, 1);
+  assert.equal(match.playerName, 'Player 1');
+  assert.equal(match.passes, 1);
+  context.passBall(home[1]); // A tap on the active player is not another attempt.
+  assert.equal(match.passes, 1);
+});
+
+test('simulated passing respects skill and resolves every attempt', () => {
+  const { context } = setup();
+  context.Math.random = () => .2;
+  assert.equal(context.simulateLostPasses(8, 60, .49), 8);
+  assert.equal(context.simulateLostPasses(8, 92, .34), 0);
 });

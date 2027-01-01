@@ -924,7 +924,7 @@
     .match-player.opponent { transition: left .45s ease,top .45s ease; }
     .match-player.opponent.carrier { border-color: #ffe079; box-shadow: 0 0 0 4px #f5cb5b55,0 2px 8px #0008; z-index: 1; }
     .matchfield.defending .ball { transition: left .45s ease,top .45s ease; }
-    .matchfield.defending .match-player.blue { cursor: pointer; }
+    .match-player.blue:not(.controlled) { cursor: pointer; }
     .match-player.controlled { z-index: 1; cursor: grab; border-color: #ffe079; box-shadow: 0 0 0 4px #f5cb5b55,0 2px 8px #0008; }
     .match-player.controlled:active { cursor: grabbing; }
     .ball {
@@ -1473,7 +1473,7 @@
             <div class="versus-large">VS</div>
             <div class="big-crest">
               <div class="team-mark barca" id="prematchBadge"></div>
-              <span id="prematchOpponent">FC BARCELONA</span><small class="subhead">AWAY · 4-3-3</small>
+              <span id="prematchOpponent">FC BARCELONA</span><small class="subhead" id="opponentStyle">AWAY</small>
             </div>
           </div>
           <div class="meta" id="prematchDetails">SANTIAGO BERNABÉU · APR 26 · 62,000 FANS</div>
@@ -2564,6 +2564,8 @@
       byId('prematchLabel').textContent = `${competition} · ${stage}`;
       byId('prematchOpponent').textContent = opponent.toUpperCase();
       byId('prematchBadge').textContent = badge;
+      const profile = opponentProfile(opponent);
+      byId('opponentStyle').textContent = `AWAY · ${profile.style.toUpperCase()}`;
       byId('prematchDetails').textContent = roundLabel
         ? 'SANTIAGO BERNABÉU'
         : `SANTIAGO BERNABÉU · ${date} · 62,000 FANS`;
@@ -2972,6 +2974,10 @@
         onTarget: 0,
         opponentShots: 0,
         opponentOnTarget: 0,
+        twoTeamStats: true,
+        opponentPasses: 0,
+        opponentPassesLost: 0,
+        opponentTackles: 0,
         awayCarrier: null,
         possessionTicks: 0,
         pressureTicks: 0,
@@ -3004,8 +3010,11 @@
       const shape = positions[game.formation] || positions['4-3-3'];
       const strength = lineup.reduce((sum, p) => sum + p.rating - (100 - p.fitness) * .16, 0) / lineup.length;
       const opponent = game.season.standings.find(team => team.name === match.opponent);
-      const opposition = opponent ? 74 + 6 * opponent.points / Math.max(1, opponent.played) : 87;
+      const profile = opponentProfile(match.opponent);
+      const form = opponent ? 74 + 6 * opponent.points / Math.max(1, opponent.played) : profile.rating;
+      const opposition = (profile.rating + form) / 2;
       const edge = clamp((strength - opposition) / 100, -.18, .18);
+      const passingSkill = lineup.reduce((sum, p) => sum + (p.pass ?? p.rating) - (100 - p.fitness) * .12, 0) / lineup.length;
       const counter = game.tactic === 'Counter attack';
       const press = game.tactic === 'High press';
       const possessionBias = game.tactic === 'Possession' ? .08 : counter ? -.07 : 0;
@@ -3027,11 +3036,23 @@
         match.secondHalf = minute >= 45;
         const attack = Math.random() < possession;
         if (attack) {
-          match.passes += 4 + Math.floor(Math.random() * (game.tactic === 'Possession' ? 9 : 6));
-          if (Math.random() < .12) match.interceptions++;
-        } else if (Math.random() < (press ? .32 : .22)) {
-          match.tackles++;
-          continue;
+          const passes = 4 + Math.floor(Math.random() * (game.tactic === 'Possession' ? 9 : 6));
+          match.passes += passes;
+          match.interceptions += simulateLostPasses(passes, passingSkill, profile.pressChance);
+          if (Math.random() < profile.pressChance * .36) {
+            match.opponentTackles++;
+            continue;
+          }
+        } else {
+          // The same simulated spell supplies both the away pass totals and
+          // the possible home recovery. Neither side gets invented stats later.
+          const passes = 4 + Math.floor(Math.random() * (profile.style === 'Possession' ? 9 : 6));
+          match.opponentPasses += passes;
+          match.opponentPassesLost += simulateLostPasses(passes, profile.passSkill, press ? .49 : .34);
+          if (Math.random() < (press ? .32 : .22)) {
+            match.tackles++;
+            continue;
+          }
         }
 
         // Pressing wins more tackles but exposes space when the press fails.
@@ -3045,11 +3066,21 @@
           if (Math.random() < .29 + edge) recordGoal(match, 'home', shooter.name);
         } else {
           match.opponentShots++;
-          if (Math.random() >= .4) continue;
+          if (Math.random() >= .4 + (profile.shotSkill - 82) / 200) continue;
           match.opponentOnTarget++;
           if (Math.random() < .29 - edge) recordGoal(match, 'away');
         }
       }
+    }
+
+    // Resolve each attempted pass; counting only one possible loss per minute
+    // would give even tired squads an unrealistically high pass accuracy.
+    function simulateLostPasses(attempts, skill, pressure) {
+      const chance = clamp(.16 + (80 - skill) / 180 + (pressure - .39) * .22, .05, .4);
+      let lost = 0;
+      for (let pass = 0; pass < attempts; pass++)
+        if (Math.random() < chance) lost++;
+      return lost;
     }
 
     const simulationDialog = byId('confirmSimulation');
@@ -3322,6 +3353,12 @@
         onTarget: match.onTarget,
         opponentOnTarget: match.opponentOnTarget,
         passes: match.passes,
+        // An interrupted older match has no complete away-side history.
+        // Retain its original summary rather than presenting partial counts.
+        twoTeamStats: match.twoTeamStats === true,
+        opponentPasses: match.opponentPasses,
+        opponentPassesLost: match.opponentPassesLost,
+        opponentTackles: match.opponentTackles,
         possessions: match.possessions,
         tackles: match.tackles,
         interceptions: match.interceptions,
@@ -3399,11 +3436,11 @@
       const line = document.createElement('div');
       line.className = 'stat-line';
       line.innerHTML = '<b></b><span></span><b></b>';
-      line.firstChild.textContent = home + unit;
+      line.firstChild.textContent = Number.isFinite(home) ? home + unit : '—';
       line.querySelector('span').textContent = label;
-      line.lastChild.textContent = away + unit;
+      line.lastChild.textContent = Number.isFinite(away) ? away + unit : '—';
       const bar = document.createElement('div');
-      const total = home + away;
+      const total = Number.isFinite(home) && Number.isFinite(away) ? home + away : 0;
       bar.className = total ? 'stat-bar' : 'stat-bar empty';
       const fill = document.createElement('i');
       fill.style.width = total ? `${100 * home / total}%` : '0%';
@@ -3476,7 +3513,9 @@
         : { W: 'VICTORY', D: 'DRAW', L: 'DEFEAT' }[result];
 
       byId('reportStats').replaceChildren();
-      byId('reportTotals').hidden = m.shootoutOnly;
+      const fullStats = m.twoTeamStats === true &&
+        [m.opponentPasses, m.opponentPassesLost, m.opponentTackles].every(Number.isFinite);
+      byId('reportTotals').hidden = m.shootoutOnly || fullStats;
       if (m.shootoutOnly) {
         compareStat('KICKS', m.shots, m.opponentShots);
         compareStat('SCORED', m.homePens, m.awayPens);
@@ -3484,9 +3523,18 @@
         compareStat('POSSESSION', m.possessions, 100 - m.possessions, '%');
         compareStat('SHOTS', m.shots, m.opponentShots);
         compareStat('ON TARGET', m.onTarget, m.opponentOnTarget);
-        byId('reportPasses').textContent = m.passes;
-        byId('reportInterceptions').textContent = m.interceptions;
-        byId('reportTackles').textContent = m.tackles;
+        if (fullStats) {
+          compareStat('PASS ATTEMPTS', m.passes, m.opponentPasses);
+          compareStat('PASS ACCURACY', passAccuracy(m.passes, m.interceptions),
+            passAccuracy(m.opponentPasses, m.opponentPassesLost), '%');
+          compareStat('TACKLES WON', m.tackles, m.opponentTackles);
+        } else {
+          // The three original cards are still useful for reports saved before
+          // the engine tracked the opponent's passes and tackles.
+          byId('reportPasses').textContent = m.passes;
+          byId('reportInterceptions').textContent = m.interceptions;
+          byId('reportTackles').textContent = m.tackles;
+        }
       }
       renderEvents(m);
       renderSubstitutions(m);
@@ -3525,6 +3573,26 @@
       return document.querySelectorAll('.match-player.opponent');
     }
 
+    // These are game-defined tendencies, not real-world club statistics.
+    // Keep both live matches and quick simulation on the same opponent profile.
+    function opponentProfile(name) {
+      if (['Barcelona', 'FC Barcelona', 'Manchester City', 'Arsenal', 'Girona'].includes(name))
+        return { style: 'Possession', rating: 87, keeper: 87, pressSpeed: 4.6, pressChance: .35,
+          carrySpeed: 3.5, passSkill: 88, shotSkill: 85, support: 8 };
+      if (['Liverpool', 'Bayern Munich', 'Paris Saint-Germain', 'Athletic Club'].includes(name))
+        return { style: 'High press', rating: 88, keeper: 86, pressSpeed: 6, pressChance: .49,
+          carrySpeed: 4.3, passSkill: 82, shotSkill: 87, support: 11 };
+      if (['Atlético Madrid', 'Getafe', 'Real Sociedad', 'Villarreal', 'Inter Milan'].includes(name))
+        return { style: 'Counter attack', rating: 84, keeper: 88, pressSpeed: 4.8, pressChance: .4,
+          carrySpeed: 5, passSkill: 79, shotSkill: 84, support: 5 };
+      return { style: 'Balanced', rating: 82, keeper: 84, pressSpeed: 5, pressChance: .39,
+        carrySpeed: 4, passSkill: 80, shotSkill: 82, support: 7 };
+    }
+
+    function passAccuracy(attempts, lost) {
+      return attempts > 0 ? Math.round(100 * clamp(attempts - lost, 0, attempts) / attempts) : null;
+    }
+
     function homePlayersOnPitch() {
       return Array.from(document.querySelectorAll('.match-player.blue'));
     }
@@ -3555,11 +3623,13 @@
     // Reset pressure on a change of owner, not on every movement of the ball.
     function givePossession(side, marker) {
       const match = game.match;
+      const changedSide = match.possessionTeam !== side;
       match.possessionTeam = side;
       match.awayCarrier = side === 'away' ? Array.from(opponentsOnPitch()).indexOf(marker) : null;
       match.possessionTicks = 0;
       match.pressureTicks = 0;
-      match.tackleCooldown = 0;
+      // An AI pass must not let a failed home tackle bypass its cooldown.
+      if (changedSide) match.tackleCooldown = 0;
       if (side === 'home') switchControlledPlayer(marker);
       placeBall(marker);
     }
@@ -3572,6 +3642,7 @@
       opponents.forEach(marker => setPosition(marker, Number(marker.dataset.startLeft), Math.min(45, Number(marker.dataset.startTop))));
       const starter = side === 'home' ? teammates[defaultPlayerIndex] : opponents[defaultPlayerIndex];
       setPosition(starter, 50, 50);
+      game.match.tackleCooldown = 0;
       givePossession(side, starter);
     }
 
@@ -3591,6 +3662,7 @@
       const ball = positionOf(byId('matchBall'));
       const defending = match.possessionTeam === 'away';
       const carrier = defending ? awayBallCarrier() : null;
+      const profile = opponentProfile(match.opponent);
       // Measure possession from played clock ticks, not repeated pass button taps.
       match.possessionSamples = (match.possessionSamples || 0) + 1;
       match.homePossessionSamples = (match.homePossessionSamples || 0) + (defending ? 0 : 1);
@@ -3603,12 +3675,12 @@
       if (keeper !== carrier) moveTowards(keeper, { x: clamp(ball.x, 38, 62), y: 12 }, 3);
       outfield.forEach(marker => {
         if (marker === carrier) return;
-        if (marker === pressing) return moveTowards(marker, ball, 5);
+        if (marker === pressing) return moveTowards(marker, ball, profile.pressSpeed);
         const startX = Number(marker.dataset.startLeft);
         const startY = Number(marker.dataset.startTop);
         const target = {
           x: startX + (ball.x - 50) * .18,
-          y: clamp(startY + (ball.y - 50) * .24, 15, 85),
+          y: clamp(startY + (ball.y - 50) * .24 + (defending ? profile.support : -profile.support / 2), 15, 85),
         };
         moveTowards(marker, target, 2);
       });
@@ -3633,7 +3705,8 @@
         match.pressureTicks = nearby.distance <= 5 ? (match.pressureTicks || 0) + 1 : 0;
         if (match.pressureTicks >= 2 && match.possessionTicks >= 3) {
           const dribble = game.players[controlledPlayerIndex()].dribble || 70;
-          if (Math.random() < clamp(.75 - dribble / 220, .25, .65)) {
+          if (Math.random() < clamp(profile.pressChance + (80 - dribble) / 220, .2, .7)) {
+            match.opponentTackles = (match.opponentTackles || 0) + 1;
             givePossession('away', nearby.player);
             toast('Possession lost · switch and tackle');
           }
@@ -3642,20 +3715,52 @@
         return;
       }
 
-      // The away keeper distributes rather than attempting a shot from his goal.
+      // The keeper distributes to an outfielder instead of attacking alone.
+      const teammates = homePlayersOnPitch();
       if (carrier === keeper) {
         if (match.possessionTicks >= 2) {
-          const receiver = nearestPlayer(outfield, positionOf(keeper)).player;
-          givePossession('away', receiver);
+          const option = choosePass(carrier, outfield, teammates, 1, 40, 3);
+          const receiver = option?.teammate || nearestPlayer(outfield, positionOf(keeper)).player;
+          passOpponentBall(carrier, receiver, profile);
         }
         return;
       }
       const point = positionOf(carrier);
-      const pressure = nearestPlayer(homePlayersOnPitch(), point).distance;
-      if (point.y >= 72 && match.possessionTicks >= 2) return attemptOpponentShot(carrier, pressure);
-      // Attacks now have to travel up the pitch before creating a chance.
-      moveTowards(carrier, { x: 50, y: 86 }, pressure < 6 ? 2.5 : 4);
+      const nearby = nearestPlayer(teammates, point);
+      const pressure = nearby.distance;
+      if (point.y >= 72 && match.possessionTicks >= 2 &&
+          (Math.abs(point.x - 50) <= 28 || point.y >= 83))
+        return attemptOpponentShot(carrier, pressure);
+
+      // Look to release pressure or find an advanced teammate. Possession
+      // teams try a forward pass more often, while counter teams carry faster.
+      const lookingToPass = pressure < 11 || profile.style === 'Possession';
+      if (match.possessionTicks >= 3 && lookingToPass) {
+        const option = choosePass(carrier, outfield, teammates, 1, 35, 6);
+        if (option && option.lane.clearance >= 2) {
+          passOpponentBall(carrier, option.teammate, profile);
+          return;
+        }
+      }
+      // Dribble away from a nearby defender instead of running through them.
+      const defender = positionOf(nearby.player);
+      const targetX = pressure < 8 ? clamp(point.x + (point.x >= defender.x ? 12 : -12), 15, 85) : 50;
+      moveTowards(carrier, { x: targetX, y: 86 }, profile.carrySpeed * (pressure < 6 ? .68 : 1));
       placeBall(carrier);
+    }
+
+    function passOpponentBall(carrier, receiver, profile) {
+      const match = game.match;
+      if (!receiver || match.possessionTeam !== 'away' || carrier !== awayBallCarrier()) return;
+      const lane = passLane(positionOf(carrier), positionOf(receiver), homePlayersOnPitch());
+      match.opponentPasses = (match.opponentPasses || 0) + 1;
+      if (lane.blocker && Math.random() < passInterceptionChance(lane.clearance, profile.passSkill)) {
+        match.opponentPassesLost = (match.opponentPassesLost || 0) + 1;
+        givePossession('home', lane.blocker);
+        toast('Pass intercepted · possession recovered');
+      } else {
+        givePossession('away', receiver);
+      }
     }
 
     // Opponents have no named roster. Keep an explicit null in the save so
@@ -3684,7 +3789,11 @@
       const match = game.match;
       if (match.possessionTeam !== 'away' || carrier !== awayBallCarrier()) return;
       const keeper = game.players[0];
-      const chances = shotChances(positionOf(carrier), 95, 82, 95, pressure, keeper.rating);
+      const profile = opponentProfile(match.opponent);
+      // A tired keeper offers less protection, whether or not they are selected.
+      const keeperFitness = controlledPlayerIndex() === 0 ? match.stamina : keeper.fitness;
+      const keeperRating = keeper.rating - (100 - keeperFitness) * .15;
+      const chances = shotChances(positionOf(carrier), 95, profile.shotSkill, 95, pressure, keeperRating);
       match.opponentShots++;
       const onTarget = Math.random() < chances.onTarget;
       if (onTarget) match.opponentOnTarget++;
@@ -3712,6 +3821,8 @@
     function switchControlledPlayer(target) {
       const current = getControlledPlayer();
       if (!target || target === current) return;
+      // A drag belongs to the original marker, not to a new ball carrier.
+      stopDrag();
       const oldIndex = controlledPlayerIndex(),
         oldPlayer = game.players[oldIndex];
       // Stamina belongs to the controlled player. Write it back before loading the
@@ -3755,13 +3866,13 @@
     }
 
     // Distance to the entire passing segment, not just the midpoint.
-    function passLane(start, end) {
+    function passLane(start, end, defenders = opponentsOnPitch()) {
       const dx = end.x - start.x;
       const dy = end.y - start.y;
       const lengthSquared = dx * dx + dy * dy;
       let blocker = null;
       let clearance = Infinity;
-      for (const marker of opponentsOnPitch()) {
+      for (const marker of defenders) {
         const point = positionOf(marker);
         const fraction = lengthSquared ? clamp(((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared, 0, 1) : 0;
         const gap = Math.hypot(point.x - start.x - fraction * dx, point.y - start.y - fraction * dy);
@@ -3773,27 +3884,43 @@
       return { blocker, clearance };
     }
 
-    function passBall() {
+    function passInterceptionChance(clearance, skill) {
+      return clamp((9 - clearance) * .065 + (75 - skill) * .003, 0, .72);
+    }
+
+    // Both teams use the same lane test and score. Direction is -1 toward the
+    // north goal and +1 toward the south goal. The AI also limits pass range.
+    function choosePass(carrier, teammates, defenders, direction, maxRange = Infinity, minProgress = -Infinity) {
+      const start = positionOf(carrier);
+      let best = null;
+      for (const teammate of teammates) {
+        if (teammate === carrier) continue;
+        const end = positionOf(teammate);
+        const length = Math.hypot(start.x - end.x, start.y - end.y);
+        const progress = (end.y - start.y) * direction;
+        if (length < 1 || length > maxRange || progress < minProgress) continue;
+        const lane = passLane(start, end, defenders);
+        const score = Math.min(14, lane.clearance) * 2 - length * .65 + progress * .35;
+        if (!best || score > best.score) best = { teammate, lane, score };
+      }
+      return best;
+    }
+
+    function passBall(target = null) {
       if (!canPlayOnPitch()) return;
       if (game.match.possessionTeam === 'away') return switchDefender();
       const current = getControlledPlayer();
-      const start = positionOf(current);
-      let best = null;
-      // Favour short, forward, open passes and fall back to a safe back pass.
-      for (const teammate of homePlayersOnPitch()) {
-        if (teammate === current) continue;
-        const end = positionOf(teammate);
-        const lane = passLane(start, end);
-        const length = Math.hypot(start.x - end.x, start.y - end.y);
-        const score = Math.min(14, lane.clearance) * 2 - length * .65 + (start.y - end.y) * .35;
-        if (!best || score > best.score) best = { teammate, lane, score };
-      }
+      const teammates = homePlayersOnPitch();
+      // Tap a particular teammate to request a direct pass; Space or PASS
+      // still chooses the safest available option automatically.
+      if (target && (!teammates.includes(target) || target === current)) return;
+      const best = choosePass(current, target ? [target] : teammates, opponentsOnPitch(), -1);
       if (!best) return;
       const match = game.match;
       match.passes++;
       const passer = game.players[controlledPlayerIndex()];
       const skill = Number(passer.pass) || 70;
-      const interceptionChance = clamp((9 - best.lane.clearance) * .065 + (75 - skill) * .003, 0, .72);
+      const interceptionChance = passInterceptionChance(best.lane.clearance, skill);
       playEffect();
       buzz();
       if (Math.random() < interceptionChance && best.lane.blocker) {
@@ -3812,20 +3939,17 @@
       if (!canPlayOnPitch()) return;
       if (game.match.possessionTeam !== 'away') return toast('Move close to an opponent to press');
       if (game.match.tackleCooldown > 0) return;
-      const player = getControlledPlayer(),
-        ball = byId('matchBall'),
-        x = parseFloat(player?.style.left) || 50,
-        y = parseFloat(player?.style.top) || 50,
-        bx = parseFloat(ball.style.left) || 50,
-        by = parseFloat(ball.style.top) || 50,
-        distance = Math.hypot(x - bx, y - by);
-      if (distance > 13) return toast('Move closer to the ball to tackle');
+      const player = getControlledPlayer();
+      const point = positionOf(player);
+      const carrier = positionOf(awayBallCarrier());
+      const distance = Math.hypot(point.x - carrier.x, point.y - carrier.y);
+      if (distance > 12) return toast('Move closer to the ball to tackle');
       game.match.tackleCooldown = 1;
       const defender = game.players[controlledPlayerIndex()],
         skill = Number(defender?.defend) || 65,
         chance = Math.max(
           0.2,
-          Math.min(0.82, 0.38 + skill / 220 - distance * 0.012 + (game.tactic === 'High press' ? 0.1 : 0)),
+          Math.min(0.82, 0.38 + skill / 220 - distance * 0.012 - (100 - game.match.stamina) / 350 + (game.tactic === 'High press' ? 0.1 : 0)),
         );
       if (Math.random() < chance) {
         game.match.tackles = (game.match.tackles || 0) + 1;
@@ -3892,7 +4016,7 @@
       const point = positionOf(getControlledPlayer());
       const shooter = game.players[controlledPlayerIndex()];
       const pressure = nearestPlayer(opponentsOnPitch(), point).distance;
-      const chances = shotChances(point, 5, shooter.shoot || shooter.rating, match.stamina, pressure, 84);
+      const chances = shotChances(point, 5, shooter.shoot || shooter.rating, match.stamina, pressure, opponentProfile(match.opponent).keeper);
       const onTarget = Math.random() < chances.onTarget;
       const scored = onTarget && Math.random() < chances.goal;
       if (onTarget) match.onTarget++;
@@ -3976,6 +4100,9 @@
       if (!game.match.halftime) return;
       game.match.halftime = false;
       game.match.secondHalf = true;
+      // The away side restarts at half-time, even after a visit to the squad.
+      restartKickoff('away');
+      saveGame();
       show('match');
     };
     byId('halftimeFormation').onclick = () => show('squad');
@@ -3985,19 +4112,24 @@
     // Only accept clicks from a current press. Keyboard activation has no pointer.
     const actions = document.querySelector('#match .actions');
     const pressedActions = new Map();
-    actions.addEventListener('pointerdown', event => pressedActions.set(event.target, event.pointerId));
+    actions.addEventListener('pointerdown', event => {
+      pressedActions.set(event.target, { pointer: event.pointerId, side: game.match.possessionTeam });
+    });
     actions.addEventListener('pointercancel', event => pressedActions.delete(event.target));
     actions.addEventListener('click', event => {
       if (!event.detail) return;
-      const pointer = pressedActions.get(event.target);
-      if (pointer === undefined || (event.pointerId != null && event.pointerId !== pointer)) {
+      const press = pressedActions.get(event.target);
+      pressedActions.delete(event.target);
+      // Pass can turn into Switch while a finger is still down. A fresh tap
+      // is required after a turnover instead of activating the other action.
+      if (!press || (event.pointerId != null && event.pointerId !== press.pointer) ||
+          press.side !== game.match.possessionTeam) {
         event.stopPropagation();
         return;
       }
-      pressedActions.delete(event.target);
     }, true);
 
-    byId('pass').onclick = passBall;
+    byId('pass').onclick = () => passBall();
     byId('tackle').onclick = tackle;
 
     function sprint(distance) {
@@ -4029,6 +4161,7 @@
       const player = event.target.closest('.match-player.blue');
       if (!player) return;
       if (game.match.possessionTeam === 'away') switchDefender(player);
+      else if (player !== getControlledPlayer()) return passBall(player);
       if (player !== getControlledPlayer()) return;
       dragPointer = event.pointerId;
       dragPoint = { x: event.clientX, y: event.clientY };

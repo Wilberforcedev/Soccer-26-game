@@ -294,6 +294,11 @@ class MatchControlsTests(BrowserGame):
         page.locator("#returnToMatch").tap()
         self.assert_frozen("#halftime")
         page.locator("#secondHalf").tap()
+        resumed = self.saved()["match"]
+        self.assertEqual(resumed["possessionTeam"], "away")
+        self.assertEqual(resumed["awayCarrier"], 9)
+        self.assertEqual(resumed["pitch"]["away"][9], {"x": 50, "y": 50})
+        self.assertEqual(resumed["away"], 1)
         page.clock.run_for(1000)
         expect(page.locator("#matchClock")).to_have_text("45:15")
 
@@ -311,6 +316,34 @@ class MatchControlsTests(BrowserGame):
         page.locator(".hero-actions .primary").tap()
         self.assertEqual(self.saved()["match"]["pitch"], pitch)
 
+
+    def test_teammate_tap_passes_to_that_player(self):
+        page = self.page
+        page.evaluate("""() => {
+            // Create an unambiguous tap target away from the other markers.
+            setPosition(homePlayersOnPitch()[1], 12, 66);
+            Math.random = () => .99;
+        }""")
+        page.locator('.match-player.blue[data-player-index="1"]').tap()
+        match = self.saved()["match"]
+        self.assertEqual(match["controlledIndex"], 1)
+        self.assertEqual(match["passes"], 1)
+        expect(page.locator("#controlledName")).to_have_text("#2 · Mendy")
+
+    def test_held_pass_does_not_switch_defender_after_turnover(self):
+        page = self.page
+        touch = self.hold_touch("#pass")
+        before = self.saved()["match"]["controlledIndex"]
+        page.evaluate("""() => {
+            givePossession('away', opponentsOnPitch()[9]);
+            saveGame();
+            updateMatch();
+        }""")
+        expect(page.locator("#pass")).to_have_text("SWITCH")
+        touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        self.assertEqual(self.saved()["match"]["controlledIndex"], before)
+        page.locator("#pass").tap()
+        self.assertNotEqual(self.saved()["match"]["controlledIndex"], before)
 
     def test_shot_hands_over_possession_and_switches_the_controls(self):
         page = self.page
@@ -412,8 +445,14 @@ class MatchResultsTests(BrowserGame):
         page.locator("#simulate").tap()
         page.locator("#confirmSimulate").tap()
         expect(page.locator("#reportMode")).to_have_text("SIMULATED")
+        expect(page.locator("#reportStats")).to_contain_text("PASS ACCURACY")
+        expect(page.locator("#reportTotals")).to_be_hidden()
         result = self.saved()
         self.assertEqual(len(result["reports"]), 1)
+        report = result["reports"][0]
+        self.assertTrue(report["twoTeamStats"])
+        self.assertGreater(report["opponentPasses"], 0)
+        self.assertLessEqual(report["opponentPassesLost"], report["opponentPasses"])
         self.assertEqual(result["season"]["played"], before["season"]["played"] + 1)
         self.assertEqual([p["fitness"] for p in result["players"]], [34] + [92] * 10)
         self.assertEqual(result["bench"], before["bench"])
@@ -466,6 +505,7 @@ class MatchResultsTests(BrowserGame):
         page.locator('[data-career="fixtures"]').tap()
         page.locator("[data-fixture-index]").last.tap()
         expect(page.locator("#prematchDetails")).to_contain_text("JUN 07")
+        expect(page.locator("#opponentStyle")).to_have_text("AWAY · COUNTER ATTACK")
         page.locator("#simulate").tap()
         page.locator("#confirmSimulate").tap()
         page.reload()
