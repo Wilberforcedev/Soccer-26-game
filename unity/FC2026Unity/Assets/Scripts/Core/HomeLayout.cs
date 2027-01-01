@@ -4,6 +4,9 @@ namespace FC2026.Core
 {
     internal readonly struct HomeLayout
     {
+        // Play and Career take 1.35 and 1.15 rows above three rows of shortcuts.
+        private const float MenuRows = 5.5f;
+
         internal readonly Rect Title, Subtitle, Budget, Season, Divider, Club, Fixture;
         internal readonly Rect Play, Career;
         internal readonly bool ShowCards;
@@ -49,6 +52,23 @@ namespace FC2026.Core
                 if (hasFixture)
                     Fixture = new Rect(Club.x, Club.yMax + 10f, Club.width, height - clubHeight - 10f);
             }
+            else if (panel.height > panel.width)
+            {
+                // Reserve the menu first so both team rows can fit without shrinking a tap below 40px.
+                float menuHeight = MenuRows * 40f + 4f * gap;
+                float rowHeight = Mathf.Min(88f, (height - menuHeight) * .5f - gap);
+                if (rowHeight >= 52f)
+                {
+                    Club = new Rect(x, top, width, rowHeight);
+                    top = Club.yMax + gap;
+                    if (hasFixture)
+                    {
+                        Fixture = new Rect(x, top, width, rowHeight);
+                        top = Fixture.yMax + gap;
+                    }
+                    height = bottom - top;
+                }
+            }
 
             // On the shortest landscape screens, trading a row for an extra
             // column keeps the last two buttons clear of the kit and market.
@@ -63,7 +83,7 @@ namespace FC2026.Core
             }
             else
             {
-                float unit = (height - 4f * gap) / 5.5f;
+                float unit = (height - 4f * gap) / MenuRows;
                 Play = new Rect(x, top, menuWidth, unit * 1.35f);
                 Career = new Rect(x, Play.yMax + gap, menuWidth, unit * 1.15f);
             }
@@ -72,5 +92,21 @@ namespace FC2026.Core
         }
 
         internal Rect Shortcut(int index) => HubLayout.Cell(shortcuts, index, columns, 6 / columns, gap);
+    }
+
+    internal readonly struct HomeTeamRow
+    {
+        internal readonly Rect Crest, Caption, Name;
+
+        internal HomeTeamRow(Rect row)
+        {
+            float size = Mathf.Min(52f, row.height - 16f);
+            Crest = new Rect(row.x + 8f, row.center.y - size * .5f, size, size);
+            float x = Crest.xMax + 10f;
+            float width = row.xMax - x - 8f;
+            float height = Mathf.Min(48f, row.height - 12f);
+            Caption = new Rect(x, row.center.y - height * .5f, width, 18f);
+            Name = new Rect(x, Caption.yMax, width, height - Caption.height);
+        }
     }
 }

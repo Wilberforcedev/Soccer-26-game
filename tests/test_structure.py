@@ -99,6 +99,17 @@ class ProjectLinks(unittest.TestCase):
         if len(pages) == 2:
             self.assertEqual(pages[0], pages[1], "The two Vercel deployments should serve the same game")
 
+    def test_browser_player_art(self):
+        # Vercel serves only the configured public directory. A relative path into
+        # the Flutter sources can work locally and still leave a blank screen online.
+        for project in (ROOT, FLUTTER):
+            public = project / "public"
+            paths = set(re.findall(r'images/[\w-]+\.webp', read(public / "index.html")))
+            self.assertTrue(paths)
+            for image in paths:
+                with self.subTest(project=project, image=image):
+                    self.assertEqual((public / image).read_bytes(), (FLUTTER / "assets" / image).read_bytes())
+
     def test_flutter_images(self):
         pattern = re.compile(r"""['"](assets/images/[^'"$\n]+)['"]""")
         images = set()

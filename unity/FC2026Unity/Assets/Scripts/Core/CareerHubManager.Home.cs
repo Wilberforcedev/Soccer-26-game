@@ -17,7 +17,9 @@ namespace FC2026.Core
             // while Play Match also works before a career exists.
             var view = new HomeLayout(panel, next != null && next.IsValid);
             string season = save == null ? "NEW CAREER" : $"SEASON {save.season}  •  WEEK {save.matchweek}";
-            string subtitle = view.ShowCards || club == null ? "YOUR CLUB. YOUR STORY." : $"{club.Name}  •  {season}";
+            string subtitle = "YOUR CLUB. YOUR STORY.";
+            if (club != null && !view.ShowCards)
+                subtitle = view.Club.height > 0f ? season : $"{club.Name}  •  {season}";
             FittedLabel(view.Title, "SOCCER 27", titleStyle);
             FittedLabel(view.Subtitle, subtitle, tileCaptionStyle);
             HubTheme.Divider(view.Divider, HubTheme.PanelEdge);
@@ -34,6 +36,21 @@ namespace FC2026.Core
                 DrawHomeClubCard(view.Club, club, league, country);
                 if (view.Fixture.height > 0f)
                     DrawNextFixtureCard(view.Fixture, next);
+            }
+            else if (view.Club.height > 0f)
+            {
+                string caption = club == null ? "NEW CAREER" : "YOUR CLUB";
+                if (club != null && view.Fixture.height == 0f)
+                    caption = "NO FIXTURE SCHEDULED";
+                DrawHomeTeam(view.Club, club, caption, true);
+                if (view.Fixture.height > 0f)
+                {
+                    string round = next.Kind == CareerFixtureKind.Cup
+                        ? "CUP " + CareerCupSystem.ShortRoundName(next.Round) : "LEAGUE";
+                    string venue = next.UserIsHome ? "HOME" : "AWAY";
+                    DrawHomeTeam(view.Fixture, WorldDatabase.GetClub(next.OpponentClubId),
+                        $"NEXT MATCH  •  {round}  •  {venue}", false);
+                }
             }
 
             if (view.ShowCards ? DrawMenuTile(view.Play, "P", "PLAY MATCH", true)
@@ -87,13 +104,17 @@ namespace FC2026.Core
             showKitRoom = true;
         }
 
-        private void DrawHomeClubCard(Rect card, WorldClub club, WorldLeague league, WorldCountry country)
+        private void DrawHomeTeam(Rect card, WorldClub club, string caption, bool managed)
         {
-            GUI.Box(card, GUIContent.none, heroCardStyle);
-            var pad = 16f;
-            var crestSize = Mathf.Clamp(card.width * 0.22f, 52f, 84f);
-            var crestRect = new Rect(card.x + pad, card.y + pad, crestSize, crestSize);
-            var crestFont = HubTheme.ResponsiveFontSize(58f, 11, 18);
+            var row = new HomeTeamRow(card);
+            GUI.Box(card, GUIContent.none, managed ? heroCardStyle : cardStyle);
+            DrawHomeCrest(row.Crest, club, HubTheme.ResponsiveFontSize(62f, 10, 14));
+            FittedLabel(row.Caption, caption, cardCaptionStyle);
+            FittedLabel(row.Name, club?.Name ?? (managed ? "Choose your club" : "Opponent TBC"), cardValueStyle);
+        }
+
+        private static void DrawHomeCrest(Rect crestRect, WorldClub club, int crestFont)
+        {
             if (club != null)
             {
                 HubTheme.Crest(crestRect, ToColor32(club.PrimaryColor), ToColor32(club.SecondaryColor),
@@ -104,6 +125,15 @@ namespace FC2026.Core
                 HubTheme.Crest(crestRect, new Color32(0x1D, 0x5A, 0x84, 0xFF),
                     new Color32(0x4F, 0xDB, 0xFF, 0xFF), "?", crestFont);
             }
+        }
+
+        private void DrawHomeClubCard(Rect card, WorldClub club, WorldLeague league, WorldCountry country)
+        {
+            GUI.Box(card, GUIContent.none, heroCardStyle);
+            var pad = 16f;
+            var crestSize = Mathf.Clamp(card.width * 0.22f, 52f, 84f);
+            var crestRect = new Rect(card.x + pad, card.y + pad, crestSize, crestSize);
+            DrawHomeCrest(crestRect, club, HubTheme.ResponsiveFontSize(58f, 11, 18));
 
             var textX = crestRect.xMax + 12f;
             var textWidth = Mathf.Max(20f, card.xMax - pad - textX);

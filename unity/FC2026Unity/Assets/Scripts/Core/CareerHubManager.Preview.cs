@@ -123,7 +123,8 @@ namespace FC2026.Core
                     club.ShortName, HubTheme.ResponsiveFontSize(56f, 10, 18));
             var name = new Rect(x + 6f, crest.yMax + 4f, width - 12f, nameHeight);
             FittedLabel(name, club?.Name ?? "TBC", matchTeamStyle);
-            FittedLabel(new Rect(name.x, name.yMax, name.width, 18f), detail, cardCaptionStyle);
+            // The detail shares the centre line of the crest and club name.
+            FittedLabel(new Rect(name.x, name.yMax, name.width, 18f), detail, noticeStyle);
         }
 
         private void DrawPreviewActions(Rect footer, float gap)

@@ -10,8 +10,14 @@ public sealed class HubLayoutTests
     [TestCase(536, 268)]
     [TestCase(604, 288)]
     [TestCase(680, 340)]
+    [TestCase(272, 440)]
+    [TestCase(272, 441)]
     [TestCase(272, 458)]
     [TestCase(288, 536)]
+    [TestCase(358, 680)]
+    [TestCase(400, 480)]
+    [TestCase(400, 481)]
+    [TestCase(600, 680)]
     [TestCase(679, 500)]
     [TestCase(680, 499)]
     [TestCase(680, 500)]
@@ -44,10 +50,58 @@ public sealed class HubLayoutTests
                     Assert.That(home.Fixture.height, Is.GreaterThanOrEqualTo(140f));
                 }
             }
+            else if (home.Club.height > 0f)
+            {
+                regions.Add(home.Club);
+                if (saved)
+                    regions.Add(home.Fixture);
+                foreach (var button in buttons)
+                    Assert.That(button.height, Is.GreaterThanOrEqualTo(40f));
+            }
             if (!saved)
                 Assert.That(home.Fixture, Is.EqualTo(Rect.zero));
             LayoutAssert.Separate(panel, regions);
         }
+    }
+
+    [TestCase(272, 441)]
+    [TestCase(272, 458)]
+    [TestCase(288, 536)]
+    [TestCase(358, 680)]
+    [TestCase(400, 481)]
+    [TestCase(600, 680)]
+    public void PortraitHomeShowsBothTeamsAbovePlayAndReclaimsMissingFixtureSpace(int width, int height)
+    {
+        var panel = new Rect(31, 49, width, height);
+        var home = new HomeLayout(panel, true);
+        Assert.That(home.Club.yMax, Is.LessThan(home.Fixture.y));
+        Assert.That(home.Fixture.yMax, Is.LessThan(home.Play.y));
+        foreach (var card in new[] { home.Club, home.Fixture })
+        {
+            var row = new HomeTeamRow(card);
+            LayoutAssert.Separate(card, new[] { row.Crest, row.Caption, row.Name });
+            Assert.That(row.Crest.width, Is.GreaterThanOrEqualTo(36f));
+            Assert.That(row.Name.width, Is.GreaterThanOrEqualTo(174f));
+            Assert.That(row.Name.height, Is.GreaterThanOrEqualTo(22f));
+        }
+
+        var idle = new HomeLayout(panel, false);
+        Assert.That(idle.Club, Is.EqualTo(home.Club));
+        Assert.That(idle.Fixture, Is.EqualTo(Rect.zero));
+        Assert.That(idle.Play.y, Is.EqualTo(home.Fixture.y));
+    }
+
+    [TestCase(448, 208)]
+    [TestCase(536, 268)]
+    [TestCase(272, 440)]
+    [TestCase(400, 480)]
+    public void CompactHomeKeepsTheMenuWhenTwoTeamRowsWouldCrowdTheButtons(int width, int height)
+    {
+        var panel = new Rect(31, 49, width, height);
+        var home = new HomeLayout(panel, true);
+        Assert.That(home.Club, Is.EqualTo(Rect.zero));
+        Assert.That(home.Fixture, Is.EqualTo(Rect.zero));
+        Assert.That(home.Play.y, Is.EqualTo(home.Divider.yMax + HubLayout.Gap(panel)));
     }
 
     [TestCase(448, 208)]
