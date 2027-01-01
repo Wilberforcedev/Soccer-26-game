@@ -32,7 +32,10 @@ namespace FC2026.Core
                 FindSquadPlayer(CareerTransferSystem.GetSquad(save, save.managedClubId), save.nextStarterId);
             var badges = PlayerBadges(selectedPlayer);
             var view = new PlayerProfileLayout(panel, nominated != null, badges.Length);
-            string starter = nominated == null ? null : $"Next  •  #{nominated.ShirtNumber}  {nominated.Name}";
+            string starter = null;
+            if (nominated != null)
+                starter = view.CompactStarter ? $"Next #{nominated.ShirtNumber} {ShortPlayerName(nominated.Name)}"
+                    : $"Next  •  #{nominated.ShirtNumber}  {nominated.Name}";
             DrawHeader(panel, "PLAYER PROFILE", starter, true, ClosePlayerDetails, view.PickReserve);
             if (!showPlayerDetails)
                 return;

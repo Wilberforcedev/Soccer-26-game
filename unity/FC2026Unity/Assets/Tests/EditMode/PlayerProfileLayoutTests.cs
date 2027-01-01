@@ -5,6 +5,21 @@ using UnityEngine;
 
 public sealed class PlayerProfileLayoutTests
 {
+    [TestCase(272, 458, true)]
+    [TestCase(288, 536, true)]
+    [TestCase(358, 680, false)]
+    [TestCase(820, 508, false)]
+    public void StarterCaptionAccountsForThePickButton(int width, int height, bool compact)
+    {
+        var panel = new Rect(16, 24, width, height);
+        var view = new PlayerProfileLayout(panel, true, 1);
+        var header = new HubHeaderLayout(panel, true, true, view.PickReserve);
+        Assert.That(view.CompactStarter, Is.EqualTo(compact));
+        // Even the shorter caption needs room for a shirt number and a surname like Chepngetich.
+        Assert.That(header.Subtitle.width, Is.GreaterThanOrEqualTo(compact ? 104f : 164f));
+        Assert.That(header.Subtitle.xMax, Is.LessThan(view.Pick.x));
+    }
+
     [TestCase(448, 208)]
     [TestCase(382, 228)]
     [TestCase(536, 268)]

@@ -24,6 +24,7 @@
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationalMatch.cs" Link="Core/CareerNationalMatch.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationalSelection.cs" Link="Core/CareerNationalSelection.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerNationsCup.cs" Link="Core/CareerNationsCup.cs" />
+    <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerSquadSelection.cs" Link="Core/CareerSquadSelection.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.Contracts.cs" Link="Core/CareerTransferSystem.Contracts.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.Market.cs" Link="Core/CareerTransferSystem.Market.cs" />
     <Compile Include="../../unity/FC2026Unity/Assets/Scripts/Core/CareerTransferSystem.Validation.cs" Link="Core/CareerTransferSystem.Validation.cs" />

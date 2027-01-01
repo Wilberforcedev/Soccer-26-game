@@ -38,6 +38,179 @@ class BrowserGame(unittest.TestCase):
         return self.page.evaluate("JSON.parse(localStorage.getItem(saveKey))")
 
 
+class SquadTests(BrowserGame):
+    def open_squad(self):
+        self.page.locator('.mobile-nav [data-page="squad"]').tap()
+
+    def auto_select(self):
+        self.page.locator("#autoSelect").tap()
+        self.page.locator("#applySquad").tap()
+        return self.saved()
+
+    def test_lineup_follows_each_shape_without_losing_players(self):
+        self.open_squad()
+        roster = self.page.evaluate("[...game.players, ...game.bench]")
+        # The starting squad has wingers but no specialist wide midfielders.
+        shapes = {
+            "4-3-3": "GK LB CB CB RB CM CM CAM LW ST RW",
+            "4-4-2": "GK LB CB CB RB LW CM CM RW ST ST",
+            "3-5-2": "GK CB CB CB LW CM CAM CM RW ST ST",
+        }
+        for formation, roles in shapes.items():
+            with self.subTest(formation=formation):
+                squad = self.auto_select()
+                self.assertEqual(squad["formation"], formation)
+                self.assertEqual([p["role"] for p in squad["players"]], roles.split())
+                self.assertCountEqual(squad["players"] + squad["bench"], roster)
+                self.assertEqual(self.auto_select()["players"], squad["players"])
+                self.page.locator('[data-action="formation"]').tap()
+                self.assertCountEqual(self.saved()["players"], squad["players"])
+
+    def test_cover_is_chosen_after_natural_starters(self):
+        names = self.page.evaluate("""() => {
+            const roster = [...game.players, ...game.bench].filter(p => p.role !== 'LB');
+            roster.find(p => p.name === 'Courtois').fitness = 20;
+            return selectLineup(roster, '4-3-3').map(p => p.name);
+        }""")
+        # The fit keeper starts and the third centre-back covers the vacant left side.
+        self.assertEqual(names[:5], ["Lunin", "Militão", "Rüdiger", "Alaba", "Carvajal"])
+
+    def test_auto_select_needs_one_keeper_and_ten_outfield_players(self):
+        results = self.page.evaluate("""() => {
+            const roster = [...game.players, ...game.bench];
+            const keepers = roster.filter(p => p.role === 'GK');
+            const field = roster.filter(p => p.role !== 'GK');
+            return [selectLineup(field, game.formation),
+                    selectLineup([...keepers, ...field.slice(0, 9)], game.formation)];
+        }""")
+        self.assertEqual(results, [None, None])
+
+    def test_goalkeeper_swap_requires_confirmation(self):
+        self.open_squad()
+        page = self.page
+        page.locator("#pitch .player-token").filter(has_text="Courtois").tap()
+        before = page.evaluate("game")
+        page.locator("#swapBtn").tap()
+        expect(page.locator("#applySquad")).to_be_disabled()
+        expect(page.locator("#squadOptions button b")).to_have_text(["Lunin"])
+        page.locator("#squadOptions button").tap()
+        page.locator("#cancelSquad").tap()
+        self.assertEqual(page.evaluate("game"), before)
+        page.locator("#swapBtn").tap()
+        expect(page.locator("#applySquad")).to_be_disabled()
+        page.locator("#squadOptions button").tap()
+        page.locator("#applySquad").tap()
+        self.assertEqual(self.saved()["players"][0]["name"], "Lunin")
+
+    def test_selected_captain_survives_auto_select(self):
+        self.open_squad()
+        page = self.page
+        page.locator('[data-action="roles"]').tap()
+        page.locator("#squadOptions button").filter(has_text="Valverde").tap()
+        page.locator("#applySquad").tap()
+        self.assertEqual(self.saved()["captain"], "Valverde")
+        before = self.saved()
+        page.locator("#autoSelect").tap()
+        page.keyboard.press("Escape")
+        self.assertEqual(self.saved(), before)
+        self.assertEqual(page.evaluate("game.players"), before["players"])
+        self.assertEqual(self.auto_select()["captain"], "Valverde")
+        expect(page.locator("#pitch .captain")).to_contain_text("Valverde")
+
+    def test_training_a_substitute_keeps_the_starting_eleven(self):
+        self.open_squad()
+        page = self.page
+        before = page.evaluate("game")
+        endrick = next(p for p in before["bench"] if p["name"] == "Endrick")
+        profile = page.locator("#bench .bench-profile").filter(has_text="Endrick")
+        profile.tap()
+        expect(page.locator("#playerSlot")).to_have_text("SUBSTITUTE")
+        page.locator("#trainBtn").tap()
+        after = self.saved()
+        self.assertEqual(after["coins"], before["coins"] - 10000)
+        self.assertEqual(after["players"], before["players"])
+        trained = next(p for p in after["bench"] if p["name"] == "Endrick")
+        self.assertEqual(trained["rating"], endrick["rating"] + 1)
+        self.assertEqual(trained["shoot"], endrick["shoot"] + 1)
+        page.reload()
+        self.open_squad()
+        profile.tap()
+        expect(page.locator("#playerRating")).to_have_text(str(trained["rating"]))
+
+    def test_paused_substitution_transfers_control_and_keeps_outgoing_fitness(self):
+        page = self.page
+        page.locator(".hero-actions .primary").tap()
+        page.locator("#kickoff").tap()
+        page.locator("#sprint").tap()
+        expect(page.locator("#matchStamina")).to_have_text("96")
+        page.locator("#pauseBtn").tap()
+        page.locator('#pause [data-page="squad"]').tap()
+        before = self.saved()
+        page.get_by_role("button", name="Bring on Endrick").tap()
+        options = page.locator("#squadOptions button")
+        expect(options.filter(has_text="Courtois")).to_have_count(0)
+        options.filter(has_text="Mbappé").tap()
+        self.assertEqual(self.saved(), before)
+        page.locator("#applySquad").tap()
+        self.assertTrue(self.saved()["match"]["paused"])
+        page.locator("#returnToMatch").tap()
+        expect(page.locator("#matchStamina")).to_have_text("100")
+        expect(page.locator("#controlledName")).to_have_text("#10 · Endrick")
+        after = self.saved()
+        match = after["match"]
+        self.assertFalse(match["paused"])
+        self.assertEqual(match["playerName"], "Endrick")
+        self.assertEqual(after["players"][match["controlledIndex"]]["name"], "Endrick")
+        self.assertEqual(after["captain"], "Endrick")
+        self.assertCountEqual(after["players"] + after["bench"], before["players"] + before["bench"])
+        outgoing = next(p for p in after["bench"] if p["name"] == "Mbappé")
+        self.assertEqual(outgoing["fitness"], 96)
+
+    def test_reviewing_a_cup_lineup_returns_to_the_same_fixture(self):
+        page = self.page
+        page.locator('.mobile-nav [data-page="tournaments"]').tap()
+        cup = page.locator('.tournament-row').filter(has_text="UEFA Champions League").locator("button")
+        cup.tap()
+        cup.tap()
+        page.locator("#previewSquad").tap()
+        page.locator('[data-action="formation"]').tap()
+        page.locator("#pitch .player-token").first.tap()
+        page.locator('#player [data-page="squad"]').tap()
+        page.locator("#returnToPreview").tap()
+        expect(page.locator("#prematchOpponent")).to_have_text("PARIS SAINT-GERMAIN")
+        expect(page.locator("#homeTactics")).to_contain_text("4-4-2")
+        page.locator("#kickoff").tap()
+        self.assertEqual(self.saved()["match"]["roundLabel"], "Round of 16")
+
+    def test_only_unused_substitutes_recover_after_a_league_game(self):
+        page = self.page
+        page.evaluate("game.bench.forEach(player => player.fitness = 80)")
+        page.locator(".hero-actions .primary").tap()
+        page.locator("#kickoff").tap()
+        # Finish the first half with a tired captain and bring on a forward.
+        page.evaluate("Object.assign(game.match, {minute: 44, second: 45, stamina: 75})")
+        page.clock.run_for(1000)
+        page.locator("#halftimeFormation").tap()
+        page.locator("#pitch .captain").tap()
+        page.locator("#swapBtn").tap()
+        page.locator("#squadOptions button").filter(has_text="Endrick").tap()
+        page.locator("#applySquad").tap()
+        page.locator("#returnToMatch").tap()
+        page.locator("#secondHalf").tap()
+        page.evaluate("Object.assign(game.match, {minute: 89, second: 45})")
+        page.clock.run_for(1000)
+        bench = {p["name"]: p["fitness"] for p in self.saved()["bench"]}
+        self.assertEqual(bench["Mbappé"], 75)
+        self.assertEqual(bench["Lunin"], 92)
+        page.reload()
+        page.locator('.mobile-nav [data-page="career"]').tap()
+        page.locator("#recentForm").tap()
+        page.locator(".result-row").first.tap()
+        expect(page.locator("#reportChanges time")).to_have_text("45′")
+        expect(page.locator("#reportChanges div span").first).to_have_text("Endrick")
+        expect(page.locator("#reportChanges small span")).to_have_text("Mbappé")
+
+
 class MatchControlsTests(BrowserGame):
     def setUp(self):
         super().setUp()
@@ -103,15 +276,36 @@ class MatchControlsTests(BrowserGame):
 
     def test_half_time_survives_a_trip_to_the_squad(self):
         page = self.page
-        page.evaluate("Object.assign(game.match, {minute: 44, second: 45})")
+        # Concede on the last tick of the half to exercise the unnamed scorer
+        # in both the saved event and the in-memory timeline.
+        page.evaluate("""() => {
+            Object.assign(game.match, {minute: 44, second: 45, nextOpponentAttack: 45});
+            Math.random = () => 0;
+        }""")
         page.clock.run_for(1000)
         self.assert_frozen("#halftime")
+        self.assertEqual(self.saved()["match"]["events"], page.evaluate("game.match.events"))
+        self.assertEqual(self.saved()["match"]["away"], 1)
         page.locator("#halftimeFormation").tap()
         page.locator("#returnToMatch").tap()
         self.assert_frozen("#halftime")
         page.locator("#secondHalf").tap()
         page.clock.run_for(1000)
         expect(page.locator("#matchClock")).to_have_text("45:15")
+
+    def test_pause_and_reload_preserve_pitch_positions_across_rotation(self):
+        page = self.page
+        page.keyboard.press("ArrowLeft")
+        page.keyboard.press("ArrowDown")
+        page.clock.run_for(2000)  # Give the nearest opponent time to press.
+        page.locator("#pauseBtn").tap()
+        pitch = self.saved()["match"]["pitch"]
+        self.assertEqual(pitch["home"][9], {"x": 47, "y": 23})
+        self.assertEqual(pitch["ball"], {"x": 49, "y": 20})
+        page.reload()
+        page.set_viewport_size({"width": 667, "height": 375})
+        page.locator(".hero-actions .primary").tap()
+        self.assertEqual(self.saved()["match"]["pitch"], pitch)
 
 
 class MatchResultsTests(BrowserGame):

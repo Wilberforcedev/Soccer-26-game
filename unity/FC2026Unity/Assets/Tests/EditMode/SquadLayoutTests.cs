@@ -5,6 +5,7 @@ using UnityEngine;
 
 public sealed class SquadLayoutTests
 {
+    [TestCase(352, 208)]
     [TestCase(448, 208)]
     [TestCase(536, 249)]
     [TestCase(536, 250)]
@@ -32,7 +33,7 @@ public sealed class SquadLayoutTests
         foreach (var button in controls)
         {
             Assert.That(button.height, Is.GreaterThanOrEqualTo(40f));
-            Assert.That(button.width, Is.GreaterThanOrEqualTo(52f));
+            Assert.That(button.width, Is.GreaterThanOrEqualTo(width < 400 && view.SingleRow ? 40f : 52f));
         }
 
         controls.AddRange(new[] { header.Back, header.Title, header.Subtitle, header.Divider, view.Rating, view.Body });
@@ -50,8 +51,46 @@ public sealed class SquadLayoutTests
         Assert.That(list.Row(0).width, Is.LessThan(list.Viewport.width));
         int last = CareerTransferSystem.MaxSquadSize - 1;
         var content = list.Content(last + 1);
-        LayoutAssert.Separate(content, new[] { list.Row(0), list.Row(1), list.Row(last) });
+        var rows = new List<Rect>();
+        for (int i = 0; i <= last; i++)
+            rows.Add(list.Row(i));
+        LayoutAssert.Separate(content, rows);
         Assert.That(list.Row(last).yMax, Is.EqualTo(content.yMax).Within(.001f));
+    }
+
+    [TestCase(252, 240)]
+    [TestCase(268, 380)]
+    [TestCase(332, 60)]
+    [TestCase(338, 433)]
+    [TestCase(530, 76)]
+    [TestCase(788, 274)]
+    public void LineupMarkersNamesAndFitnessHaveSeparateSpace(int width, int height)
+    {
+        var list = new SquadListLayout(new Rect(42, 151, width, height));
+        var row = list.Row(10);
+        var cells = new List<Rect>();
+        if (list.Compact)
+        {
+            var compact = new CompactSquadRow(row);
+            cells.AddRange(new[] { compact.Status, compact.Name, compact.Details, compact.Rating, compact.Fitness });
+            if (compact.Portrait.width > 0f)
+                cells.Add(compact.Portrait);
+            Assert.That(compact.Name.width, Is.GreaterThanOrEqualTo(120f));
+        }
+        else
+        {
+            for (int i = 0; i < 10; i++)
+                cells.Add(SquadListLayout.Cell(row, i));
+        }
+        LayoutAssert.Separate(row, cells);
+        Assert.That(cells[0].width, Is.GreaterThanOrEqualTo(36f));
+
+        // Promoting the last substitute to the XI must bring the moved row back into view.
+        float fromBench = list.Reveal(10, list.Row(20).y);
+        Assert.That(fromBench, Is.EqualTo(row.y));
+        float fromTop = list.Reveal(10, 0f);
+        Assert.That(row.yMax - fromTop, Is.LessThanOrEqualTo(list.Viewport.height + .001f));
+        Assert.That(list.Reveal(10, fromTop), Is.EqualTo(fromTop));
     }
 
     [TestCase(560, 250)]

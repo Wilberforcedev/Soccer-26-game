@@ -6,6 +6,7 @@ namespace FC2026.Core
     {
         internal readonly Rect Pick, Viewport, Progress, ProgressBar, Hint;
         internal readonly float PickReserve;
+        internal readonly bool CompactStarter;
         private readonly Rect actions;
         private readonly float gap;
 
@@ -23,6 +24,8 @@ namespace FC2026.Core
             float pickWidth = Mathf.Clamp(panel.width * .3f, 88f, 190f);
             PickReserve = pickWidth + gap;
             var header = new HubHeaderLayout(panel, true, hasNominee, PickReserve);
+            // Reserve enough room for a two-digit shirt number and a long full name.
+            CompactStarter = hasNominee && header.Subtitle.width < 164f;
             Pick = new Rect(header.Divider.xMax - pickWidth, header.Back.y, pickWidth, header.Back.height);
 
             actions = HubLayout.Footer(panel);

@@ -16,7 +16,7 @@ namespace FC2026.Core
             float pad = HubLayout.Inset(panel);
             float left = panel.x + pad;
             float width = panel.width - 2f * pad;
-            float chip = Mathf.Clamp(width * .17f, 66f, 132f);
+            float chip = Mathf.Clamp(width * .17f, 72f, 132f);
             Rating = new Rect(panel.xMax - chip - pad, panel.y + 12f, chip, 32f);
 
             float tabHeight = Mathf.Clamp(panel.height * .07f, 40f, 48f);
@@ -24,7 +24,7 @@ namespace FC2026.Core
             if (SingleRow)
             {
                 // Keep the selected style's full name in the header.
-                float groupWidth = (width - 2f * gap) * .56f;
+                float groupWidth = (width - 2f * gap) * .59f;
                 formations = new Rect(left, top, groupWidth, tabHeight);
                 mentalities = new Rect(formations.xMax + 2f * gap, top, width - groupWidth - 2f * gap, tabHeight);
                 FormationLabel = MentalityLabel = Rect.zero;
@@ -56,6 +56,7 @@ namespace FC2026.Core
 
     internal readonly struct SquadListLayout
     {
+        private static readonly float[] Columns = { 0f, .085f, .14f, .44f, .52f, .59f, .69f, .77f, .845f, .92f, 1f };
         internal readonly Rect Header, Viewport;
         internal readonly bool Compact;
         private readonly float rowHeight;
@@ -66,11 +67,58 @@ namespace FC2026.Core
             float headerHeight = Compact ? 0f : Mathf.Clamp(area.height * .07f, 22f, 28f);
             Header = new Rect(area.x, area.y, area.width - 22f, headerHeight);
             Viewport = new Rect(area.x, Header.yMax, area.width, area.height - headerHeight);
-            rowHeight = Mathf.Min(Viewport.height, Compact ? 50f : 42f);
+            // Share spare space between whole rows so the first screen ends on a player boundary.
+            float target = Compact ? 48f : 42f;
+            int visible = Mathf.Max(1, Mathf.FloorToInt(Viewport.height / target));
+            rowHeight = Mathf.Min(Compact ? 56f : 46f, Viewport.height / visible);
         }
 
-        internal Rect Content(int count) => new Rect(0f, 0f, Header.width, count * rowHeight);
-        internal Rect Row(int index) => new Rect(0f, index * rowHeight, Header.width, rowHeight);
+        private float RowTop(int index) => Mathf.FloorToInt(index * rowHeight);
+
+        internal Rect Content(int count) => new Rect(0f, 0f, Header.width, RowTop(count));
+
+        internal Rect Row(int index)
+        {
+            // Adjacent tap targets share a pixel boundary even when the ideal height is fractional.
+            float y = RowTop(index);
+            return new Rect(0f, y, Header.width, RowTop(index + 1) - y);
+        }
+
+        internal float Reveal(int index, float scroll)
+        {
+            var row = Row(index);
+            return Mathf.Clamp(scroll, row.yMax - Viewport.height, row.y);
+        }
+
+        internal static Rect Cell(Rect row, int column)
+        {
+            float x = row.x + Columns[column] * row.width;
+            return new Rect(x, row.y, row.x + Columns[column + 1] * row.width - x, row.height);
+        }
+    }
+
+    internal readonly struct CompactSquadRow
+    {
+        internal readonly Rect Status, Portrait, Name, Details, Rating, Fitness;
+
+        internal CompactSquadRow(Rect row)
+        {
+            Status = new Rect(row.x, row.y, Mathf.Clamp(row.width * .13f, 36f, 46f), row.height);
+            float x = Status.xMax;
+            Portrait = Rect.zero;
+            if (row.width >= 310f)
+            {
+                float size = row.height - 8f;
+                Portrait = new Rect(x, row.y + 4f, size, size);
+                x = Portrait.xMax + 6f;
+            }
+            float half = row.height * .5f;
+            float split = row.xMax - 74f;
+            Name = new Rect(x, row.y, split - x, half);
+            Details = new Rect(x, row.y + half, split - x, half);
+            Rating = new Rect(split, row.y, 68f, half);
+            Fitness = new Rect(split, row.y + half, 68f, half);
+        }
     }
 
     internal readonly struct SquadPitchLayout

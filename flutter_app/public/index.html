@@ -500,6 +500,7 @@
     .shirt:after {
       content: attr(data-number);
       position: absolute;
+      left: 0;
       top: 26%;
       width: 100%;
       text-align: center;
@@ -514,8 +515,130 @@
     #kit .bench-player[aria-pressed="true"] { border-color: var(--cyan); }
     #player .shirt { width: 135px; height: 156px; margin: 4px auto 12px; }
     #player .shirt:after { font-size: 44px; }
-    #player .player-card { text-align: center; }
+    #player .player-card { text-align: center; cursor: default; }
     #player .rating { position: absolute; left: 12px; }
+    #player .heading h1 { overflow-wrap: anywhere; }
+    #player .heading .btn { flex-shrink: 0; }
+    #player .btn,#autoSelect { min-height: 40px; }
+    #player #playerShirt[data-number]:after { line-height: 1.35; }
+    #player #playerShirt[data-bench]:after { font-size: 26px; top: 36%; }
+    #player .player-card { min-height: 250px; }
+    #player .screen-card { padding: 10px; }
+    #reportSubs { margin-top: 14px; }
+    #reportSubs[hidden] { display: none; }
+    .sub-change {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 0;
+      line-height: 1.65;
+      font-size: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .sub-change time { color: var(--gold); font-weight: 800; }
+    .sub-change b { color: var(--green); margin-right: 7px; }
+    .sub-change small { color: var(--muted); font-size: 11px; }
+    .sub-change small b { color: #ff8fa0; }
+    #player .btn:disabled { cursor: default; color: var(--muted); box-shadow: none; transform: none; }
+    #squad .heading > div:first-child { min-width: 0; }
+    #squad .heading .btn { padding-inline: 7px; }
+    @media(max-width:520px) {
+      #squad .heading > div:last-child { flex-direction: column-reverse; align-items: end; }
+      #squad .heading .btn { font-size: 9px; }
+      #player .heading .btn { padding-inline: 8px; font-size: 9px; }
+      #squad .tabs .tab { letter-spacing: 0; }
+    }
+    #squad .section-head { margin: -5px 0 5px; }
+    #squad .tabs { margin: 12px 0 0; padding: 0; }
+    #squad .tab { flex: 1; min-height: 40px; padding-inline: 6px; }
+    #squad .player-token { min-height: 44px; }
+    #squad .player-token.captain:after {
+      content: "C";
+      position: absolute;
+      right: -5px;
+      top: -4px;
+      border-radius: 50%;
+      width: 15px;
+      line-height: 15px;
+      background: var(--gold);
+      color: var(--bg);
+      font-size: 10px;
+      font-weight: 950;
+      box-shadow: 0 0 0 1px #0b1420;
+    }
+    #squad .player-token.captain .cardtop { border-color: var(--gold); }
+    #squad .player-token .stamina-track { height: 3px; margin-top: 3px; }
+    #bench .bench-player { padding: 3px 7px; gap: 6px; }
+    .bench-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: 0;
+      flex: 1;
+      min-width: 0;
+      padding: 4px 0;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .bench-profile:hover b { color: var(--cyan); }
+    .bench-profile .mini-avatar { flex: none; }
+    .bench-profile b { font-size: 12px; }
+    .bench-profile small { font-size: 10px; }
+    #bench [data-sub] { font-size: 9px; padding-inline: 9px; min-height: 40px; color: var(--cyan); }
+
+    /* Only the player list scrolls. The comparison and decision stay within reach. */
+    #squadDialog {
+      width: min(440px,calc(100% - 24px));
+      max-width: none;
+      max-height: calc(100vh - 28px);
+      max-height: calc(100dvh - 28px);
+      padding: 17px;
+      border: 1px solid #295372;
+      border-radius: 16px;
+      background: linear-gradient(145deg,#102334,#070e17);
+      color: var(--white);
+      box-shadow: var(--shadow);
+    }
+    #squadDialog[open] { display: grid; grid-template-rows: auto auto minmax(0,1fr) auto; gap: 12px; }
+    #squadDialog::backdrop { background: #02060bce; }
+    #squadDialog h2 { margin: 0; font-size: 21px; letter-spacing: -.035em; }
+    #squadDialog .eyebrow { margin-bottom: 4px; }
+    #squadContext { font-size: 13px; font-weight: 750; line-height: 1.5; }
+    #squadOptions { overflow: auto; overscroll-behavior: contain; max-height: 390px; scrollbar-width: thin; }
+    .squad-option {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      background: #09131e;
+      width: 100%;
+      border: 1px solid var(--line);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      text-align: left;
+      outline-offset: -3px;
+    }
+    .squad-option + .squad-option { margin-top: 5px; }
+    .squad-option small { display: block; margin-top: 3px; color: #a5b9ca; font-size: 10px; }
+    .squad-option b { overflow-wrap: anywhere; }
+    button.squad-option:hover { border-color: #3b6c88; }
+    .squad-option[aria-pressed="true"] { background: #0b3041; border-color: var(--cyan); }
+    .squad-option[aria-pressed="true"] b { color: var(--cyan); }
+    .squad-option .tiny-rating { font-size: 12px; text-align: right; }
+    #squadSummary { color: #b9cadd; font-size: 12px; margin-bottom: 12px; line-height: 1.5; }
+    .squad-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+    .squad-actions .btn { min-height: 44px; padding-inline: 5px; }
+    #applySquad:disabled { opacity: .46; box-shadow: none; cursor: default; }
+    @media(max-height:500px) {
+      #squadDialog { padding: 10px; max-height: calc(100dvh - 12px); }
+      #squadDialog[open] { gap: 6px; }
+      #squadDialog .eyebrow { display: none; }
+      #squadDialog h2 { font-size: 17px; }
+      #squadSummary { margin-bottom: 6px; font-size: 11px; }
+    }
 
     /* Competitions and transfer market */
     .standings { width: 100%; border-collapse: collapse; font-size: 10px; }
@@ -648,6 +771,27 @@
     .result-arrow { font-size: 20px; }
     .result-row .grow { overflow-wrap: anywhere; }
     .preview-actions { justify-content: center; margin: 20px auto 0; max-width: 410px; }
+    #previewSquad {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 410px;
+      margin: 18px auto 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #07121ed9;
+      border: 1px solid #244154;
+      text-align: left;
+      font-size: 10px;
+      gap: 10px;
+    }
+    #previewSquad:hover { border-color: var(--cyan); }
+    #previewSquad strong { color: var(--cyan); white-space: nowrap; font-size: 10px; }
+    #previewSquad b { display: block; font-size: 12px; margin-bottom: 4px; }
+    #previewSquad small { color: #b3c9d8; font-size: 10px; }
+    #previewSquad .tired { color: var(--gold); }
+    #previewSquad + .preview-actions { margin-top: 10px; }
     .report-actions { margin-top: 14px; justify-content: flex-end; flex-wrap: wrap; }
     .preview-actions .btn,.report-actions .btn { min-height: 44px; }
     .preview-actions .btn { flex: 1; max-width: 200px; }
@@ -742,11 +886,21 @@
       transition: width .2s,background .2s;
     }
     .stamina-chip {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto auto 1fr;
       align-items: center;
-      gap: 5px;
+      gap: 3px 5px;
       font-size: 10px;
       font-weight: 900;
+    }
+    #controlledName {
+      grid-column: 1/-1;
+      max-width: 130px;
+      font-size: 11px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      color: var(--cyan);
     }
     .stamina-chip .stamina-track { width: 52px; }
     /* The simulation stores the centre of each marker as pitch percentages. */
@@ -1154,21 +1308,23 @@
             <div class="subhead">4-3-3 &nbsp; · &nbsp; Balanced tactics</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <button class="btn" id="returnToMatch" hidden>RESUME MATCH</button><span class="pill">OVR &nbsp; 88</span>
+            <button class="btn" id="returnToMatch" hidden>RESUME MATCH</button>
+            <button class="btn" id="returnToPreview" data-page="prematch" hidden>← PREVIEW</button>
+            <span class="pill">OVR &nbsp; 88</span>
           </div>
         </div>
         <div class="content-grid">
           <article class="panel">
-            <div class="section-head" style="margin:0 0 12px">
+            <div class="section-head">
               <h3>STARTING XI</h3><button class="text-btn" id="autoSelect">AUTO SELECT</button>
             </div>
             <div class="pitch" id="pitch">
               <div class="center-circle"></div>
             </div>
-            <div class="tabs" style="margin-top:12px">
+            <div class="tabs">
               <button class="tab active" data-action="formation">4-3-3 &nbsp;⌄</button>
               <button class="tab" data-action="tactics">TACTICS</button>
-              <button class="tab" data-action="roles">ROLES</button>
+              <button class="tab" data-action="roles">CAPTAIN</button>
             </div>
           </article>
           <article class="panel">
@@ -1186,7 +1342,7 @@
         </div>
         <div class="content-grid">
           <article class="screen-card">
-            <div class="player-card" style="min-height:290px">
+            <div class="player-card">
               <span class="rating" id="playerRating">91</span><span class="position" id="playerPosition">ST</span>
               <div class="shirt" id="playerShirt" aria-hidden="true"></div>
               <b id="playerClub">REAL MADRID</b><small id="playerSlot"></small>
@@ -1318,6 +1474,10 @@
             </div>
           </div>
           <div class="meta" id="prematchDetails">SANTIAGO BERNABÉU · APR 26 · 62,000 FANS</div>
+          <button id="previewSquad" data-page="squad">
+            <span><b id="previewRating"></b><small id="previewFitness"></small></span>
+            <strong>SQUAD &amp; TACTICS →</strong>
+          </button>
           <div class="preview-actions">
             <button class="btn" id="simulate">SIMULATE</button>
             <button class="btn primary" id="kickoff">▶ &nbsp; KICK OFF</button>
@@ -1331,7 +1491,9 @@
             <h1 class="match-score">Real Madrid <span id="liveScore"></span> <span id="liveOpponent"></span></h1>
           </div>
           <span id="matchClock">00:00</span>
-          <div class="stamina-chip">FIT <span><b id="matchStamina">100</b>%</span>
+          <div class="stamina-chip">
+            <span id="controlledName"></span>
+            <span>FIT</span><span><b id="matchStamina">100</b>%</span>
             <span class="stamina-track"><i id="staminaFill" style="width:100%"></i></span>
           </div>
           <button class="btn" id="pauseBtn">Ⅱ &nbsp; PAUSE</button>
@@ -1389,6 +1551,10 @@
               <div id="reportEvents"></div>
             </article>
           </div>
+          <article class="panel" id="reportSubs" hidden>
+            <h3 class="panel-title">SUBSTITUTIONS</h3>
+            <div id="reportChanges"></div>
+          </article>
           <div class="subhead" id="reportReward"></div>
           <div class="report-actions">
             <button class="btn" id="allResults">ALL RESULTS</button>
@@ -1405,6 +1571,21 @@
       <button data-page="store"><svg class="icon" aria-hidden="true"><use href="#icon-store"/></svg>STORE</button>
     </nav>
   </div>
+  <dialog id="squadDialog" aria-labelledby="squadTitle" aria-describedby="squadContext">
+    <header>
+      <div class="eyebrow" id="squadFormation"></div>
+      <h2 id="squadTitle"></h2>
+    </header>
+    <div id="squadContext"></div>
+    <div id="squadOptions"></div>
+    <footer>
+      <div id="squadSummary" aria-live="polite"></div>
+      <div class="squad-actions">
+        <button class="btn" id="cancelSquad" autofocus>CANCEL</button>
+        <button class="btn primary" id="applySquad" disabled>CONFIRM</button>
+      </div>
+    </footer>
+  </dialog>
   <dialog class="pause-card" id="confirmSimulation" aria-labelledby="simulationTitle">
     <h2 id="simulationTitle">SIMULATE MATCH?</h2>
     <div id="simulationTeams"></div>
@@ -1418,7 +1599,7 @@
       <div class="pause-score">1 – 0</div>
       <div class="subhead">REAL MADRID &nbsp; · &nbsp; 32:14 &nbsp; · &nbsp; BARCELONA</div>
       <button class="btn primary" id="resume">RESUME MATCH</button>
-      <button class="btn" data-page="squad">FORMATION</button>
+      <button class="btn" data-page="squad">SQUAD &amp; TACTICS</button>
       <button class="btn" id="settings">SETTINGS</button>
       <button class="btn" id="quit">QUIT MATCH</button>
     </div>
@@ -1428,7 +1609,7 @@
       <div class="pause-score" id="halftimeScore">0 – 0</div>
       <div class="subhead">Take a moment to adjust your team.</div>
       <button class="btn primary" id="secondHalf">START SECOND HALF</button>
-      <button class="btn" id="halftimeFormation">CHANGE FORMATION</button>
+      <button class="btn" id="halftimeFormation">SQUAD &amp; TACTICS</button>
     </div>
   </div>
   <div class="modal-backdrop" id="settingsModal">
@@ -1488,15 +1669,15 @@
         fitness: 100,
       },
       {
-        name: 'Carvajal',
-        role: 'RB',
-        rating: 86,
-        pace: 81,
-        shoot: 60,
-        pass: 80,
-        dribble: 78,
-        defend: 82,
-        physical: 79,
+        name: 'Mendy',
+        role: 'LB',
+        rating: 84,
+        pace: 84,
+        shoot: 50,
+        pass: 75,
+        dribble: 79,
+        defend: 83,
+        physical: 81,
         fitness: 100,
       },
       {
@@ -1524,15 +1705,15 @@
         fitness: 100,
       },
       {
-        name: 'Mendy',
-        role: 'LB',
-        rating: 84,
-        pace: 84,
-        shoot: 50,
-        pass: 75,
-        dribble: 79,
-        defend: 83,
-        physical: 81,
+        name: 'Carvajal',
+        role: 'RB',
+        rating: 86,
+        pace: 81,
+        shoot: 60,
+        pass: 80,
+        dribble: 78,
+        defend: 82,
+        physical: 79,
         fitness: 100,
       },
       {
@@ -1572,15 +1753,15 @@
         fitness: 100,
       },
       {
-        name: 'Rodrygo',
-        role: 'RW',
-        rating: 87,
-        pace: 89,
-        shoot: 83,
+        name: 'Vinícius Jr.',
+        role: 'LW',
+        rating: 92,
+        pace: 98,
+        shoot: 86,
         pass: 81,
-        dribble: 90,
-        defend: 34,
-        physical: 65,
+        dribble: 96,
+        defend: 31,
+        physical: 70,
         fitness: 100,
       },
       {
@@ -1596,15 +1777,15 @@
         fitness: 100,
       },
       {
-        name: 'Vinícius Jr.',
-        role: 'LW',
-        rating: 92,
-        pace: 98,
-        shoot: 86,
+        name: 'Rodrygo',
+        role: 'RW',
+        rating: 87,
+        pace: 89,
+        shoot: 83,
         pass: 81,
-        dribble: 96,
-        defend: 31,
-        physical: 70,
+        dribble: 90,
+        defend: 34,
+        physical: 65,
         fitness: 100,
       },
     ];
@@ -1719,12 +1900,26 @@
       },
       { name: 'Penalty Shootout', rounds: ['Final'], opponents: ['FC Barcelona'] },
     ];
-    // New and restored careers share the same roster defaults.
-    function roster(players) {
-      return players.map(player => ({
-        ...player,
-        fitness: Number.isFinite(player.fitness) ? clamp(player.fitness, 0, 100) : 100,
-      }));
+    // A reserve or new signing may arrive with only a role and an overall
+    // rating. Fill missing attributes once, preserving any previous training.
+    const skillKeys = ['pace', 'shoot', 'pass', 'dribble', 'defend', 'physical'];
+    const skillOffsets = {
+      keeper: [-43, -65, -16, -36, -60, -6],
+      defender: [-5, -32, -9, -12, 1, 0],
+      midfielder: [-6, -8, 2, 0, -12, -8],
+      forward: [2, 0, -10, 1, -47, -9],
+    };
+
+    function preparePlayer(record) {
+      const player = { ...record };
+      player.fitness = Number.isFinite(player.fitness) ? clamp(player.fitness, 0, 100) : 100;
+      const line = player.role === 'GK' ? 'keeper'
+        : ['LB', 'CB', 'RB'].includes(player.role) ? 'defender'
+        : ['LW', 'ST', 'RW'].includes(player.role) ? 'forward' : 'midfielder';
+      skillKeys.forEach((key, index) => {
+        if (!Number.isFinite(player[key])) player[key] = clamp(player.rating + skillOffsets[line][index], 1, 99);
+      });
+      return player;
     }
 
     function clamp(value, min, max) {
@@ -1733,8 +1928,8 @@
 
     function freshState() {
       return {
-        players: roster(originalPlayers),
-        bench: roster(originalBench),
+        players: originalPlayers.map(preparePlayer),
+        bench: originalBench.map(preparePlayer),
         coins: 245870,
         gems: 1250,
         transferBudget: 180000000,
@@ -1781,7 +1976,8 @@
     }
 
     const game = loadGame();
-    let selectedPlayer = defaultPlayerIndex;
+    let selectedPlayer;
+    let editingPreview = false;
     let clockTimer = null;
 
     function loadGame() {
@@ -1794,8 +1990,9 @@
         return {
           ...base,
           ...saved,
-          players: Array.isArray(saved.players) ? roster(saved.players) : base.players,
-          bench: Array.isArray(saved.bench) ? roster(saved.bench) : base.bench,
+          formation: Object.hasOwn(positions, saved.formation) ? saved.formation : base.formation,
+          players: Array.isArray(saved.players) ? saved.players.map(preparePlayer) : base.players,
+          bench: Array.isArray(saved.bench) ? saved.bench.map(preparePlayer) : base.bench,
           season: {
             ...base.season,
             ...saved.season,
@@ -1810,6 +2007,7 @@
             ...base.match,
             ...saved.match,
             events: Array.isArray(saved.match?.events) ? saved.match.events : [],
+            substitutions: validChanges(saved.match?.substitutions) ? saved.match.substitutions : [],
           },
           settings: { ...base.settings, ...saved.settings },
         };
@@ -1821,6 +2019,19 @@
     }
 
     function saveGame() {
+      if (matchIsOpen()) {
+        // Keep the squad and the pitch in sync when a tired player comes off.
+        const active = game.players[controlledPlayerIndex()];
+        active.fitness = Math.round(game.match.stamina);
+        // Store pitch percentages, never viewport pixels. The same save can
+        // then resume in another orientation, even after a trip to the squad.
+        game.match.pitch = {
+          home: Array.from(document.querySelectorAll('.match-player.blue'), positionOf),
+          away: Array.from(opponentsOnPitch(), positionOf),
+          ball: positionOf(byId('matchBall')),
+          formation: game.formation,
+        };
+      }
       localStorage.setItem(saveKey, JSON.stringify(game));
       syncHeader();
     }
@@ -1840,8 +2051,12 @@
       document.querySelector('#squad .heading .pill').textContent = `OVR  ${ovr}`;
       document.querySelector('#squad .subhead').textContent = `${game.formation}  ·  ${game.tactic}`;
       document.querySelector('#squad .panel-title').textContent = `SUBSTITUTES  ·  ${game.bench.length}`;
-      const resume = byId('returnToMatch');
-      if (resume) resume.hidden = !(game.match.inProgress && game.match.paused);
+      byId('returnToMatch').hidden = !game.match.inProgress;
+      byId('returnToPreview').hidden = !editingPreview || game.match.inProgress;
+      const lowest = Math.min(...game.players.map(p => p.fitness));
+      byId('previewRating').textContent = `XI OVR ${ovr} · ${game.tactic}`;
+      byId('previewFitness').textContent = `Lowest fitness ${lowest}%`;
+      byId('previewFitness').classList.toggle('tired', lowest < 85);
       const heroAction = document.querySelector('.hero-actions [data-page]');
       if (heroAction) {
         heroAction.dataset.page = game.match.inProgress ? 'match' : 'prematch';
@@ -1872,6 +2087,10 @@
     }
 
     function show(page, { tab = 'overview', report } = {}) {
+      // Profiles and substitutions belong to the same trip from Match Preview.
+      // Leaving squad management by any other route ends that trip.
+      if (page === 'squad' && byId('prematch').classList.contains('active')) editingPreview = true;
+      if (page !== 'squad' && page !== 'player') editingPreview = false;
       // A notification belongs to the screen that triggered it, especially
       // when a newly entered tournament goes straight to the match preview.
       const notification = byId('toast');
@@ -1898,7 +2117,7 @@
       if (page === 'store') renderStore(storeCategory);
       if (page === 'report') renderReport(report);
       if (page === 'match' && game.match.inProgress) {
-        renderMatchPlayers(false);
+        renderMatchPlayers();
         updateMatch();
         resumeMatch();
       }
@@ -1914,57 +2133,114 @@
       return percent < 65 ? 'var(--gold)' : 'var(--green)';
     }
 
+    // Pitch points run from the keeper towards the opposing goal, left to right in each line.
+    const formationRoles = {
+      '4-3-3': ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CAM', 'LW', 'ST', 'RW'],
+      '4-4-2': ['GK', 'LB', 'CB', 'CB', 'RB', 'LM', 'CM', 'CM', 'RM', 'ST', 'ST'],
+      '3-5-2': ['GK', 'CB', 'CB', 'CB', 'LM', 'CM', 'CAM', 'CM', 'RM', 'ST', 'ST'],
+    };
+    const roleCover = {
+      LB: ['CB', 'LM', 'RB'], CB: ['LB', 'RB', 'CDM'], RB: ['CB', 'RM', 'LB'],
+      LM: ['LW', 'LB'], CM: ['CAM', 'CDM', 'LM', 'RM'], RM: ['RW', 'RB'],
+      CAM: ['CM', 'ST'], LW: ['LM', 'RW', 'ST'], RW: ['RM', 'LW', 'ST'], ST: ['LW', 'RW', 'CAM'],
+    };
+
+    function selectLineup(roster, formation) {
+      const roles = formationRoles[formation] || formationRoles['4-3-3'];
+      // Within a role, four lost fitness points cost one point of overall rating.
+      const score = player => player.rating - (100 - (player.fitness ?? 100)) / 4;
+      const ranked = [...new Set(roster)].sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+      const keeper = ranked.find(player => player.role === 'GK');
+      const available = ranked.filter(player => player.role !== 'GK');
+      if (!keeper || available.length < 10) return null;
+
+      function pick(allowed) {
+        const index = available.findIndex(player => allowed.includes(player.role));
+        return index < 0 ? null : available.splice(index, 1)[0];
+      }
+
+      // Reserve every natural starter before asking anyone to cover a different slot.
+      const slots = roles.slice(1);
+      const picks = slots.map(role => pick([role]));
+      slots.forEach((role, i) => {
+        if (!picks[i]) picks[i] = pick(roleCover[role]);
+      });
+      return [keeper, ...picks.map(player => player ?? available.shift())];
+    }
+
+
     function drawSquad() {
-      const pitch = byId('pitch'),
-        points = positions[game.formation] || positions['4-3-3'];
+      const pitch = byId('pitch');
+      const points = positions[game.formation] || positions['4-3-3'];
+      const slots = formationRoles[game.formation] || formationRoles['4-3-3'];
       pitch.querySelectorAll('.player-token').forEach(node => node.remove());
-      game.players.forEach((p, i) => {
+      game.players.forEach((player, i) => {
         const token = document.createElement('button');
-        token.className = 'player-token';
-        token.setAttribute('aria-label', `${p.name}, ${p.role}, rating ${p.rating}`);
+        const captain = player.name === game.captain;
+        token.className = captain ? 'player-token captain' : 'player-token';
+        token.setAttribute('aria-label',
+          `${player.name}, ${slots[i]}, rating ${player.rating}, ${player.fitness}% fit${captain ? ', captain' : ''}`);
         token.style.left = `${points[i][0]}%`;
         token.style.top = `${points[i][1]}%`;
-        token.innerHTML = `<div class="cardtop">${p.rating} &nbsp; ${p.role}</div><small>${p.name}</small><div class="stamina-track" style="height:3px;margin-top:3px"><i style="width:${p.fitness}%;background:${p.fitness < 35 ? '#ff5367' : p.fitness < 65 ? '#ffc94a' : 'var(--green)'}"></i></div>`;
-        token.addEventListener('click', () => openPlayer(i));
+        token.innerHTML = '<div class="cardtop"></div><small></small><span class="stamina-track"><i></i></span>';
+        token.querySelector('.cardtop').textContent = `${player.rating}  ${slots[i]}`;
+        token.querySelector('small').textContent = player.name;
+        const fitness = token.querySelector('i');
+        fitness.style.width = `${player.fitness}%`;
+        fitness.style.background = fitnessColor(player.fitness);
+        token.onclick = () => openPlayer(player);
         pitch.append(token);
       });
-      byId('bench').innerHTML = game.bench
-        .map(
-          (p, i) =>
-            `<button class="bench-player" data-sub="${i}"><span class="mini-avatar">${p.role}</span><span><b>${p.name}</b><small>${p.role} · ${p.fitness}% fitness · Tap to sub</small></span><span class="grow"></span><span class="tiny-rating">${p.rating}</span></button>`,
-        )
-        .join('');
-      document
-        .querySelectorAll('[data-sub]')
-        .forEach(button => (button.onclick = () => substitute(Number(button.dataset.sub))));
+
+      const bench = byId('bench');
+      bench.replaceChildren();
+      game.bench.forEach((player, i) => {
+        const row = document.createElement('div');
+        row.className = 'bench-player';
+        row.innerHTML = `<button class="bench-profile"><span class="mini-avatar"></span>
+          <span><b></b><small></small></span></button>
+          <span class="tiny-rating"></span><button class="btn" data-sub="${i}">SUB ON</button>`;
+        row.querySelector('.mini-avatar').textContent = player.role;
+        row.querySelector('b').textContent = player.name;
+        row.querySelector('small').textContent = `${player.fitness}% fitness`;
+        row.querySelector('.tiny-rating').textContent = player.rating;
+        row.querySelector('.bench-profile').onclick = () => openPlayer(player);
+        const sub = row.querySelector('[data-sub]');
+        sub.setAttribute('aria-label', `Bring on ${player.name}`);
+        sub.onclick = () => chooseSubstitution(player);
+        bench.append(row);
+      });
       document.querySelector('[data-action="formation"]').textContent = `${game.formation}  ⌄`;
-      document.querySelector('[data-action="tactics"]').textContent = `${game.tactic.toUpperCase()}  ·  TACTICS`;
-      document.querySelector('#squad .subhead').textContent = `${game.formation}  ·  ${game.tactic} tactics`;
+      document.querySelector('[data-action="tactics"]').textContent = `${game.tactic.toUpperCase()}  ⌄`;
       syncHeader();
     }
 
-    function openPlayer(index) {
-      selectedPlayer = index;
-      const p = game.players[index];
-      byId('playerName').textContent = p.name;
-      byId('playerRating').textContent = p.rating;
-      byId('playerPosition').textContent = p.role;
-      // Match markers and squad numbers follow the lineup slot through substitutions.
+    function openPlayer(player) {
+      selectedPlayer = player;
+      const index = game.players.indexOf(player);
+      const starting = index >= 0;
+      const role = starting ? formationRoles[game.formation][index] : player.role;
+      byId('playerName').textContent = player.name;
+      byId('playerRating').textContent = player.rating;
+      byId('playerPosition').textContent = player.role;
+      // A substitute has no pitch slot until the change is confirmed.
       const shirt = byId('playerShirt');
       shirt.className = `shirt ${game.equippedKit}`;
-      shirt.dataset.number = index + 1;
-      byId('playerSlot').textContent = `STARTING XI · #${index + 1} · ${p.role}`;
-      byId('playerClub').textContent = game.captain === p.name ? 'REAL MADRID · CAPTAIN' : 'REAL MADRID';
-      byId('playerFitnessLabel').textContent = `${p.fitness}%`;
-      byId('playerFitnessBar').style.width = `${p.fitness}%`;
-      byId('playerFitnessBar').style.background = fitnessColor(p.fitness);
+      shirt.dataset.number = starting ? index + 1 : player.role;
+      shirt.toggleAttribute('data-bench', !starting);
+      byId('playerSlot').textContent = starting ? `STARTING XI · #${index + 1} · ${role}` : 'SUBSTITUTE';
+      byId('playerClub').textContent = game.captain === player.name ? 'REAL MADRID · CAPTAIN' : 'REAL MADRID';
+      byId('playerFitnessLabel').textContent = `${player.fitness}%`;
+      byId('playerFitnessBar').style.width = `${player.fitness}%`;
+      byId('playerFitnessBar').style.background = fitnessColor(player.fitness);
+      byId('swapBtn').textContent = starting ? 'CHOOSE SUBSTITUTE' : 'BRING ON';
+      byId('recoverBtn').disabled = player.fitness >= 100;
+      byId('recoverBtn').textContent = player.fitness >= 100 ? 'FULLY FIT' : 'RECOVER FITNESS · 5K';
+      byId('trainBtn').disabled = player.rating >= 99;
+      byId('trainBtn').textContent = player.rating >= 99 ? 'MAX RATING' : 'TRAIN PLAYER · 10K';
       const attrs = [
-        ['PAC', p.pace || 70],
-        ['SHO', p.shoot || 70],
-        ['PAS', p.pass || 70],
-        ['DRI', p.dribble || 70],
-        ['DEF', p.defend || 70],
-        ['PHY', p.physical || 70],
+        ['PAC', player.pace], ['SHO', player.shoot], ['PAS', player.pass],
+        ['DRI', player.dribble], ['DEF', player.defend], ['PHY', player.physical],
       ];
       byId('attributes').innerHTML = attrs
         .map(
@@ -1975,44 +2251,156 @@
       show('player');
     }
 
-    function substitute(benchIndex) {
-      const incoming = game.bench[benchIndex],
-        outgoing = game.players[selectedPlayer];
-      if (!incoming || !outgoing) return;
-      // Control follows the slot. Refresh the live stamina before replacing the starter
-      // so the substitute starts with their own fitness.
-      if (game.match.inProgress && controlledPlayerIndex() === selectedPlayer) {
-        game.match.playerName = incoming.name;
-        game.match.stamina = incoming.fitness ?? 100;
+    // Swaps, formation changes and Auto Select all pass through here. Keep
+    // control with the player who had the ball, or their replacement if off.
+    function applyLineup(starters, bench) {
+      const match = game.match;
+      const captainSlot = game.players.findIndex(p => p.name === game.captain);
+      const slot = controlledPlayerIndex();
+      const current = game.players[slot];
+      if (!starters.includes(game.players[captainSlot]))
+        game.captain = starters[captainSlot < 0 ? defaultPlayerIndex : captainSlot].name;
+      if (match.inProgress) {
+        const next = starters.includes(current) ? current : starters[slot];
+        if (next !== current) match.stamina = next.fitness;
+        match.playerName = next.name;
+        match.controlledIndex = starters.indexOf(next);
+
+        // Re-form the team around the ball carrier. Reordering a player to
+        // another slot must not strand the ball at their previous position.
+        const pitch = match.pitch;
+        if (pitch && (pitch.formation !== game.formation || match.controlledIndex !== slot)) {
+          const active = pitch.home[slot];
+          pitch.home = positions[game.formation].map(([x, y]) => ({ x, y }));
+          pitch.home[match.controlledIndex] = active;
+          pitch.formation = game.formation;
+        }
+
+        // Group a multi-player rotation as one change, without inventing
+        // one-to-one substitutions for players who only moved to a new slot.
+        const incoming = starters.filter(p => game.bench.includes(p));
+        if (incoming.length && !match.shootoutOnly) {
+          const changes = match.substitutions ??= [];
+          changes.push({
+            minute: match.minute,
+            on: incoming.map(p => p.name),
+            off: game.players.filter(p => bench.includes(p)).map(p => p.name),
+          });
+        }
       }
-      game.players[selectedPlayer] = incoming;
-      game.bench.splice(benchIndex, 1, outgoing);
-      game.captain = game.captain === outgoing.name ? incoming.name : game.captain;
+      game.players = starters;
+      game.bench = bench;
       saveGame();
-      drawSquad();
-      toast(`${incoming.name} replaces ${outgoing.name}`);
+      show('squad');
     }
+
+    const squadDialog = byId('squadDialog');
+    const squadOptions = byId('squadOptions');
+    const applySquad = byId('applySquad');
+    byId('cancelSquad').onclick = () => squadDialog.close();
+
+    function playerRow(player, detail, selectable) {
+      const row = document.createElement(selectable ? 'button' : 'div');
+      row.className = 'squad-option';
+      row.innerHTML = `<span class="mini-avatar"></span><span><b></b><small></small></span>
+        <span class="tiny-rating"></span>`;
+      row.querySelector('.mini-avatar').textContent = player.role;
+      row.querySelector('b').textContent = player.name;
+      row.querySelector('small').textContent = detail;
+      row.querySelector('.tiny-rating').textContent = `${player.rating} OVR`;
+      return row;
+    }
+
+    function showSquadDialog(title, context, summary, action, confirm) {
+      byId('squadFormation').textContent = `${game.formation} · ${game.tactic}`;
+      byId('squadTitle').textContent = title;
+      byId('squadContext').textContent = context;
+      byId('squadSummary').textContent = summary;
+      applySquad.textContent = action;
+      applySquad.disabled = !confirm;
+      applySquad.onclick = confirm || null;
+      squadDialog.showModal();
+      squadOptions.scrollTop = 0;
+    }
+
+    // Selecting a row only changes the comparison. Escape and Cancel leave
+    // the club, the captain and the paused match untouched.
+    function choosePlayer(players, preview, confirm) {
+      squadOptions.replaceChildren();
+      for (const player of players) {
+        const slot = game.players.indexOf(player);
+        const number = slot >= 0 ? `#${slot + 1} · ` : '';
+        const captain = player.name === game.captain ? ' · Captain' : '';
+        const row = playerRow(player, `${number}${player.fitness}% fitness${captain}`, true);
+        row.setAttribute('aria-pressed', 'false');
+        row.onclick = () => {
+          squadOptions.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+          row.setAttribute('aria-pressed', 'true');
+          byId('squadSummary').textContent = preview(player);
+          applySquad.disabled = false;
+          applySquad.onclick = () => {
+            squadDialog.close();
+            confirm(player);
+          };
+        };
+        squadOptions.append(row);
+      }
+    }
+
+    function chooseSubstitution(player) {
+      const starting = game.players.includes(player);
+      const candidates = starting ? game.bench : game.players;
+      // Keep the goalkeeper in goal. Other roles can cover one another at
+      // the manager's discretion, with the destination position shown first.
+      const choices = candidates.filter(p => (p.role === 'GK') === (player.role === 'GK'));
+      if (!choices.length) return toast('No eligible replacement available');
+      const context = `${starting ? 'OUT' : 'IN'} · ${player.name} · ${player.role} · ${player.rating} OVR · ${player.fitness}% fit`;
+      const change = other => starting ? [player, other] : [other, player];
+      choosePlayer(choices, other => {
+        const [outgoing, incoming] = change(other);
+        const role = formationRoles[game.formation][game.players.indexOf(outgoing)];
+        const captain = game.captain === outgoing.name ? ' · takes captaincy' : '';
+        return `${outgoing.name} → ${incoming.name} at ${role}${captain}`;
+      }, other => {
+        const [outgoing, incoming] = change(other);
+        const starters = game.players.map(p => p === outgoing ? incoming : p);
+        const bench = game.bench.map(p => p === incoming ? outgoing : p);
+        applyLineup(starters, bench);
+        toast(`${incoming.name} replaces ${outgoing.name}`);
+      });
+      showSquadDialog(starting ? 'Choose a substitute' : 'Who comes off?', context,
+        'Select a player to compare the change.', 'CONFIRM SWAP');
+    }
+
     byId('autoSelect').onclick = () => {
-      const all = [...game.players, ...game.bench],
-        keeper = all.filter(p => p.role === 'GK').sort((a, b) => b.rating - a.rating)[0],
-        field = all
-          .filter(p => p.role !== 'GK')
-          .sort((a, b) => b.rating - a.rating)
-          .slice(0, 10);
-      if (!keeper || field.length < 10) return toast('Not enough players for a starting XI');
-      game.players = [keeper, ...field];
-      game.bench = all.filter(p => !game.players.includes(p));
-      game.captain = game.players[defaultPlayerIndex].name;
-      saveGame();
-      drawSquad();
-      toast('Best available starting XI selected');
+      const roster = [...game.players, ...game.bench];
+      const proposed = selectLineup(roster, game.formation);
+      if (!proposed) return toast('You need one goalkeeper and ten outfield players');
+      const bench = roster.filter(player => !proposed.includes(player));
+      const changes = proposed.filter(player => !game.players.includes(player)).length;
+      squadOptions.replaceChildren();
+      proposed.forEach((player, index) => {
+        const role = formationRoles[game.formation][index];
+        const detail = `${role} · ${player.fitness}% fitness${game.bench.includes(player) ? ' · From bench' : ''}`;
+        squadOptions.append(playerRow(player, detail, false));
+      });
+      showSquadDialog('Review starting XI', 'Selected by position, fitness and rating.',
+        `${changes} from the bench · ${game.formation} formation`, 'APPLY XI', () => {
+          squadDialog.close();
+          applyLineup(proposed, bench);
+          toast('Starting XI updated');
+        });
     };
+
     document.querySelector('[data-action="formation"]').onclick = () => {
-      const choices = Object.keys(positions),
-        next = (choices.indexOf(game.formation) + 1) % choices.length;
-      game.formation = choices[next];
-      saveGame();
-      drawSquad();
+      const shapes = Object.keys(positions);
+      const next = shapes[(shapes.indexOf(game.formation) + 1) % shapes.length];
+      // Reposition only the existing eleven. A change of shape should never
+      // quietly bring a substitute onto the pitch.
+      const starters = selectLineup(game.players, next);
+      if (!starters) return toast('Use Auto Select to restore a valid starting XI');
+      game.formation = next;
+      applyLineup(starters, game.bench);
     };
     document.querySelector('[data-action="tactics"]').onclick = () => {
       const options = ['Balanced', 'Possession', 'High press', 'Counter attack'];
@@ -2022,39 +2410,39 @@
       toast(`${game.tactic} tactics selected`);
     };
     document.querySelector('[data-action="roles"]').onclick = () => {
-      const current = game.players.findIndex(p => p.name === game.captain);
-      game.captain = game.players[(current + 1) % game.players.length].name;
-      saveGame();
-      drawSquad();
-      toast(`${game.captain} is captain`);
+      choosePlayer(game.players.filter(p => p.name !== game.captain),
+        player => `${player.name} will wear the armband.`, player => {
+          game.captain = player.name;
+          saveGame();
+          drawSquad();
+          toast(`${player.name} is captain`);
+        });
+      showSquadDialog('Choose captain', `Current captain · ${game.captain}`,
+        'Select a starter to take the armband.', 'SET CAPTAIN');
     };
+
     byId('trainBtn').onclick = () => {
-      const p = game.players[selectedPlayer];
+      const player = selectedPlayer;
       if (game.coins < 10000) return toast('Training costs 10,000 coins');
-      if (p.rating >= 99) return toast(`${p.name} has reached the rating limit`);
+      if (player.rating >= 99) return;
       game.coins -= 10000;
-      p.rating++;
-      ['pace', 'shoot', 'pass', 'dribble', 'defend', 'physical'].forEach(
-        key => (p[key] = Math.min(99, (p[key] || 70) + 1)),
-      );
+      player.rating++;
+      for (const key of skillKeys) player[key] = Math.min(99, player[key] + 1);
       saveGame();
-      openPlayer(selectedPlayer);
-      toast(`${p.name} improved to ${p.rating} OVR`);
+      openPlayer(player);
+      toast(`${player.name} improved to ${player.rating} OVR`);
     };
-    byId('swapBtn').onclick = () => {
-      if (!game.bench.length) return toast('There are no substitutes available');
-      const choice = game.bench.findIndex(p => p.role === game.players[selectedPlayer].role);
-      substitute(choice >= 0 ? choice : 0);
-      openPlayer(selectedPlayer);
-    };
+    byId('swapBtn').onclick = () => chooseSubstitution(selectedPlayer);
     byId('recoverBtn').onclick = () => {
-      const player = game.players[selectedPlayer];
-      if (player.fitness >= 100) return toast(`${player.name} is fully fit`);
+      const player = selectedPlayer;
+      if (player.fitness >= 100) return;
       if (game.coins < 5000) return toast('Recovery costs 5,000 coins');
       game.coins -= 5000;
       player.fitness = Math.min(100, player.fitness + 30);
+      if (game.match.inProgress && player === game.players[controlledPlayerIndex()])
+        game.match.stamina = player.fitness;
       saveGame();
-      openPlayer(selectedPlayer);
+      openPlayer(player);
       toast(`${player.name} recovered to ${player.fitness}% fitness`);
     };
 
@@ -2449,7 +2837,7 @@
     }
 
     function addToBench({ name, role, rating }) {
-      game.bench.push({ name, role: role.split(' · ')[0], rating, fitness: 100 });
+      game.bench.push(preparePlayer({ name, role: role.split(' · ')[0], rating }));
     }
 
     function purchasePack(cost) {
@@ -2487,7 +2875,7 @@
       if (game.transferBudget < fee) return toast('Your transfer budget cannot cover this deal');
       if (ownsPlayer(player.name)) return toast(`${player.name} is already at your club`);
       game.transferBudget -= fee;
-      game.bench.push({ ...player, fitness: 100 });
+      game.bench.push(preparePlayer(player));
       game.scouted = null;
       saveGame();
       career('transfers');
@@ -2496,55 +2884,44 @@
     byId('packBtn').onclick = () => purchasePack(2500);
 
     // Match setup, clock and scoreboard
-    function renderMatchPlayers(reset = false) {
-      const field = document.querySelector('.matchfield'),
-        layout = positions[game.formation] || positions['4-3-3'],
-        ball = byId('matchBall'),
-        oldBall = { left: ball.style.left, top: ball.style.top },
-        oldOpponents = reset
-          ? []
-          : [...field.querySelectorAll('.match-player.opponent')].map(player => ({
-              left: player.style.left,
-              top: player.style.top,
-            })),
-        controlledIndex = reset || !game.match.inProgress ? defaultPlayerIndex : controlledPlayerIndex();
+    function renderMatchPlayers() {
+      const field = document.querySelector('.matchfield');
+      const layout = positions[game.formation];
+      const saved = game.match.pitch;
+      const controlledIndex = controlledPlayerIndex();
       field.querySelectorAll('.match-player').forEach(player => player.remove());
       game.players.forEach((player, index) => {
-        const point = layout[index] || layout[defaultPlayerIndex],
-          marker = document.createElement('div'),
-          controlled = index === controlledIndex;
+        const point = layout[index] || layout[defaultPlayerIndex];
+        const previous = saved?.home?.[index];
+        const marker = document.createElement('div');
+        const controlled = index === controlledIndex;
         marker.className = `match-player blue${controlled ? ' controlled' : ''}`;
         if (controlled) marker.id = 'controlledPlayer';
         marker.dataset.playerIndex = index;
-        marker.style.left = `${point[0]}%`;
-        marker.style.top = `${point[1]}%`;
+        marker.style.left = `${previous?.x ?? point[0]}%`;
+        marker.style.top = `${previous?.y ?? point[1]}%`;
         marker.textContent = String(index + 1);
         marker.setAttribute('aria-label', `${player.name}, ${player.role}${controlled ? ', controlled' : ''}`);
         field.append(marker);
       });
-      const opponentLayout = positions['4-3-3'];
-      opponentLayout.forEach((point, index) => {
-        const marker = document.createElement('div'),
-          x = 100 - point[0],
-          y = 100 - point[1],
-          previous = oldOpponents[index];
+
+      positions['4-3-3'].forEach((point, index) => {
+        const marker = document.createElement('div');
+        const x = 100 - point[0], y = 100 - point[1];
+        const previous = saved?.away?.[index];
         marker.className = 'match-player opponent';
         marker.dataset.startLeft = x;
         marker.dataset.startTop = y;
-        marker.style.left = previous?.left || `${x}%`;
-        marker.style.top = previous?.top || `${y}%`;
+        marker.style.left = `${previous?.x ?? x}%`;
+        marker.style.top = `${previous?.y ?? y}%`;
         marker.textContent = String(index + 1);
         marker.setAttribute('aria-label', `Opponent player ${index + 1}`);
         field.append(marker);
       });
-      const active = field.querySelector('.match-player.blue.controlled');
-      if (reset || !game.match.inProgress || !oldBall.left || !oldBall.top) {
-        ball.style.left = `${parseFloat(active.style.left) + 2}%`;
-        ball.style.top = `${parseFloat(active.style.top) - 3}%`;
-      } else {
-        ball.style.left = oldBall.left;
-        ball.style.top = oldBall.top;
-      }
+      const active = positionOf(getControlledPlayer());
+      const ball = byId('matchBall');
+      ball.style.left = `${saved?.ball?.x ?? active.x + 2}%`;
+      ball.style.top = `${saved?.ball?.y ?? active.y - 3}%`;
     }
 
     function createMatch() {
@@ -2597,7 +2974,6 @@
 
     function startMatch() {
       if (game.match.inProgress) return;
-      renderMatchPlayers(true);
       game.match = createMatch();
       saveGame();
       show('match');
@@ -2694,6 +3070,12 @@
       document.querySelector('#pause .subhead').textContent =
         `REAL MADRID  ·  ${time}  ·  ${opponent.opponent.toUpperCase()}`;
       byId('halftimeScore').textContent = score;
+      // A substitute takes over the pitch number. Identify the player by
+      // name too, so the change is still visible after the toast disappears.
+      const slot = controlledPlayerIndex();
+      const label = `#${slot + 1} · ${game.players[slot].name}`;
+      const controlledName = byId('controlledName');
+      if (controlledName.textContent !== label) controlledName.textContent = label;
       byId('matchStamina').textContent = Math.round(game.match.stamina);
       const fill = byId('staminaFill');
       fill.style.width = `${game.match.stamina}%`;
@@ -2872,6 +3254,11 @@
         game.match.cupChampion = result.champion;
       } else {
         recordCareerResult();
+        // Only players who rested for the whole league fixture recover.
+        const used = new Set(game.match.substitutions?.flatMap(change => change.off));
+        for (const player of game.bench) {
+          if (!used.has(player.name)) player.fitness = Math.min(100, player.fitness + 12);
+        }
         if (game.match.home > game.match.away) game.match.wins++;
       }
 
@@ -2911,16 +3298,23 @@
         tackles: match.tackles,
         interceptions: match.interceptions,
         events: match.events.slice(),
+        substitutions: match.substitutions?.slice() || [],
         reward: rewardMessage(match),
       };
       game.reports.unshift(report);
       if (game.reports.length > reportLimit) game.reports.pop();
     }
 
+    function validChanges(changes) {
+      return Array.isArray(changes) && changes.every(change => Number.isInteger(change?.minute) &&
+        Array.isArray(change.on) && Array.isArray(change.off));
+    }
+
     function validReport(report) {
       return report && typeof report.opponent === 'string' && typeof report.stage === 'string' &&
         typeof report.competition === 'string' && typeof report.badge === 'string' &&
         Number.isInteger(report.home) && Number.isInteger(report.away) &&
+        (report.substitutions == null || validChanges(report.substitutions)) &&
         Array.isArray(report.events) && report.events.every(event => event && typeof event === 'object');
     }
 
@@ -3022,6 +3416,22 @@
       }
     }
 
+    function renderSubstitutions(report) {
+      const list = byId('reportChanges');
+      list.replaceChildren();
+      for (const change of report.substitutions || []) {
+        const row = document.createElement('div');
+        row.className = 'sub-change';
+        row.innerHTML = `<time></time><div><div><b>IN</b><span></span></div>
+          <small><b>OUT</b><span></span></small></div>`;
+        row.querySelector('time').textContent = `${change.minute}′`;
+        row.querySelector('div span').textContent = change.on.join(', ');
+        row.querySelector('small span').textContent = change.off.join(', ');
+        list.append(row);
+      }
+      byId('reportSubs').hidden = !list.childElementCount;
+    }
+
     function renderReport(archived) {
       const m = archived || game.reports[0];
       const result = outcome(m);
@@ -3051,6 +3461,7 @@
         byId('reportTackles').textContent = m.tackles;
       }
       renderEvents(m);
+      renderSubstitutions(m);
       byId('reportReward').textContent = m.reward;
       const continueButton = byId('reportContinue');
       continueButton.hidden = !!archived;
@@ -3106,7 +3517,9 @@
       });
     }
 
-    function recordGoal(match, side, scorer) {
+    // Opponents have no named roster. Keep an explicit null in the save so
+    // a goal recorded before half-time has the same fields after a reload.
+    function recordGoal(match, side, scorer = null) {
       match[side]++;
       const minute = Math.min(match.secondHalf ? 90 : 45, match.minute + 1);
       match.events.push({ minute, side, scorer, home: match.home, away: match.away });

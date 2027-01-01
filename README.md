@@ -13,6 +13,8 @@ Tesu Stars are second in the Uganda Top Flight. Review their 4–1 win over Sama
 | Career | Squad & tactics |
 | --- | --- |
 | [![Career dashboard with the last five results and next fixture](ui-previews/unity/dashboard.png)](ui-previews/unity/dashboard.png) | [![Starting eleven in a 4-3-3 formation with substitutes beside the pitch](ui-previews/unity/squad.png)](ui-previews/unity/squad.png) |
+| **Squad list** | **Player profile** |
+| [![Chalo Achieng selected in goal for the next match with 82% fitness](ui-previews/unity/squad-list.png)](ui-previews/unity/squad-list.png) | [![Faua Ndegwa's attributes and the fitness cost of a passing session](ui-previews/unity/player-profile.png)](ui-previews/unity/player-profile.png) |
 | **Match statistics** | **Goals and assists** |
 | [![Possession, shots and tackles for Tesu Stars and Saman United](ui-previews/unity/match-stats.png)](ui-previews/unity/match-stats.png) | [![Goal times, scorers and assists beside the recent results](ui-previews/unity/match-reports.png)](ui-previews/unity/match-reports.png) |
 | **Kit room** | **Match preview** |
@@ -24,8 +26,8 @@ Tesu Stars are second in the Uganda Top Flight. Review their 4–1 win over Sama
 | Home | Career | Squad |
 | --- | --- | --- |
 | [![Club and next opponent above the Play button](ui-previews/unity/portrait-home.png)](ui-previews/unity/portrait-home.png) | [![Career shortcuts and next match](ui-previews/unity/portrait-dashboard.png)](ui-previews/unity/portrait-dashboard.png) | [![Squad list with player ratings and fitness](ui-previews/unity/portrait-squad.png)](ui-previews/unity/portrait-squad.png) |
-| **Kit room** | **Match preview** | |
-| [![Home kit and alternate colours](ui-previews/unity/portrait-kit-room.png)](ui-previews/unity/portrait-kit-room.png) | [![Away match at Teso Stadium](ui-previews/unity/portrait-match-preview.png)](ui-previews/unity/portrait-match-preview.png) | |
+| **Player profile** | **Kit room** | **Match preview** |
+| [![Player attributes and training choices on a phone](ui-previews/unity/portrait-player-profile.png)](ui-previews/unity/portrait-player-profile.png) | [![Home kit and alternate colours](ui-previews/unity/portrait-kit-room.png)](ui-previews/unity/portrait-kit-room.png) | [![Away match at Teso Stadium with lowest starting fitness highlighted](ui-previews/unity/portrait-match-preview.png)](ui-previews/unity/portrait-match-preview.png) |
 
 | Match statistics | Goals and assists |
 | --- | --- |
@@ -45,18 +47,34 @@ For a quick result, choose **Play Match → Simulate → Confirm Simulation**. T
 | --- | --- | --- |
 | [![Club hub with the next fixture and club budget](ui-previews/ui-home-mobile.png)](ui-previews/ui-home-mobile.png) | [![Match preview with both teams and the kick-off button](ui-previews/ui-kickoff-mobile.png)](ui-previews/ui-kickoff-mobile.png) | [![Browser match with clock, fitness, joystick and four actions](ui-previews/ui-match-mobile.png)](ui-previews/ui-match-mobile.png) |
 
-**Career → Results** keeps the last 34 completed matches on this device, newest first. Tap a result to see how the score changed. The form strip shows your last five results with the newest on the right. Older saves start recording results from the next completed match.
+Use **Match Preview → Squad & Tactics** to change the team and return to the same fixture. During a match, open **Pause → Squad & Tactics** or wait for half-time. When you resume, the ball stays where you left it, even after a reload.
+
+**Career → Results** keeps the last 34 completed matches on this device, newest first. Tap a result to review the goals and substitutions. The form strip shows your last five results with the newest on the right. Older saves start recording results from the next completed match.
 
 | Recent form | Results | Match report |
 | --- | --- | --- |
 | [![Career showing the last five results and upcoming fixtures](ui-previews/ui-career-mobile.png)](ui-previews/ui-career-mobile.png) | [![Five saved league results, newest first](ui-previews/ui-results-mobile.png)](ui-previews/ui-results-mobile.png) | [![Real Madrid come from behind to beat Girona 2–1](ui-previews/ui-report-mobile.png)](ui-previews/ui-report-mobile.png) |
 
 <details>
-<summary><strong>See squad management, competitions, the store and wider screens</strong></summary>
+<summary><strong>See how to pick the starting XI, make a substitution and choose a captain</strong></summary>
 
-| Squad | Player profile | Kit room |
+- **Auto Select** favours natural positions, then compares fitness and rating. Review the proposed eleven before choosing **Apply XI**. Changing formation alone keeps the same eleven on the pitch.
+- **Sub On** lets you choose who comes off. You can also tap a starter and choose **Choose Substitute**. Only another goalkeeper can replace the keeper. Check the names before you confirm.
+- **Captain** lets you choose a starter. A gold **C** marks the captain. If the captain comes off, the replacement takes the armband.
+- Tap a substitute's name to inspect attributes, train or restore fitness. Players who spend a whole league fixture on the bench recover 12 fitness points, up to 100%.
+
+| Squad | Auto Select | Confirm a substitution |
 | --- | --- | --- |
-| [![Starting eleven and substitutes](ui-previews/ui-squad-mobile.png)](ui-previews/ui-squad-mobile.png) | [![Player fitness, training and attributes](ui-previews/ui-player-mobile.png)](ui-previews/ui-player-mobile.png) | [![Kit selection and equipped shirt](ui-previews/ui-kit-mobile.png)](ui-previews/ui-kit-mobile.png) |
+| [![Starting eleven with the captain marked and substitutes below](ui-previews/ui-squad-mobile.png)](ui-previews/ui-squad-mobile.png) | [![Suggested starters with two players coming off the bench](ui-previews/ui-auto-select-mobile.png)](ui-previews/ui-auto-select-mobile.png) | [![Endrick selected to replace Mbappé before confirmation](ui-previews/ui-substitution-mobile.png)](ui-previews/ui-substitution-mobile.png) |
+
+| Player profile | Kit room |
+| --- | --- |
+| [![Captain's shirt, fitness, training and attributes](ui-previews/ui-player-mobile.png)](ui-previews/ui-player-mobile.png) | [![Kit selection and equipped shirt](ui-previews/ui-kit-mobile.png)](ui-previews/ui-kit-mobile.png) |
+
+</details>
+
+<details>
+<summary><strong>See competitions, the store and wider screens</strong></summary>
 
 | Tournaments | Player market |
 | --- | --- |
@@ -228,6 +246,8 @@ Start a drag on the joystick and steer in the direction you want to move on scre
 **Home** and **Career** share four shortcuts in the same order. Choose **Squad**, **Competitions**, **Kit Room** or **Transfers**. The top-left arrow takes you back one screen. For example, opening Standings from Squad takes you back to Squad when you tap the arrow.
 
 A cyan underline marks the selected tab. On small screens **Competitions** and **Match Reports** may appear as **Compete** and **Reports**.
+
+In **Squad & Tactics**, **XI OVR** is the average rating of the players selected to start. The list shows the starters in formation order, then the substitutes. **NEXT** marks your **Start Next** pick. Fitness below 85% shows in amber. Open the list or player profile to read a long name in full on a small screen.
 
 In **Kit Room**, choose Home, Away or Third to set your match shirt. Choose Goalkeeper to change the keeper’s colours separately. Reopening the room shows the active outfield kit.
 
