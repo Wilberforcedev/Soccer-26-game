@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FC2026.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -69,7 +70,9 @@ public sealed class MatchReviewLayoutTests
     [TestCase(536, 268)]
     [TestCase(272, 458)]
     [TestCase(288, 536)]
+    [TestCase(358, 680)]
     [TestCase(540, 380)]
+    [TestCase(820, 508)]
     [TestCase(820, 680)]
     public void SavedReportsShareTheHubHeaderAndLeaveRoomForBothPagers(int width, int height)
     {
@@ -99,6 +102,62 @@ public sealed class MatchReviewLayoutTests
             Assert.That(row.height, Is.GreaterThanOrEqualTo(32f));
             Assert.That(row.yMax, Is.LessThan(view.Pager.y));
         }
+    }
+
+    [TestCase(272, 458, true)]
+    [TestCase(358, 680, true)]
+    [TestCase(536, 268, false)]
+    [TestCase(820, 508, false)]
+    public void TeamNamesKeepTheirOwnSpaceBesideTheScore(int width, int height, bool stacked)
+    {
+        var area = MatchReviewLayout.ForReports(new Rect(16, 28, width, height), 0).Score;
+        var score = new ReviewScoreLayout(area);
+        LayoutAssert.Separate(area, new[] { score.HomeCrest, score.HomeName, score.Result,
+            score.AwayName, score.AwayCrest });
+        Assert.That(score.Stacked, Is.EqualTo(stacked));
+        Assert.That(score.Result.center.x, Is.EqualTo(area.center.x).Within(Epsilon));
+        Assert.That(score.HomeName.width, Is.EqualTo(score.AwayName.width));
+        Assert.That(score.HomeName.width, Is.GreaterThanOrEqualTo(86f));
+    }
+
+    [TestCase(352, 208, false, true)]
+    [TestCase(272, 458, false, true)]
+    [TestCase(358, 680, true, true)]
+    [TestCase(820, 508, true, false)]
+    public void GoalRowsKeepBothCreditsClearOfTheRunningScore(int width, int height, bool portrait, bool stackAssist)
+    {
+        var row = MatchReviewLayout.ForReports(new Rect(16, 28, width, height), 5).GoalRow(0);
+        var goal = new MatchGoalLog().Record(1, 1, 66,
+            new GoalPlayer(1, 5, "Mwaar Makanga", 1, 3), new GoalPlayer(1, 7, "Faua Ndegwa", 2, 4), "Open play");
+        var cells = new ReviewGoalLayout(row, goal);
+        var areas = new List<Rect> { cells.Minute, cells.Team, cells.Scorer, cells.Detail, cells.Score };
+        Assert.That(cells.Portrait.width > 0f, Is.EqualTo(portrait));
+        if (portrait)
+            areas.Add(cells.Portrait);
+        LayoutAssert.Separate(row, areas);
+        Assert.That(cells.StackAssist, Is.EqualTo(stackAssist));
+        Assert.That(cells.Detail.height, Is.EqualTo(cells.Scorer.height * (stackAssist ? 2 : 1)).Within(Epsilon));
+    }
+
+    [TestCase(272, 458)]
+    [TestCase(288, 536)]
+    public void NarrowScorecardsKeepTheWholeClubSuffix(int width, int height)
+    {
+        var area = MatchReviewLayout.ForReports(new Rect(0, 0, width, height), 5).Score;
+        var score = new ReviewScoreLayout(area);
+        Assert.That(score.TeamLabel("Mannando Deportivo"), Is.EqualTo("Mannando\nDeportivo"));
+        Assert.That(score.HomeName.height, Is.GreaterThanOrEqualTo(24f));
+    }
+
+    [Test]
+    public void AnonymousGoalsDoNotReserveSpaceForMissingDetailsOrPortraits()
+    {
+        var row = new Rect(30, 90, 340, 72);
+        var goal = new MatchGoalLog().Record(1, 0, 5, default, default, string.Empty);
+        var cells = new ReviewGoalLayout(row, goal);
+        Assert.That(cells.Portrait, Is.EqualTo(Rect.zero));
+        Assert.That(cells.Scorer.height, Is.EqualTo(row.height));
+        Assert.That(cells.Detail.height, Is.Zero);
     }
 
     private static void Inside(Rect parent, Rect child)

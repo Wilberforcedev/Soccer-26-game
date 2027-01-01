@@ -32,7 +32,7 @@ def capture_phone(page, folder):
         page.locator(f'.mobile-nav [data-page="{screen}"]').click()
 
     phone("home")
-    for screen in ("career", "tournaments", "store", "squad"):
+    for screen in ("tournaments", "store", "squad"):
         navigate(screen)
         phone(screen, "tournament" if screen == "tournaments" else screen)
 
@@ -57,6 +57,32 @@ def capture_phone(page, folder):
             capture(page, folder, "match", "ui-match-landscape.png")
 
 
+def capture_results(page, folder):
+    page.goto(DEMO)
+    # Replay the same chances on each capture. The game still plays the
+    # fixtures, updates the standings and writes the reports through the UI.
+    page.evaluate("""() => {
+        let seed = 27;
+        Math.random = () => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return seed / 4294967296;
+        };
+    }""")
+    page.locator('.mobile-nav [data-page="career"]').click()
+    for index in range(5):
+        page.locator("[data-fixture-index]").first.click()
+        page.locator("#simulate").click()
+        page.locator("#confirmSimulate").click()
+        if index == 4:
+            capture(page, folder, "report", "ui-report-mobile.png")
+        page.locator("#reportContinue").click()
+    expect(page.locator("#recentForm .result-mark")).to_have_count(5)
+    capture(page, folder, "career", "ui-career-mobile.png")
+    page.locator("#recentForm").click()
+    expect(page.locator(".result-row")).to_have_count(5)
+    capture(page, folder, "career", "ui-results-mobile.png")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium", help="Use an existing Chromium executable")
@@ -72,10 +98,14 @@ def main():
         capture(desktop, folder, "home", "ui-home-desktop.jpg")
         desktop.close()
 
-        phone = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+        # Give each route its own save. The live match stays in progress at
+        # the end of capture_phone and would otherwise block simulation.
         errors = []
-        phone.on("pageerror", lambda error: errors.append(str(error)))
-        capture_phone(phone, folder)
+        for route in (capture_phone, capture_results):
+            phone = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+            phone.on("pageerror", lambda error: errors.append(str(error)))
+            route(phone, folder)
+            phone.close()
         browser.close()
         if errors:
             raise RuntimeError("\n".join(errors))

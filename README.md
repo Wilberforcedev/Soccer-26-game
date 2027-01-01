@@ -6,24 +6,30 @@ Take a club through a season, build your squad and play the next fixture. The 3D
 
 ## Unity screens
 
-Tesu Stars are second in the Uganda Top Flight. In week six they travel to Teso City. These previews follow the same career from Home to kick-off.
+Tesu Stars are second in the Uganda Top Flight. Review their 4–1 win over Saman United, then set up the squad for a trip to Teso City in week six. Select any preview to see it at full size.
 
 [![Home showing Tesu Stars, the season record and the trip to Teso City](ui-previews/unity/home.png)](ui-previews/unity/home.png)
 
 | Career | Squad & tactics |
 | --- | --- |
-| [![Career dashboard with the league position, budget and next fixture](ui-previews/unity/dashboard.png)](ui-previews/unity/dashboard.png) | [![Starting eleven in a 4-3-3 formation with substitutes beside the pitch](ui-previews/unity/squad.png)](ui-previews/unity/squad.png) |
+| [![Career dashboard with the last five results and next fixture](ui-previews/unity/dashboard.png)](ui-previews/unity/dashboard.png) | [![Starting eleven in a 4-3-3 formation with substitutes beside the pitch](ui-previews/unity/squad.png)](ui-previews/unity/squad.png) |
+| **Match statistics** | **Goals and assists** |
+| [![Possession, shots and tackles for Tesu Stars and Saman United](ui-previews/unity/match-stats.png)](ui-previews/unity/match-stats.png) | [![Goal times, scorers and assists beside the recent results](ui-previews/unity/match-reports.png)](ui-previews/unity/match-reports.png) |
 | **Kit room** | **Match preview** |
 | [![Tesu Stars home colours and kit presets](ui-previews/unity/kit-room.png)](ui-previews/unity/kit-room.png) | [![Tesu Stars and Teso City with the options to simulate or kick off](ui-previews/unity/match-preview.png)](ui-previews/unity/match-preview.png) |
 
 <details>
-<summary><strong>See the five Unity screens in portrait</strong></summary>
+<summary><strong>See the Unity screens in portrait</strong></summary>
 
 | Home | Career | Squad |
 | --- | --- | --- |
 | [![Club and next opponent above the Play button](ui-previews/unity/portrait-home.png)](ui-previews/unity/portrait-home.png) | [![Career shortcuts and next match](ui-previews/unity/portrait-dashboard.png)](ui-previews/unity/portrait-dashboard.png) | [![Squad list with player ratings and fitness](ui-previews/unity/portrait-squad.png)](ui-previews/unity/portrait-squad.png) |
 | **Kit room** | **Match preview** | |
 | [![Home kit and alternate colours](ui-previews/unity/portrait-kit-room.png)](ui-previews/unity/portrait-kit-room.png) | [![Away match at Teso Stadium](ui-previews/unity/portrait-match-preview.png)](ui-previews/unity/portrait-match-preview.png) | |
+
+| Match statistics | Goals and assists |
+| --- | --- |
+| [![Match statistics above a list of past fixtures](ui-previews/unity/portrait-match-stats.png)](ui-previews/unity/portrait-match-stats.png) | [![Scorers and assists on separate lines on a narrow phone](ui-previews/unity/portrait-match-reports.png)](ui-previews/unity/portrait-match-reports.png) |
 
 </details>
 
@@ -33,9 +39,17 @@ These are layout previews rendered from the [Unity menu code](unity/FC2026Unity/
 
 [Open Soccer 27](https://fc2026-ten.vercel.app/) and select **Play Match → Kick Off**. On a phone, use the joystick and action buttons. On a keyboard, move with **WASD** or the arrow keys, pass with **Space**, shoot with **J** and tackle with **K**.
 
+For a quick result, choose **Play Match → Simulate → Confirm Simulation**. The game uses your starting eleven, fitness, formation and tactics. Each starter spends up to eight fitness points. You can cancel before confirming. Drawn cup ties go to penalties. The standalone Penalty Shootout stays manual.
+
 | Club hub | Match preview | Live match |
 | --- | --- | --- |
 | [![Club hub with the next fixture and club budget](ui-previews/ui-home-mobile.png)](ui-previews/ui-home-mobile.png) | [![Match preview with both teams and the kick-off button](ui-previews/ui-kickoff-mobile.png)](ui-previews/ui-kickoff-mobile.png) | [![Browser match with clock, fitness, joystick and four actions](ui-previews/ui-match-mobile.png)](ui-previews/ui-match-mobile.png) |
+
+**Career → Results** keeps the last 34 completed matches on this device, newest first. Tap a result to see how the score changed. The form strip shows your last five results with the newest on the right. Older saves start recording results from the next completed match.
+
+| Recent form | Results | Match report |
+| --- | --- | --- |
+| [![Career showing the last five results and upcoming fixtures](ui-previews/ui-career-mobile.png)](ui-previews/ui-career-mobile.png) | [![Five saved league results, newest first](ui-previews/ui-results-mobile.png)](ui-previews/ui-results-mobile.png) | [![Real Madrid come from behind to beat Girona 2–1](ui-previews/ui-report-mobile.png)](ui-previews/ui-report-mobile.png) |
 
 <details>
 <summary><strong>See squad management, competitions, the store and wider screens</strong></summary>
@@ -43,8 +57,10 @@ These are layout previews rendered from the [Unity menu code](unity/FC2026Unity/
 | Squad | Player profile | Kit room |
 | --- | --- | --- |
 | [![Starting eleven and substitutes](ui-previews/ui-squad-mobile.png)](ui-previews/ui-squad-mobile.png) | [![Player fitness, training and attributes](ui-previews/ui-player-mobile.png)](ui-previews/ui-player-mobile.png) | [![Kit selection and equipped shirt](ui-previews/ui-kit-mobile.png)](ui-previews/ui-kit-mobile.png) |
-| **Career** | **Tournaments** | **Player market** |
-| [![Season snapshot, fixtures and table](ui-previews/ui-career-mobile.png)](ui-previews/ui-career-mobile.png) | [![Competitions and cup entry](ui-previews/ui-tournament-mobile.png)](ui-previews/ui-tournament-mobile.png) | [![Player prices and featured pack](ui-previews/ui-store-mobile.png)](ui-previews/ui-store-mobile.png) |
+
+| Tournaments | Player market |
+| --- | --- |
+| [![Competitions and cup entry](ui-previews/ui-tournament-mobile.png)](ui-previews/ui-tournament-mobile.png) | [![Player prices and featured pack](ui-previews/ui-store-mobile.png)](ui-previews/ui-store-mobile.png) |
 
 **Landscape match**
 
@@ -66,6 +82,7 @@ These are layout previews rendered from the [Unity menu code](unity/FC2026Unity/
 ```sh
 python3 -m pip install playwright
 python3 -m playwright install chromium
+python3 -B tools/test_browser_game.py
 python3 tools/capture_previews.py
 ```
 
@@ -231,9 +248,11 @@ With a career loaded, choose **Play Match** or open the next fixture on the care
 
 ### Career results
 
+On the dashboard, **Form** shows up to five saved club matches. Read left to right, with the latest result on the right. **W**, **D** and **L** mean win, draw and loss. A shootout counts as a win or loss.
+
 After playing in 3D, choose **Save Result & Return** at full time. Simulated games save automatically when confirmed and carry a **SIM** label. Open **Career → Match Reports** or **Competitions → Match Reports** to review your last 34 saved club fixtures. Choose a match beside the statistics or below them on a narrow screen. Use **Older** and **Newer** or the arrows in the match list to change fixtures. The controls under the goal list move through the goals in the selected fixture.
 
-The score always shows your team first, even away from home. The win or loss marker includes the outcome of a shootout. Penalty kicks appear separately below the score. Reports keep the original scorers, shirt numbers and assists through transfers and season changes.
+The score always shows your team first, even away from home. Penalty kicks appear separately below the score. Reports keep the original scorers, shirt numbers and assists through transfers and season changes.
 
 Saves from before version 9 retain their career progress and start with an empty report list. Quick matches without a career and abandoned matches stay out of the list. If saving fails, the full-time screen stays open for a retry. Leaving without saving requires confirmation.
 

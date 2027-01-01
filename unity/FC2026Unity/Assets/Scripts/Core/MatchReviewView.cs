@@ -66,12 +66,14 @@ namespace FC2026.Core
         internal static string ScorerName(MatchGoal goal) => goal.Scorer.Known
             ? $"#{goal.Scorer.Number}  {goal.Scorer.Name}" : "Goal";
 
-        internal static string GoalDetail(MatchGoal goal)
+        internal static string GoalDetail(MatchGoal goal, bool stackAssist = false)
         {
             if (!goal.Assist.Known)
                 return goal.Detail;
-            var prefix = goal.Detail.Length > 0 ? goal.Detail + "   •   " : "";
-            return $"{prefix}Assist  #{goal.Assist.Number}  {goal.Assist.Name}";
+            string assist = $"Assist  #{goal.Assist.Number}  {goal.Assist.Name}";
+            if (goal.Detail.Length == 0)
+                return assist;
+            return goal.Detail + (stackAssist ? "\n" : "   •   ") + assist;
         }
 
         internal void Label(Rect area, string text, float size, Color32 color,
@@ -131,27 +133,32 @@ namespace FC2026.Core
         private void DrawReviewScore(Rect area, int font, string penalties)
         {
             GUI.Box(area, GUIContent.none, scoreboardStyle);
-            float crest = area.height * .64f;
-            var left = new Rect(area.x + area.height * .18f, area.center.y - crest / 2f, crest, crest);
-            var right = new Rect(area.xMax - area.height * .18f - crest, left.y, crest, crest);
-            HubTheme.Crest(left, ClubPrimary32(homeClub), ClubSecondary32(homeClub),
-                CrestInitials(homeClub, homeTeamName), font - 2);
-            HubTheme.Crest(right, ClubPrimary32(awayClub), ClubSecondary32(awayClub),
-                CrestInitials(awayClub, awayTeamName), font - 2);
-            float side = area.width * .11f;
-            float width = area.center.x - side - left.xMax - 8f;
-            Label(new Rect(left.xMax + 8f, area.y, width, area.height),
-                homeTeamName.ToUpperInvariant(), font * 1.17f, HubTheme.AccentTextColor, TextAnchor.MiddleLeft);
-            Label(new Rect(area.center.x + side, area.y, width, area.height),
-                awayTeamName.ToUpperInvariant(), font * 1.17f, HubTheme.DangerTextColor, TextAnchor.MiddleRight);
+            var view = new ReviewScoreLayout(area);
+            DrawReviewTeam(view.HomeCrest, view.HomeName, homeClub, view.TeamLabel(homeTeamName), font,
+                HubTheme.AccentTextColor, view.Stacked ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+            DrawReviewTeam(view.AwayCrest, view.AwayName, awayClub, view.TeamLabel(awayTeamName), font,
+                HubTheme.DangerTextColor, view.Stacked ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight);
             var last = Goals.Count == 0 ? null : Goals[Goals.Count - 1];
-            var score = new Rect(area.center.x - side, area.y, side * 2f, area.height);
+            var score = view.Result;
             if (penalties != null)
                 score.height *= .65f;
             Label(score, $"{last?.HomeScore ?? 0} — {last?.AwayScore ?? 0}", font * 2.08f, HubTheme.TextColor);
             if (penalties != null)
                 Label(new Rect(score.x, score.yMax, score.width, area.yMax - score.yMax),
                     penalties, font, HubTheme.GoldTextColor);
+        }
+
+        private void DrawReviewTeam(Rect crest, Rect name, WorldClub club, string team, int font,
+            Color32 color, TextAnchor alignment)
+        {
+            var primary = ClubPrimary32(club);
+            string initials = CrestInitials(club, team);
+            int size = Mathf.Min(font - 2, Mathf.FloorToInt(crest.width * .31f));
+            HubTheme.Crest(crest, primary, ClubSecondary32(club), string.Empty, size);
+            // Pale kits need dark lettering inside the medallion.
+            var ink = ((Color)primary).grayscale > .5f ? HubTheme.TableRowColor : HubTheme.TextColor;
+            Label(crest, initials, size, ink);
+            Label(name, team, font * 1.17f, color, alignment);
         }
 
         private void DrawStats(Rect area, int font, int share, int homeShots, int awayShots,
@@ -205,28 +212,17 @@ namespace FC2026.Core
                 var home = goal.TeamId == 1;
                 var color = home ? HubTheme.AccentTextColor : HubTheme.DangerTextColor;
                 var code = home ? CrestInitials(homeClub, homeTeamName) : CrestInitials(awayClub, awayTeamName);
-                float tag = area.width * .14f;
-                float score = area.width * .17f;
-                float h = area.height * .5f;
-                Label(new Rect(area.x, area.y, tag, h), $"{goal.Minute}'", font * 1.1f, color);
-                Label(new Rect(area.x, area.y + h, tag, h), code, font - 1, color);
-                float x = area.x + tag + 4f;
-                if (goal.Scorer.Known)
-                {
-                    float side = Mathf.Min(area.height * .78f, area.width * .13f);
-                    portraitCache.Draw(new Rect(x, area.center.y - side / 2f, side, side),
-                        goal.Scorer.FaceVariant, goal.Scorer.SkinTone);
-                    x += side + 8f;
-                }
-                string detail = GoalDetail(goal);
-                float width = area.xMax - score - x;
-                Label(new Rect(x, area.y, width, detail.Length > 0 ? h : area.height),
-                    ScorerName(goal), font, HubTheme.TextColor, TextAnchor.MiddleLeft);
+                var cells = new ReviewGoalLayout(area, goal);
+                Label(cells.Minute, $"{goal.Minute}'", font * 1.1f, color);
+                Label(cells.Team, code, font - 1, color);
+                if (cells.Portrait.width > 0f)
+                    portraitCache.Draw(cells.Portrait, goal.Scorer.FaceVariant, goal.Scorer.SkinTone);
+                Label(cells.Scorer, ScorerName(goal), font, HubTheme.TextColor, TextAnchor.MiddleLeft);
+                string detail = GoalDetail(goal, cells.StackAssist);
                 if (detail.Length > 0)
-                    Label(new Rect(x, area.y + h, width, h), detail, Mathf.Max(10, font - 2),
+                    Label(cells.Detail, detail, Mathf.Max(10, font - 2),
                         HubTheme.SecondaryTextColor, TextAnchor.MiddleLeft);
-                Label(new Rect(area.xMax - score, area.y, score, area.height),
-                    $"{goal.HomeScore} – {goal.AwayScore}", font, color, TextAnchor.MiddleRight);
+                Label(cells.Score, $"{goal.HomeScore} – {goal.AwayScore}", font, color, TextAnchor.MiddleRight);
                 HubTheme.Divider(new Rect(area.x, area.yMax - 1f, area.width, 1f), HubTheme.TableHeaderColor);
             }
             if (layout.Pages == 1)

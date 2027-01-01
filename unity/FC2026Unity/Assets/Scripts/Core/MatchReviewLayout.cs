@@ -32,7 +32,8 @@ namespace FC2026.Core
             float scoreTop = reports ? new HubHeaderLayout(panel, true, true).BodyTop : panel.y + pad + h * .1f;
             Header = new Rect(panel.x + pad, panel.y + (reports ? 0f : pad), inner,
                 reports ? scoreTop - panel.y : h * .1f);
-            float scoreHeight = reports ? Mathf.Clamp(h * .16f, 36f, Mathf.Min(90f, inner * .18f)) : h * .175f;
+            // A tall phone can fit a crest and two lines of club name even at the narrowest width.
+            float scoreHeight = reports ? Mathf.Clamp(h * .16f, 36f, Mathf.Clamp(inner * .18f, 60f, 90f)) : h * .175f;
             Score = new Rect(Header.x, scoreTop, inner, scoreHeight);
 
             float top = Score.yMax + (reports ? Gap : 2f * Gap);
@@ -90,6 +91,81 @@ namespace FC2026.Core
             float width = Mathf.Min(safe.width - 32f, Mathf.Clamp(safe.width * .5f, 340f, 530f));
             float height = Mathf.Clamp(safe.height * .14f, 66f, 100f);
             return new Rect(safe.center.x - width * .5f, safe.yMax - height - 14f, width, height);
+        }
+    }
+
+    internal readonly struct ReviewScoreLayout
+    {
+        internal readonly Rect HomeCrest, AwayCrest, HomeName, AwayName, Result;
+        internal readonly bool Stacked;
+
+        internal string TeamLabel(string name)
+        {
+            // Generated clubs have a city and a suffix. Break between them before either gets truncated.
+            if (HomeName.width < 110f && HomeName.height >= 24f)
+                return name.Replace(' ', '\n');
+            return HomeName.width < 140f ? name : name.ToUpperInvariant();
+        }
+
+        internal ReviewScoreLayout(Rect area)
+        {
+            float middle = Mathf.Max(64f, area.width * .22f);
+            Result = new Rect(area.center.x - middle * .5f, area.y, middle, area.height);
+            float team = (area.width - middle) * .5f;
+            Stacked = area.width < 480f;
+            if (Stacked)
+            {
+                // On phones each name gets the full width below its crest.
+                float size = area.height * .48f;
+                float x = (team - size) * .5f;
+                HomeCrest = new Rect(area.x + x, area.y + area.height * .07f, size, size);
+                AwayCrest = new Rect(Result.xMax + x, HomeCrest.y, size, size);
+                HomeName = new Rect(area.x + 4f, HomeCrest.yMax, team - 8f, area.height * .42f);
+                AwayName = new Rect(Result.xMax + 4f, AwayCrest.yMax, HomeName.width, HomeName.height);
+            }
+            else
+            {
+                float size = area.height * .64f;
+                float pad = (area.height - size) * .5f;
+                HomeCrest = new Rect(area.x + pad, area.y + pad, size, size);
+                AwayCrest = new Rect(area.xMax - pad - size, HomeCrest.y, size, size);
+                HomeName = new Rect(HomeCrest.xMax + 8f, area.y, team - pad - size - 12f, area.height);
+                AwayName = new Rect(Result.xMax + 4f, area.y, HomeName.width, area.height);
+            }
+        }
+    }
+
+    internal readonly struct ReviewGoalLayout
+    {
+        internal readonly Rect Minute, Team, Portrait, Scorer, Detail, Score;
+        internal readonly bool StackAssist;
+
+        internal ReviewGoalLayout(Rect row, MatchGoal goal)
+        {
+            float tag = row.width * .14f;
+            Minute = new Rect(row.x, row.y, tag, row.height * .5f);
+            Team = new Rect(row.x, Minute.yMax, tag, Minute.height);
+            float score = row.width * .17f;
+            Score = new Rect(row.xMax - score, row.y, score, row.height);
+
+            float x = Minute.xMax + 4f;
+            Portrait = Rect.zero;
+            if (goal.Scorer.Known && row.width >= 270f)
+            {
+                float side = Mathf.Min(row.height * .78f, row.width * .13f);
+                Portrait = new Rect(x, row.center.y - side * .5f, side, side);
+                x = Portrait.xMax + 8f;
+            }
+
+            float width = Score.x - x;
+            // Give the assist its own line if the finish would crowd out the player's name.
+            bool hasDetail = goal.Detail.Length > 0;
+            StackAssist = hasDetail && goal.Assist.Known && width < 230f;
+            int lines = hasDetail || goal.Assist.Known ? 2 : 1;
+            if (StackAssist)
+                lines++;
+            Scorer = new Rect(x, row.y, width, row.height / lines);
+            Detail = new Rect(x, Scorer.yMax, width, row.yMax - Scorer.yMax);
         }
     }
 }

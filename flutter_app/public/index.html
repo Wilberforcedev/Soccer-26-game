@@ -595,6 +595,97 @@
       #prematch .versus-layout { max-width: 100%; }
     }
 
+    /* Both the career overview and the results list read the same saved reports. */
+    .form-strip,.result-row,.report-actions,.preview-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .form-strip {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 12px;
+      padding: 10px 0 0;
+      background: none;
+      border: 0;
+      border-top: 1px solid var(--line);
+      font-size: 10px;
+      font-weight: 850;
+      letter-spacing: .08em;
+    }
+    .form-strip .link { color: var(--cyan); margin-left: auto; }
+    .form-marks { display: flex; gap: 5px; }
+    [data-outcome="W"] { --result: #47dfad; }
+    [data-outcome="L"] { --result: #ff8fa0; }
+    [data-outcome="D"] { --result: var(--gold); }
+    .result-mark,#reportOutcome {
+      color: var(--result);
+      border: 1px solid color-mix(in srgb,var(--result) 35%,transparent);
+      background: color-mix(in srgb,var(--result) 10%,var(--surface));
+    }
+    .result-mark {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .result-row {
+      text-align: left;
+      width: 100%;
+      padding: 14px 0;
+      background: none;
+      border: 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .result-row:hover b,.result-arrow { color: var(--cyan); }
+    .result-row small { display: block; font-size: 10px; margin-top: 4px; color: var(--muted); }
+    .result-score { text-align: right; font-size: 16px; white-space: nowrap; }
+    .result-arrow { font-size: 20px; }
+    .result-row .grow { overflow-wrap: anywhere; }
+    .preview-actions { justify-content: center; margin: 20px auto 0; max-width: 410px; }
+    .report-actions { margin-top: 14px; justify-content: flex-end; flex-wrap: wrap; }
+    .preview-actions .btn,.report-actions .btn { min-height: 44px; }
+    .preview-actions .btn { flex: 1; max-width: 200px; }
+    #confirmSimulation { background: var(--surface); color: var(--white); border: 1px solid #28617c; }
+    #confirmSimulation::backdrop { background: #02060bcc; }
+    #confirmSimulation p { color: #b8c7d5; font-size: 13px; line-height: 1.55; }
+    #simulationTeams { font-size: 19px; line-height: 1.3; margin-top: 15px; }
+    #report .versus-layout { display: grid; grid-template-columns: 1fr auto 1fr; min-height: 0; padding: 6px 0 24px; }
+    #report .big-crest { font-size: 11px; }
+    #report .team-mark { width: 58px; height: 62px; font-size: 16px; }
+    #reportScore { font-size: clamp(30px,5vw,48px); font-weight: 900; letter-spacing: -.04em; }
+    #reportPenalties { display: block; font-size: 11px; color: var(--gold); font-weight: 850; }
+    .stat-line,.goal-line { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; }
+    .stat-line { font-size: 12px; margin-top: 15px; }
+    .stat-line span { font-size: 10px; font-weight: 800; color: #adc1d1; letter-spacing: .07em; }
+    .stat-line b:last-child,.goal-line span:last-child { text-align: right; }
+    .stat-bar { height: 5px; background: #e06286; border-radius: 4px; margin-top: 7px; overflow: hidden; }
+    .stat-bar i { display: block; height: 100%; background: var(--cyan); }
+    .stat-bar.empty { background: var(--line); }
+    #report .rating-row { margin-top: 18px; }
+    #reportTotals[hidden] { display: none; }
+    .goal-line { padding: 10px 0; border-top: 1px solid var(--line); font-size: 12px; }
+    .goal-line b { color: var(--gold); font-variant-numeric: tabular-nums; }
+    .goal-line span { overflow-wrap: anywhere; }
+    .goal-line small { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); }
+    #reportReward { color: var(--gold); margin: 15px 0 0; line-height: 1.5; }
+    #careerTabs .tab { min-height: 38px; }
+    @media(max-width:520px) {
+      #careerTabs { gap: 4px; }
+      #careerTabs .tab { padding-inline: 4px; font-size: clamp(8px,2.25vw,10px); letter-spacing: 0; flex: 1; }
+      .form-strip { font-size: 9px; gap: 6px; }
+      .form-marks { gap: 3px; }
+      #report .team-mark { width: 43px; height: 47px; font-size: 13px; }
+      #report .big-crest { font-size: 9px; }
+      #report .versus-layout { padding-bottom: 16px; }
+      .report-actions .btn { flex: 1; padding-inline: 8px; }
+    }
+
     /* Match and touch controls */
     /* Give the field the space left after the scoreboard, controls and navigation. */
     .app.in-match { min-height: 0; height: 100vh; height: 100dvh; }
@@ -810,8 +901,8 @@
     }
 
     @media (min-width:641px) and (max-width:750px) {
-      /* Give a five-player midfield the whole row before laying out substitutes. */
-      #squad .content-grid { grid-template-columns: minmax(0,1fr); }
+      /* Leave room for the midfield, form strip and match totals beside the tablet rail. */
+      #squad .content-grid,#career .content-grid,#report .content-grid { grid-template-columns: minmax(0,1fr); }
     }
 
     @media (min-width:641px) and (max-width:1050px) {
@@ -1157,6 +1248,7 @@
           <button class="tab active" data-career="overview">OVERVIEW</button>
           <button class="tab" data-career="standings">STANDINGS</button>
           <button class="tab" data-career="fixtures">FIXTURES</button>
+          <button class="tab" data-career="results">RESULTS</button>
           <button class="tab" data-career="transfers">TRANSFERS</button>
         </div>
         <div id="careerContent"></div>
@@ -1226,7 +1318,10 @@
             </div>
           </div>
           <div class="meta" id="prematchDetails">SANTIAGO BERNABÉU · APR 26 · 62,000 FANS</div>
-          <button class="btn primary" id="kickoff" style="display:block;margin:20px auto 0;padding:14px 27px">▶ &nbsp; KICK OFF</button>
+          <div class="preview-actions">
+            <button class="btn" id="simulate">SIMULATE</button>
+            <button class="btn primary" id="kickoff">▶ &nbsp; KICK OFF</button>
+          </div>
         </div>
       </section>
       <section class="screen" id="match">
@@ -1270,32 +1365,34 @@
             <div class="big-crest">
               <div class="team-mark">RM</div>REAL MADRID
             </div>
-            <div class="versus-large" id="reportScore">0 – 0</div>
+            <div>
+              <div id="reportScore"></div>
+              <span id="reportPenalties"></span>
+              <div class="subhead" id="reportMode"></div>
+            </div>
             <div class="big-crest">
-              <div class="team-mark barca" id="reportBadge"></div><span id="reportOpponent">FC BARCELONA</span>
+              <div class="team-mark barca" id="reportBadge"></div><span id="reportOpponent"></span>
             </div>
           </div>
           <div class="content-grid">
             <article class="panel">
               <h3 class="panel-title">MATCH STATISTICS</h3>
-              <div class="rating-row">
-                <div class="statbox">SHOTS<b id="reportShots">0</b></div>
-                <div class="statbox">ON TARGET<b id="reportTarget">0</b></div>
-                <div class="statbox">PASSES<b id="reportPasses">0</b></div>
-                <div class="statbox">POSSESSION<b id="reportPossession">50%</b></div>
-              </div>
-              <div class="rating-row" style="margin-top:8px">
-                <div class="statbox">OPPONENT SHOTS<b id="reportOpponentShots">0</b></div>
-                <div class="statbox">OPPONENT ON TARGET<b id="reportOpponentTarget">0</b></div>
-                <div class="statbox">INTERCEPTIONS<b id="reportInterceptions">0</b></div>
-                <div class="statbox">TACKLES WON<b id="reportTackles">0</b></div>
+              <div id="reportStats"></div>
+              <div class="rating-row" id="reportTotals">
+                <div class="statbox">PASSES<b id="reportPasses"></b></div>
+                <div class="statbox">PASSES LOST<b id="reportInterceptions"></b></div>
+                <div class="statbox">TACKLES WON<b id="reportTackles"></b></div>
               </div>
             </article>
             <article class="panel">
-              <h3 class="panel-title">SEASON REWARD</h3>
-              <div class="subhead" id="reportReward">Match complete</div>
-              <button class="btn primary" id="reportContinue" style="width:100%;margin-top:14px">CONTINUE CAREER</button>
+              <h3 class="panel-title" id="eventTitle">GOALS</h3>
+              <div id="reportEvents"></div>
             </article>
+          </div>
+          <div class="subhead" id="reportReward"></div>
+          <div class="report-actions">
+            <button class="btn" id="allResults">ALL RESULTS</button>
+            <button class="btn primary" id="reportContinue">CONTINUE CAREER</button>
           </div>
         </article>
       </section>
@@ -1308,6 +1405,14 @@
       <button data-page="store"><svg class="icon" aria-hidden="true"><use href="#icon-store"/></svg>STORE</button>
     </nav>
   </div>
+  <dialog class="pause-card" id="confirmSimulation" aria-labelledby="simulationTitle">
+    <h2 id="simulationTitle">SIMULATE MATCH?</h2>
+    <div id="simulationTeams"></div>
+    <p id="simulationLineup"></p>
+    <p>Confirm to save the result and use up to 8 fitness points per starter. This advances the competition.</p>
+    <button class="btn primary" id="confirmSimulate">CONFIRM SIMULATION</button>
+    <button class="btn" id="cancelSimulate" autofocus>CANCEL</button>
+  </dialog>
   <div class="modal-backdrop" id="pause">
     <div class="pause-card"><h2>SOCCER 27</h2>
       <div class="pause-score">1 – 0</div>
@@ -1365,6 +1470,7 @@
     // Keep existing club saves when the display name changes.
     const saveKey = 'fc2026-club-save';
     const defaultPlayerIndex = 9;
+    const reportLimit = 34;
     const byId = id => document.getElementById(id);
 
     // Starting squads, formations and competitions
@@ -1568,14 +1674,15 @@
       { name: 'Lautaro Martínez', role: 'ST', rating: 90, fee: 78000000 },
     ];
 
+    const fixtureDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', timeZone: 'UTC' });
     const seasonFixtures = [
-      { opponent: 'Barcelona', badge: 'FCB', date: 'APR 26', competition: 'EL CLÁSICO' },
-      { opponent: 'Sevilla', badge: 'SEV', date: 'MAY 03', competition: 'LA LIGA' },
-      { opponent: 'Atlético Madrid', badge: 'ATM', date: 'MAY 10', competition: 'MADRID DERBY' },
-      { opponent: 'Valencia', badge: 'VAL', date: 'MAY 17', competition: 'LA LIGA' },
-      { opponent: 'Girona', badge: 'GIR', date: 'MAY 24', competition: 'LA LIGA' },
-      { opponent: 'Athletic Club', badge: 'ATH', date: 'MAY 31', competition: 'LA LIGA' },
-      { opponent: 'Villarreal', badge: 'VIL', date: 'JUN 07', competition: 'LA LIGA' },
+      { opponent: 'Barcelona', badge: 'FCB', competition: 'EL CLÁSICO' },
+      { opponent: 'Sevilla', badge: 'SEV', competition: 'LA LIGA' },
+      { opponent: 'Atlético Madrid', badge: 'ATM', competition: 'MADRID DERBY' },
+      { opponent: 'Valencia', badge: 'VAL', competition: 'LA LIGA' },
+      { opponent: 'Girona', badge: 'GIR', competition: 'LA LIGA' },
+      { opponent: 'Athletic Club', badge: 'ATH', competition: 'LA LIGA' },
+      { opponent: 'Villarreal', badge: 'VIL', competition: 'LA LIGA' },
     ];
 
     const initialStandings = [
@@ -1647,10 +1754,12 @@
           nextFixture: 0,
           standings: structuredClone(initialStandings),
         },
+        reports: [],
         cupProgress: {},
         activeCup: null,
         match: {
           minute: 0,
+          events: [],
           second: 0,
           home: 0,
           away: 0,
@@ -1694,7 +1803,14 @@
           },
           cupProgress: saved.cupProgress && typeof saved.cupProgress === 'object' ? saved.cupProgress : {},
           activeCup: typeof saved.activeCup === 'string' ? saved.activeCup : null,
-          match: { ...base.match, ...saved.match },
+          // Old saves have no reports. A partial or abandoned fixture cannot be
+          // reconstructed as a result from the season counters.
+          reports: Array.isArray(saved.reports) ? saved.reports.filter(validReport).slice(0, reportLimit) : [],
+          match: {
+            ...base.match,
+            ...saved.match,
+            events: Array.isArray(saved.match?.events) ? saved.match.events : [],
+          },
           settings: { ...base.settings, ...saved.settings },
         };
       } catch {
@@ -1736,6 +1852,7 @@
         kickoff.textContent = game.match.inProgress ? '▶  RESUME MATCH' : '▶  KICK OFF';
         kickoff.onclick = game.match.inProgress ? resumeLiveMatch : startMatch;
       }
+      byId('simulate').hidden = game.match.inProgress || game.activeCup === 'Penalty Shootout';
       updateFixtureUI();
     }
 
@@ -1754,36 +1871,36 @@
       node.timer = setTimeout(() => (node.style.opacity = '0'), 2100);
     }
 
-    function show(page) {
+    function show(page, { tab = 'overview', report } = {}) {
+      // A notification belongs to the screen that triggered it, especially
+      // when a newly entered tournament goes straight to the match preview.
+      const notification = byId('toast');
+      if (notification) notification.style.opacity = '0';
       const wasMatch = byId('match').classList.contains('active');
       document.querySelector('.app').classList.toggle('in-match', page === 'match');
       if (wasMatch && page !== 'match' && game.match.inProgress) {
-        clearInterval(clockTimer);
+        stopClockAndInput();
         game.match.paused = true;
         saveGame();
       }
       document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === page));
-      document
-        .querySelectorAll('.nav,.mobile-nav button')
-        .forEach(n =>
-          n.classList.toggle('active', n.dataset.page === page || (page === 'player' && n.dataset.page === 'squad')),
-        );
+      const section = page === 'player' ? 'squad' : page === 'report' ? 'career' : page;
+      document.querySelectorAll('.nav,.mobile-nav button').forEach(button => {
+        button.classList.toggle('active', button.dataset.page === section);
+      });
       byId('pause').classList.remove('open');
       byId('halftime').classList.remove('open');
+      syncDialogInput();
       window.scrollTo(0, 0);
       if (page === 'squad') drawSquad();
-      if (page === 'career') career('overview');
+      if (page === 'career') career(tab);
+      if (page === 'tournaments') renderTournaments();
       if (page === 'store') renderStore(storeCategory);
-      if (page === 'report') renderReport();
+      if (page === 'report') renderReport(report);
       if (page === 'match' && game.match.inProgress) {
         renderMatchPlayers(false);
         updateMatch();
-        game.match.paused = false;
-        saveGame();
-        // Returning from a half-time substitution should reopen the break screen.
-        // Only the second-half button clears the flag.
-        if (game.match.halftime) byId('halftime').classList.add('open');
-        else runClock();
+        resumeMatch();
       }
       syncHeader();
     }
@@ -1983,13 +2100,17 @@
     }
 
     function activeFixture(index = game.season.nextFixture) {
-      return seasonFixtures[((index % seasonFixtures.length) + seasonFixtures.length) % seasonFixtures.length];
+      // The demo starts on 26 April. Only opponents repeat after seven weeks.
+      // Use UTC so the fixture stays on the same day in every time zone.
+      const week = Math.max(0, index);
+      const date = fixtureDate.format(Date.UTC(2027, 3, 26 + 7 * week)).toUpperCase();
+      return { ...seasonFixtures[week % seasonFixtures.length], date };
     }
 
     function upcomingFixtures(count = 3) {
       return Array.from({ length: count }, (_, offset) => ({
         fixture: activeFixture(game.season.nextFixture + offset),
-        index: (game.season.nextFixture + offset) % seasonFixtures.length,
+        index: game.season.nextFixture + offset,
       }));
     }
 
@@ -2093,7 +2214,7 @@
       game.season.draws = club.draws;
       game.season.losses = club.losses;
       game.season.points = club.points;
-      game.season.nextFixture = (m.opponentIndex + 1) % seasonFixtures.length;
+      game.season.nextFixture = m.opponentIndex + 1;
     }
 
     function career(tab) {
@@ -2102,9 +2223,35 @@
         .forEach(button => button.classList.toggle('active', button.dataset.career === tab));
       const content = byId('careerContent'),
         rankText = leaguePosition();
-      if (tab === 'overview')
-        content.innerHTML = `<div class="content-grid"><div><article class="panel"><h3 class="panel-title">SEASON SNAPSHOT</h3><div class="rating-row"><div class="statbox">POSITION<b>${rankText}</b></div><div class="statbox">PLAYED<b>${game.season.played}</b></div><div class="statbox">POINTS<b>${game.season.points}</b></div><div class="statbox">BUDGET<b>€${Math.round(game.transferBudget / 1000000)}M</b></div></div></article><div class="section-head"><h3>UPCOMING FIXTURES</h3></div>${upcomingFixtures(3).map(fixtureCard).join('')}</div><article class="panel"><h3 class="panel-title">LA LIGA STANDINGS</h3>${table()}</article></div>`;
-      else if (tab === 'standings') content.innerHTML = `<article class="panel">${table(true)}</article>`;
+      if (tab === 'results') return showResults(content);
+      if (tab === 'overview') {
+        content.innerHTML = `<div class="content-grid">
+          <div>
+            <article class="panel">
+              <h3 class="panel-title">SEASON SNAPSHOT</h3>
+              <div class="rating-row">
+                <div class="statbox">POSITION<b>${rankText}</b></div>
+                <div class="statbox">PLAYED<b>${game.season.played}</b></div>
+                <div class="statbox">POINTS<b>${game.season.points}</b></div>
+                <div class="statbox">BUDGET<b>€${Math.round(game.transferBudget / 1000000)}M</b></div>
+              </div>
+              <button class="form-strip" id="recentForm">FORM
+                <span class="form-marks"></span>
+                <span class="link">RESULTS →</span>
+              </button>
+            </article>
+            <div class="section-head"><h3>UPCOMING FIXTURES</h3></div>
+            ${upcomingFixtures(3).map(fixtureCard).join('')}
+          </div>
+          <article class="panel"><h3 class="panel-title">LA LIGA STANDINGS</h3>${table()}</article>
+        </div>`;
+        const form = byId('recentForm');
+        const marks = form.querySelector('.form-marks');
+        if (!game.reports.length) marks.textContent = 'No results yet';
+        // The list starts with the newest result. Form reads like a timeline.
+        for (const report of game.reports.slice(0, 5).reverse()) marks.append(resultMark(report));
+        form.onclick = () => career('results');
+      } else if (tab === 'standings') content.innerHTML = `<article class="panel">${table(true)}</article>`;
       else if (tab === 'fixtures')
         content.innerHTML = upcomingFixtures(seasonFixtures.length).map(fixtureCard).join('');
       else
@@ -2400,13 +2547,13 @@
       }
     }
 
-    function startMatch() {
-      renderMatchPlayers(true);
+    function createMatch() {
       const cupName = game.activeCup,
         cupMatch = cupName ? cupMatchInfo(cupName) : null,
         leagueMatch = activeFixture(),
         shootoutOnly = cupName === 'Penalty Shootout';
-      game.match = {
+      return {
+        events: [],
         minute: 0,
         second: 0,
         home: 0,
@@ -2446,9 +2593,89 @@
         playerName: game.players[defaultPlayerIndex].name,
         controlledIndex: defaultPlayerIndex,
       };
+    }
+
+    function startMatch() {
+      if (game.match.inProgress) return;
+      renderMatchPlayers(true);
+      game.match = createMatch();
       saveGame();
       show('match');
     }
+
+    // Simulate one minute at a time so the score, shot counts and goal log
+    // describe the same chances. No live clock or pitch markers are needed.
+    function simulateFixture(match) {
+      const lineup = game.players;
+      const shape = positions[game.formation] || positions['4-3-3'];
+      const strength = lineup.reduce((sum, p) => sum + p.rating - (100 - p.fitness) * .16, 0) / lineup.length;
+      const opponent = game.season.standings.find(team => team.name === match.opponent);
+      const opposition = opponent ? 74 + 6 * opponent.points / Math.max(1, opponent.played) : 87;
+      const edge = clamp((strength - opposition) / 100, -.18, .18);
+      const counter = game.tactic === 'Counter attack';
+      const press = game.tactic === 'High press';
+      const possessionBias = game.tactic === 'Possession' ? .08 : counter ? -.07 : 0;
+      const possession = clamp(.5 + edge + possessionBias + (Math.random() - .5) * .12, .25, .75);
+      // Forward slots get more of the chances. Read the current lineup so
+      // substitutes and the chosen formation affect the scorers.
+      const shooters = [];
+      lineup.forEach((player, i) => {
+        if (player.role === 'GK') return;
+        const depth = (shape[i] || shape[defaultPlayerIndex])[1];
+        const weight = depth < 35 ? 6 : depth < 60 ? 3 : 1;
+        for (let slot = 0; slot < weight; slot++) shooters.push(player);
+      });
+      if (!shooters.length) shooters.push(lineup[defaultPlayerIndex]);
+      match.simulated = true;
+      match.possessions = Math.round(100 * possession);
+      for (let minute = 0; minute < 90; minute++) {
+        match.minute = minute;
+        match.secondHalf = minute >= 45;
+        const attack = Math.random() < possession;
+        if (attack) {
+          match.passes += 4 + Math.floor(Math.random() * (game.tactic === 'Possession' ? 9 : 6));
+          if (Math.random() < .12) match.interceptions++;
+        } else if (Math.random() < (press ? .32 : .22)) {
+          match.tackles++;
+          continue;
+        }
+
+        // Pressing wins more tackles but exposes space when the press fails.
+        const chance = attack ? .26 + edge + (counter ? .05 : 0) : .31 - edge + (press ? .08 : 0);
+        if (Math.random() >= chance) continue;
+        if (attack) {
+          const shooter = shooters[Math.floor(Math.random() * shooters.length)];
+          match.shots++;
+          if (Math.random() >= .39 + ((shooter.shoot ?? shooter.rating) - 80) / 200) continue;
+          match.onTarget++;
+          if (Math.random() < .29 + edge) recordGoal(match, 'home', shooter.name);
+        } else {
+          match.opponentShots++;
+          if (Math.random() >= .4) continue;
+          match.opponentOnTarget++;
+          if (Math.random() < .29 - edge) recordGoal(match, 'away');
+        }
+      }
+    }
+
+    const simulationDialog = byId('confirmSimulation');
+    byId('simulate').onclick = () => {
+      if (game.match.inProgress || game.activeCup === 'Penalty Shootout') return;
+      const fixture = game.activeCup ? cupMatchInfo(game.activeCup) : activeFixture();
+      const fitness = Math.min(...game.players.map(p => p.fitness));
+      byId('simulationTeams').textContent = `Real Madrid vs ${fixture.opponent}`;
+      byId('simulationLineup').textContent = `${game.formation} · ${game.tactic} · Lowest fitness ${fitness}%`;
+      simulationDialog.showModal();
+    };
+    byId('cancelSimulate').onclick = () => simulationDialog.close();
+    byId('confirmSimulate').onclick = () => {
+      if (!simulationDialog.open || game.match.inProgress) return;
+      simulationDialog.close();
+      const match = createMatch();
+      simulateFixture(match);
+      game.match = match;
+      finishMatch();
+    };
 
     function updateMatch() {
       const score = game.match.shootoutOnly
@@ -2488,15 +2715,29 @@
       if (shoot) shoot.textContent = game.match.shootoutOnly ? 'TAKE PENALTY' : 'SHOOT';
     }
 
+    function matchIsOpen() {
+      return game.match.inProgress && byId('match').classList.contains('active');
+    }
+
+    function canPlay() {
+      return (
+        matchIsOpen() &&
+        !game.match.paused &&
+        !game.match.halftime &&
+        !document.hidden &&
+        !byId('settingsModal').classList.contains('open')
+      );
+    }
+
+    function canPlayOnPitch() {
+      return canPlay() && !game.match.shootoutOnly;
+    }
+
     function runClock() {
       // A resume can follow a screen change or a pause. Keep only one clock running.
-      clearInterval(clockTimer);
-      if (!game.match.inProgress || game.match.halftime || game.match.shootoutOnly) return;
+      if (clockTimer !== null || !canPlayOnPitch()) return;
       clockTimer = setInterval(() => {
-        if (!byId('match').classList.contains('active')) {
-          clearInterval(clockTimer);
-          return;
-        }
+        if (!canPlayOnPitch()) return stopClockAndInput();
         game.match.second += 15;
         game.match.stamina = Math.max(0, game.match.stamina - 0.04);
         if (game.match.second >= 60) {
@@ -2509,11 +2750,7 @@
           game.match.minute = 45;
           game.match.second = 0;
           game.match.halftime = true;
-          game.match.paused = true;
-          clearInterval(clockTimer);
-          saveGame();
-          updateMatch();
-          byId('halftime').classList.add('open');
+          pauseMatch();
           return;
         }
         if (game.match.minute >= 90) {
@@ -2601,7 +2838,9 @@
     }
 
     function finishMatch() {
-      clearInterval(clockTimer);
+      // A second final-whistle callback must never duplicate the result or reward.
+      if (!game.match.inProgress) return;
+      stopClockAndInput();
       game.match.minute = game.match.shootoutOnly ? 0 : 90;
       game.match.second = 0;
       game.match.inProgress = false;
@@ -2610,10 +2849,14 @@
       const tired =
         game.players.find(player => player.name === game.match.playerName) ||
         game.bench.find(player => player.name === game.match.playerName);
-      if (tired) tired.fitness = Math.round(Math.min(tired.fitness, game.match.stamina));
-      game.players.forEach(player => {
-        if (player.name !== game.match.playerName) player.fitness = Math.max(40, player.fitness - 8);
-      });
+      if (!game.match.simulated && tired)
+        tired.fitness = Math.round(Math.min(tired.fitness, game.match.stamina));
+      // The controlled player's stamina was already charged during live play.
+      // A tired starter below 40 must never gain fitness by playing a fixture.
+      for (const player of game.players) {
+        if (!game.match.simulated && player === tired) continue;
+        if (player.fitness > 40) player.fitness = Math.max(40, player.fitness - 8);
+      }
       const draw = game.match.home === game.match.away;
       // Only a league result advances nextFixture. Cup draws need a winner before
       // recordCupResult decides which round comes next.
@@ -2637,45 +2880,184 @@
         game.coins += reward.coins;
         game.gems += reward.gems;
       }
+      saveReport(game.match);
       saveGame();
-      updateMatch();
+      if (!game.match.simulated) updateMatch();
       show('report');
     }
 
-    function renderReport() {
-      const m = game.match;
-      // The league counter has already advanced. Cup ties keep their original round.
-      const fixture = currentMatchInfo(m);
-      byId('reportStage').textContent = `FULL TIME · ${fixture.roundLabel || 'MATCHDAY ' + game.season.played}`;
-      byId('reportOpponent').textContent = fixture.opponent.toUpperCase();
-      byId('reportBadge').textContent = fixture.badge;
-      byId('reportScore').textContent = m.shootoutOnly
-        ? `PENS ${m.homePens} – ${m.awayPens}`
-        : `${m.home} – ${m.away}${m.penaltyWinner ? ` · PENS ${m.homePens}–${m.awayPens}` : ''}`;
-      const result = m.penaltyWinner
-        ? m.penaltyWinner === 'home'
-          ? 'WON ON PENALTIES'
-          : 'LOST ON PENALTIES'
-        : m.home > m.away
-          ? 'VICTORY'
-          : m.home === m.away
-            ? 'DRAW'
-            : 'DEFEAT';
-      byId('reportOutcome').textContent = result;
-      byId('reportShots').textContent = m.shots;
-      byId('reportTarget').textContent = m.onTarget;
-      byId('reportPasses').textContent = m.passes;
-      byId('reportPossession').textContent = `${m.possessions}%`;
-      byId('reportOpponentShots').textContent = m.opponentShots || 0;
-      byId('reportOpponentTarget').textContent = m.opponentOnTarget || 0;
-      byId('reportInterceptions').textContent = m.interceptions || 0;
-      byId('reportTackles').textContent = m.tackles || 0;
-      byId('reportReward').textContent = rewardMessage(m);
+    // A report stores the names and figures at full time. Reopening one never
+    // swaps out a live match or reads the current fixture or starting eleven.
+    function saveReport(match) {
+      const report = {
+        opponent: match.opponent,
+        badge: match.badge,
+        competition: match.competition,
+        stage: match.roundLabel || `Matchday ${game.season.played}`,
+        mode: match.mode,
+        simulated: !!match.simulated,
+        home: match.home,
+        away: match.away,
+        penaltyWinner: match.penaltyWinner,
+        shootoutOnly: match.shootoutOnly,
+        homePens: match.homePens,
+        awayPens: match.awayPens,
+        shots: match.shots,
+        opponentShots: match.opponentShots,
+        onTarget: match.onTarget,
+        opponentOnTarget: match.opponentOnTarget,
+        passes: match.passes,
+        possessions: match.possessions,
+        tackles: match.tackles,
+        interceptions: match.interceptions,
+        events: match.events.slice(),
+        reward: rewardMessage(match),
+      };
+      game.reports.unshift(report);
+      if (game.reports.length > reportLimit) game.reports.pop();
+    }
+
+    function validReport(report) {
+      return report && typeof report.opponent === 'string' && typeof report.stage === 'string' &&
+        typeof report.competition === 'string' && typeof report.badge === 'string' &&
+        Number.isInteger(report.home) && Number.isInteger(report.away) &&
+        Array.isArray(report.events) && report.events.every(event => event && typeof event === 'object');
+    }
+
+    function outcome(report) {
+      if (report.penaltyWinner) return report.penaltyWinner === 'home' ? 'W' : 'L';
+      if (report.home === report.away) return 'D';
+      return report.home > report.away ? 'W' : 'L';
+    }
+
+    function resultMark(report) {
+      const mark = document.createElement('span');
+      const result = outcome(report);
+      mark.className = 'result-mark';
+      mark.dataset.outcome = result;
+      mark.textContent = result;
+      mark.title = `${report.opponent} · ${report.home} – ${report.away} · ${report.stage}`;
+      mark.setAttribute('aria-label', { W: 'Win', D: 'Draw', L: 'Loss' }[result] + ' vs ' + report.opponent);
+      return mark;
+    }
+
+    function penaltyLabel(report) {
+      if (report.shootoutOnly) return 'PENALTIES';
+      return report.penaltyWinner ? `PENS ${report.homePens} – ${report.awayPens}` : '';
+    }
+
+    function showResults(content) {
+      content.innerHTML = `<article class="panel">
+        <h3 class="panel-title">MATCH REPORTS</h3>
+        <p class="subhead" id="resultHint"></p>
+        <div id="resultList"></div>
+      </article>`;
+      byId('resultHint').textContent = game.reports.length
+        ? 'Newest first · Your score is on the left'
+        : 'Play or simulate a match to see its goals and statistics here.';
+      const list = byId('resultList');
+      for (const report of game.reports) {
+        const row = document.createElement('button');
+        row.className = 'result-row';
+        row.innerHTML = `<span class="grow"><b></b><small></small></span>
+          <span class="result-score"><b></b><small></small></span>
+          <span class="result-arrow" aria-hidden="true">›</span>`;
+        row.prepend(resultMark(report));
+        row.querySelector('.grow b').textContent = report.opponent;
+        row.querySelector('.grow small').textContent =
+          `${report.competition} · ${report.stage}${report.simulated ? ' · SIM' : ''}`;
+        row.querySelector('.result-score b').textContent = `${report.home} – ${report.away}`;
+        row.querySelector('.result-score small').textContent = penaltyLabel(report);
+        row.onclick = () => show('report', { report });
+        list.append(row);
+      }
+    }
+
+    function compareStat(label, home, away, unit = '') {
+      const line = document.createElement('div');
+      line.className = 'stat-line';
+      line.innerHTML = '<b></b><span></span><b></b>';
+      line.firstChild.textContent = home + unit;
+      line.querySelector('span').textContent = label;
+      line.lastChild.textContent = away + unit;
+      const bar = document.createElement('div');
+      const total = home + away;
+      bar.className = total ? 'stat-bar' : 'stat-bar empty';
+      const fill = document.createElement('i');
+      fill.style.width = total ? `${100 * home / total}%` : '0%';
+      bar.append(fill);
+      byId('reportStats').append(line, bar);
+    }
+
+    function renderEvents(report) {
+      const events = byId('reportEvents');
+      events.replaceChildren();
+      byId('eventTitle').textContent = report.shootoutOnly ? 'PENALTY KICKS' : 'GOALS';
+      if (!report.events.length) {
+        const message = document.createElement('p');
+        message.className = 'subhead';
+        message.textContent = report.home + report.away ? 'No event details recorded.' : 'No goals in normal time.';
+        events.append(message);
+      }
+      for (const event of report.events) {
+        const row = document.createElement('div');
+        row.className = 'goal-line';
+        const left = document.createElement('span');
+        const right = document.createElement('span');
+        const centre = document.createElement('b');
+        if (report.shootoutOnly) {
+          left.textContent = event.homeScored ? 'Scored' : 'Missed';
+          right.textContent = event.awayScored ? 'Scored' : 'Missed';
+          centre.textContent = `Kick ${event.kick}`;
+        } else {
+          const scoringSide = event.side === 'home' ? left : right;
+          scoringSide.textContent = event.scorer || report.opponent;
+          const minute = document.createElement('small');
+          minute.textContent = `${event.minute}′`;
+          scoringSide.append(minute);
+          centre.textContent = `${event.home} – ${event.away}`;
+        }
+        row.append(left, centre, right);
+        events.append(row);
+      }
+    }
+
+    function renderReport(archived) {
+      const m = archived || game.reports[0];
+      const result = outcome(m);
+      const stage = m.mode === 'tournament' ? `${m.competition} · ${m.stage}` : `Full time · ${m.stage}`;
+      byId('reportStage').textContent = stage.toUpperCase();
+      byId('reportOpponent').textContent = m.opponent.toUpperCase();
+      byId('reportBadge').textContent = m.badge;
+      byId('reportScore').textContent = `${m.home} – ${m.away}`;
+      byId('reportPenalties').textContent = penaltyLabel(m);
+      byId('reportMode').textContent = m.simulated ? 'SIMULATED' : '';
+      byId('reportOutcome').dataset.outcome = result;
+      byId('reportOutcome').textContent = m.penaltyWinner
+        ? (result === 'W' ? 'WON ON PENS' : 'LOST ON PENS')
+        : { W: 'VICTORY', D: 'DRAW', L: 'DEFEAT' }[result];
+
+      byId('reportStats').replaceChildren();
+      byId('reportTotals').hidden = m.shootoutOnly;
+      if (m.shootoutOnly) {
+        compareStat('KICKS', m.shots, m.opponentShots);
+        compareStat('SCORED', m.homePens, m.awayPens);
+      } else {
+        compareStat('POSSESSION', m.possessions, 100 - m.possessions, '%');
+        compareStat('SHOTS', m.shots, m.opponentShots);
+        compareStat('ON TARGET', m.onTarget, m.opponentOnTarget);
+        byId('reportPasses').textContent = m.passes;
+        byId('reportInterceptions').textContent = m.interceptions;
+        byId('reportTackles').textContent = m.tackles;
+      }
+      renderEvents(m);
+      byId('reportReward').textContent = m.reward;
       const continueButton = byId('reportContinue');
+      continueButton.hidden = !!archived;
       continueButton.textContent = m.mode === 'tournament' ? 'BACK TO TOURNAMENTS' : 'CONTINUE CAREER';
       continueButton.onclick = () => show(m.mode === 'tournament' ? 'tournaments' : 'career');
-      syncHeader();
     }
+
     // Field positions use percentages so the controls work at any pitch size.
     function positionOf(marker) {
       return {
@@ -2724,6 +3106,12 @@
       });
     }
 
+    function recordGoal(match, side, scorer) {
+      match[side]++;
+      const minute = Math.min(match.secondHalf ? 90 : 45, match.minute + 1);
+      match.events.push({ minute, side, scorer, home: match.home, away: match.away });
+    }
+
     function simulateOpponentAttack() {
       const match = game.match;
       if (
@@ -2740,7 +3128,7 @@
       match.possessions = Math.max(22, match.possessions - 3);
       match.possessionTeam = 'home';
       if (onTarget && Math.random() < 0.23) {
-        match.away++;
+        recordGoal(match, 'away');
         match.possessions = Math.max(22, match.possessions - 4);
         playEffect('goal');
         buzz(90);
@@ -2787,6 +3175,7 @@
     }
 
     function moveControlled(dx, dy) {
+      if (!canPlayOnPitch()) return;
       const player = getControlledPlayer();
       if (!player) return;
       const left = parseFloat(player.style.left) || 50,
@@ -2803,6 +3192,7 @@
     }
 
     function passBall() {
+      if (!canPlayOnPitch()) return;
       if (game.match.possessionTeam === 'away') return toast('Win the ball back before passing');
       const current = getControlledPlayer();
       const start = positionOf(current);
@@ -2840,6 +3230,7 @@
     }
 
     function tackle() {
+      if (!canPlayOnPitch()) return;
       if (game.match.possessionTeam !== 'away') return toast('Move close to an opponent to press');
       const player = getControlledPlayer(),
         ball = byId('matchBall'),
@@ -2876,13 +3267,14 @@
 
     function takePenaltyKick() {
       const match = game.match;
-      if (!match.inProgress || !match.shootoutOnly) return;
+      if (!canPlay() || !match.shootoutOnly) return;
       const shooter = game.players[controlledPlayerIndex()] || game.players[defaultPlayerIndex],
         skill = Number(shooter?.shoot) || shooter?.rating || 70,
         homeScores = Math.random() < Math.max(0.58, Math.min(0.9, 0.7 + (skill - 70) * 0.002)),
         awayScores = Math.random() < 0.7;
       match.homeKicks++;
       match.awayKicks++;
+      match.events.push({ kick: match.homeKicks, homeScored: homeScores, awayScored: awayScores });
       match.shots++;
       match.opponentShots++;
       if (homeScores) {
@@ -2915,6 +3307,7 @@
 
     function shootBall() {
       if (game.match.shootoutOnly) return takePenaltyKick();
+      if (!canPlay()) return;
       if (game.match.possessionTeam === 'away') return toast('Win the ball back before shooting');
       game.match.shots++;
       game.match.stamina = Math.max(0, game.match.stamina - 1.2);
@@ -2937,7 +3330,7 @@
             );
       if (onTarget) game.match.onTarget++;
       if (scored) {
-        game.match.home++;
+        recordGoal(game.match, 'home', shooter.name);
         playEffect('goal');
         buzz(90);
         toast('GOAL! Real Madrid scores');
@@ -2957,24 +3350,54 @@
       if (!game.match.inProgress) return startMatch();
       show('match');
     }
-    byId('pauseBtn').onclick = () => {
+
+    // A backdrop blocks taps but cannot stop a focused button receiving Enter.
+    function syncDialogInput() {
+      const settingsOpen = byId('settingsModal').classList.contains('open');
+      byId('pause').inert = settingsOpen;
+      byId('halftime').inert = settingsOpen;
+      document.querySelector('.app').inert = !!document.querySelector('.modal-backdrop.open');
+    }
+
+    function stopClockAndInput() {
       clearInterval(clockTimer);
+      clockTimer = null;
+      stopDrag();
+      stopJoystick();
+      heldKeys.clear();
+      pressedActions.clear();
+    }
+
+    function pauseMatch() {
+      if (!matchIsOpen()) return;
+      const panel = byId(game.match.halftime ? 'halftime' : 'pause');
+      if (panel.classList.contains('open')) return;
+      stopClockAndInput();
       game.match.paused = true;
+      panel.classList.add('open');
+      syncDialogInput();
       saveGame();
       updateMatch();
-      byId('pause').classList.add('open');
-    };
-    byId('resume').onclick = () => {
-      game.match.paused = false;
+    }
+
+    function resumeMatch() {
+      if (!matchIsOpen() || byId('settingsModal').classList.contains('open')) return;
+      // Returning from the squad at half-time must still wait for Second Half.
+      if (game.match.halftime || document.hidden) return pauseMatch();
       byId('pause').classList.remove('open');
+      syncDialogInput();
+      game.match.paused = false;
+      saveGame();
       runClock();
-    };
+    }
+
+    byId('pauseBtn').onclick = pauseMatch;
+    byId('resume').onclick = resumeMatch;
     byId('quit').onclick = () => {
-      clearInterval(clockTimer);
+      stopClockAndInput();
       game.match.inProgress = false;
       game.match.paused = false;
       saveGame();
-      byId('pause').classList.remove('open');
       show('home');
       toast('Match abandoned');
     };
@@ -2982,19 +3405,35 @@
     byId('settingsButton').onclick = openSettings;
     byId('returnToMatch').onclick = () => resumeLiveMatch();
     byId('secondHalf').onclick = () => {
+      if (!game.match.halftime) return;
       game.match.halftime = false;
       game.match.secondHalf = true;
-      game.match.paused = false;
-      byId('halftime').classList.remove('open');
       show('match');
     };
     byId('halftimeFormation').onclick = () => show('squad');
-    byId('reportContinue').onclick = () => show('career');
+    byId('allResults').onclick = () => show('career', { tab: 'results' });
+
+    // A finger can press Shoot before a pause and release it after Resume.
+    // Only accept clicks from a current press. Keyboard activation has no pointer.
+    const actions = document.querySelector('#match .actions');
+    const pressedActions = new Map();
+    actions.addEventListener('pointerdown', event => pressedActions.set(event.target, event.pointerId));
+    actions.addEventListener('pointercancel', event => pressedActions.delete(event.target));
+    actions.addEventListener('click', event => {
+      if (!event.detail) return;
+      const pointer = pressedActions.get(event.target);
+      if (pointer === undefined || (event.pointerId != null && event.pointerId !== pointer)) {
+        event.stopPropagation();
+        return;
+      }
+      pressedActions.delete(event.target);
+    }, true);
+
     byId('pass').onclick = passBall;
     byId('tackle').onclick = tackle;
 
     function sprint(distance) {
-      if (game.match.stamina < 4) return false;
+      if (!canPlayOnPitch() || game.match.stamina < 4) return false;
       game.match.stamina = Math.max(0, game.match.stamina - 4);
       game.match.sprints++;
       moveControlled(0, -Math.max(3, (distance * game.match.stamina) / 100));
@@ -3013,6 +3452,7 @@
     let dragPoint = null,
       dragPointer = null;
     matchfield.addEventListener('pointerdown', event => {
+      if (!canPlayOnPitch() || dragPointer !== null) return;
       const player = event.target.closest('.match-player.blue.controlled');
       if (!player) return;
       dragPointer = event.pointerId;
@@ -3026,14 +3466,15 @@
       moveControlled(dx, dy);
       dragPoint = { x: event.clientX, y: event.clientY };
     });
-    const stopDrag = event => {
-      if (dragPointer === event.pointerId) {
-        dragPoint = null;
-        dragPointer = null;
-      }
-    };
+    function stopDrag(event) {
+      if (dragPointer === null || (event && dragPointer !== event.pointerId)) return;
+      if (matchfield.hasPointerCapture(dragPointer)) matchfield.releasePointerCapture(dragPointer);
+      dragPoint = null;
+      dragPointer = null;
+    }
     matchfield.addEventListener('pointerup', stopDrag);
     matchfield.addEventListener('pointercancel', stopDrag);
+    matchfield.addEventListener('lostpointercapture', stopDrag);
     const joystick = byId('moveJoystick'),
       joystickKnob = byId('joystickKnob');
     let joystickVector = { x: 0, y: 0 },
@@ -3054,7 +3495,9 @@
       joystickKnob.style.transform = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
     }
 
-    function stopJoystick() {
+    function stopJoystick(event) {
+      if (joystickPointer === null || (event && joystickPointer !== event.pointerId)) return;
+      if (joystick.hasPointerCapture(joystickPointer)) joystick.releasePointerCapture(joystickPointer);
       joystickPointer = null;
       joystickVector = { x: 0, y: 0 };
       joystickKnob.style.transform = 'translate(-50%,-50%)';
@@ -3064,24 +3507,17 @@
       }
     }
     joystick.addEventListener('pointerdown', event => {
-      if (!game.match.inProgress) return;
+      if (!canPlayOnPitch() || joystickPointer !== null) return;
       event.preventDefault();
       joystickPointer = event.pointerId;
       joystick.setPointerCapture(event.pointerId);
       positionJoystick(event);
-      if (!joystickTimer)
-        joystickTimer = setInterval(() => {
-          if (
-            !joystickPointer ||
-            !game.match.inProgress ||
-            game.match.halftime ||
-            !byId('match').classList.contains('active')
-          )
-            return;
-          moveControlled(joystickVector.x * 1.1, joystickVector.y * 1.1);
-          game.match.stamina = Math.max(0, game.match.stamina - 0.004);
-          updateMatch();
-        }, 50);
+      joystickTimer = setInterval(() => {
+        if (!canPlayOnPitch()) return stopJoystick();
+        moveControlled(joystickVector.x * 1.1, joystickVector.y * 1.1);
+        game.match.stamina = Math.max(0, game.match.stamina - 0.004);
+        updateMatch();
+      }, 50);
     });
     joystick.addEventListener('pointermove', event => {
       if (joystickPointer === event.pointerId) {
@@ -3089,24 +3525,38 @@
         positionJoystick(event);
       }
     });
-    // Movement repeats on its own timer. A cancelled gesture or a window losing
-    // focus can skip pointerup and leave the player running.
     joystick.addEventListener('pointerup', stopJoystick);
     joystick.addEventListener('pointercancel', stopJoystick);
-    window.addEventListener('blur', stopJoystick);
+    joystick.addEventListener('lostpointercapture', stopJoystick);
+
+    // A tab switch can swallow both pointerup and keyup. Wait for a fresh press
+    // after Resume so a held key or stick cannot move the player on its own.
+    window.addEventListener('blur', pauseMatch);
+    window.addEventListener('pagehide', pauseMatch);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pauseMatch();
+    });
+    const heldKeys = new Set();
+    document.addEventListener('keyup', event => heldKeys.delete(event.key.toLowerCase()));
     document.addEventListener('keydown', event => {
-      if (!byId('match').classList.contains('active')) return;
+      if (!canPlay()) return;
       const key = event.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
+      if (event.repeat && (!heldKeys.has(key) || game.match.shootoutOnly)) {
+        event.preventDefault();
+        return;
+      }
+      heldKeys.add(key);
+      if (key === 'escape') return pauseMatch();
+      if (key === 'j') return shootBall();
+      if (game.match.shootoutOnly) return;
       if (key === 'arrowup' || key === 'w') moveControlled(0, -3);
       if (key === 'arrowdown' || key === 's') moveControlled(0, 3);
       if (key === 'arrowleft' || key === 'a') moveControlled(-3, 0);
       if (key === 'arrowright' || key === 'd') moveControlled(3, 0);
       if (key === ' ') passBall();
-      if (key === 'j') shootBall();
       if (key === 'k') tackle();
       if (key === 'shift') sprint(8);
-      if (key === 'escape') byId('pauseBtn').click();
     });
 
     // Sound, vibration and saved preferences
@@ -3140,11 +3590,16 @@
     ];
 
     function openSettings() {
+      pauseMatch();
       for (const { id, key } of settings) byId(id).checked = game.settings[key];
       byId('settingsModal').classList.add('open');
+      syncDialogInput();
     }
 
-    byId('closeSettings').onclick = () => byId('settingsModal').classList.remove('open');
+    byId('closeSettings').onclick = () => {
+      byId('settingsModal').classList.remove('open');
+      syncDialogInput();
+    };
     for (const { id, key, label } of settings) {
       byId(id).onchange = event => {
         const enabled = event.target.checked;

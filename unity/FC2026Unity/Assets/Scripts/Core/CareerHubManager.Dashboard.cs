@@ -22,7 +22,8 @@ namespace FC2026.Core
             int position = System.Array.FindIndex(ranked, team => team.clubId == save.managedClubId) + 1;
             var next = CareerLeagueSystem.GetNextFixture(save);
             var header = new HubHeaderLayout(panel, true, true);
-            var view = new DashboardLayout(panel, header.BodyTop, !string.IsNullOrEmpty(save.lastTransferSummary));
+            var view = new DashboardLayout(panel, header.BodyTop, !string.IsNullOrEmpty(save.lastTransferSummary),
+                save.matchReports.Length);
             string record = $"W {save.wins}   D {save.draws}   L {save.losses}";
             string budget = CareerTransferSystem.FormatMoney(save.transferBudget);
             string title = club.Name.ToUpperInvariant();
@@ -47,8 +48,21 @@ namespace FC2026.Core
                 if (view.Transfer.height > 0f)
                     FittedLabel(view.Transfer, save.lastTransferSummary, cardCaptionStyle);
             }
+            if (view.Form.Count > 0)
+                DrawRecentForm(view.Form);
             DrawClubActions(view);
             FittedLabel(view.Notice, notice, noticeStyle);
+        }
+
+        private void DrawRecentForm(DashboardFormLayout form)
+        {
+            FittedLabel(form.Label, "FORM", cardTitleStyle);
+            int font = HubTheme.ResponsiveFontSize(48f, 11, 16);
+            for (int i = 0; i < form.Count; i++)
+            {
+                string result = save.matchReports[i].ResultLetter;
+                HubTheme.Chip(form.Badge(i), result, ResultColor(result), font);
+            }
         }
 
         private void DrawCompactDashboard(DashboardLayout view, CareerNextFixture next)

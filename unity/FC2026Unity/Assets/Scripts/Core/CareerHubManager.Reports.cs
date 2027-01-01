@@ -9,6 +9,13 @@ namespace FC2026.Core
         private bool showReports;
         private int reportIndex;
 
+        private static Color32 ResultColor(string result) => result switch
+        {
+            "W" => HubTheme.PositiveColor,
+            "L" => HubTheme.DangerTextColor,
+            _ => HubTheme.GoldTextColor
+        };
+
         private void OpenMatchReports()
         {
             showReports = true;
@@ -56,6 +63,44 @@ namespace FC2026.Core
             DrawReportPicker(layout, reports, font);
         }
 
+        private void DrawReportSummary(Rect row, CareerMatchReport report, bool selected, int font)
+        {
+            var opponent = WorldDatabase.GetClub(report.opponentClubId);
+            string result = report.ResultLetter;
+            string score = $"{report.userGoals} – {report.opponentGoals}";
+            string tag = report.cupRound == 0 ? "LGE" : "CUP " + CareerCupSystem.ShortRoundName(report.cupRound);
+            var captionColor = selected ? HubTheme.AccentTextColor : HubTheme.SecondaryTextColor;
+            GUI.Box(row, GUIContent.none, selected ? selectedRowStyle : rowStyle);
+
+            // A narrow picker can't fit a full cup round between the result and score.
+            if (row.width < 220f)
+            {
+                float line = row.height / 3f;
+                var text = new Rect(row.x + 4f, row.y, row.width - 8f, line);
+                reportView.Label(text, $"{result}   {score}", font, ResultColor(result));
+                text.y += line;
+                reportView.Label(text, opponent.Name, font, HubTheme.TextColor);
+                text.y += line;
+                string caption = $"S{report.season} W{report.matchweek} {tag}";
+                reportView.Label(text, report.simulated ? caption + " SIM" : caption, font, captionColor);
+                return;
+            }
+
+            float badge = row.width * .15f;
+            float scoreWidth = row.width * .24f;
+            float width = row.width - badge - scoreWidth;
+            reportView.Label(new Rect(row.x, row.y, badge, row.height), result, font * 1.12f, ResultColor(result));
+            reportView.Label(new Rect(row.x + badge, row.y, width, row.height * .52f),
+                opponent.Name, font, HubTheme.TextColor, TextAnchor.MiddleLeft);
+            if (report.simulated)
+                tag += "  SIM";
+            reportView.Label(new Rect(row.x + badge, row.y + row.height * .52f, width, row.height * .44f),
+                $"S{report.season}   W{report.matchweek}   {tag}", Mathf.Max(10, font - 2),
+                captionColor, TextAnchor.MiddleLeft);
+            reportView.Label(new Rect(row.xMax - scoreWidth, row.y, scoreWidth, row.height),
+                score, font, HubTheme.TextColor);
+        }
+
         private void DrawReportPicker(MatchReviewLayout layout, CareerMatchReport[] reports, int font)
         {
             // The last action row pages through matches. Derive the page from the selected report so
@@ -68,30 +113,7 @@ namespace FC2026.Core
                 int index = start + i;
                 var row = layout.Action(i);
                 bool selected = index == reportIndex;
-                var report = reports[index];
-                var opponent = WorldDatabase.GetClub(report.opponentClubId);
-                int margin = report.userGoals - report.opponentGoals;
-                // A shootout changes the win marker but leaves the displayed match score level.
-                if (margin == 0)
-                    margin = report.userPenalties - report.opponentPenalties;
-                string result = margin > 0 ? "W" : margin < 0 ? "L" : "D";
-                var color = margin > 0 ? HubTheme.PositiveColor
-                    : margin < 0 ? HubTheme.DangerTextColor : HubTheme.GoldTextColor;
-                GUI.Box(row, GUIContent.none, selected ? selectedRowStyle : rowStyle);
-                float badge = row.width * .15f;
-                float score = row.width * .24f;
-                float width = row.width - badge - score;
-                reportView.Label(new Rect(row.x, row.y, badge, row.height), result, font * 1.12f, color);
-                reportView.Label(new Rect(row.x + badge, row.y, width, row.height * .52f),
-                    opponent.Name, font, HubTheme.TextColor, TextAnchor.MiddleLeft);
-                string tag = report.cupRound == 0 ? "LGE" : "CUP " + CareerCupSystem.ShortRoundName(report.cupRound);
-                if (report.simulated)
-                    tag += "  SIM";
-                reportView.Label(new Rect(row.x + badge, row.y + row.height * .52f, width, row.height * .44f),
-                    $"S{report.season}   W{report.matchweek}   {tag}", Mathf.Max(10, font - 2),
-                    selected ? HubTheme.AccentTextColor : HubTheme.SecondaryTextColor, TextAnchor.MiddleLeft);
-                reportView.Label(new Rect(row.xMax - score, row.y, score, row.height),
-                    $"{report.userGoals} – {report.opponentGoals}", font, HubTheme.TextColor);
+                DrawReportSummary(row, reports[index], selected, font);
                 if (GUI.Button(row, GUIContent.none, hitboxStyle) && !selected)
                     SelectReport(index);
             }

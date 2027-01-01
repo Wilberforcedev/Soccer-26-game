@@ -34,6 +34,26 @@ namespace FC2026.Tests
             return report;
         }
 
+        [TestCase(3, 1, 0, 0, "W")]
+        [TestCase(0, 2, 0, 0, "L")]
+        [TestCase(1, 1, 0, 0, "D")]
+        [TestCase(0, 0, 5, 4, "W")]
+        [TestCase(2, 2, 3, 4, "L")]
+        public void FormUsesTheManagedSideAndIncludesShootouts(int scored, int conceded,
+            int penalties, int opponentPenalties, string expected)
+        {
+            var report = new CareerMatchReport
+            {
+                userIsHome = false,
+                cupRound = penalties == 0 ? 0 : 1,
+                userGoals = scored,
+                opponentGoals = conceded,
+                userPenalties = penalties,
+                opponentPenalties = opponentPenalties
+            };
+            Assert.AreEqual(expected, report.ResultLetter);
+        }
+
         [Test]
         public void VersionEightCareerStartsWithNoInventedResults()
         {

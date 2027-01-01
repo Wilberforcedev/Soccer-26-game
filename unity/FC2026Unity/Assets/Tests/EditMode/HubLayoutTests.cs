@@ -109,6 +109,7 @@ public sealed class HubLayoutTests
     [TestCase(580, 339)]
     [TestCase(548, 340)]
     [TestCase(548, 380)]
+    [TestCase(272, 458)]
     [TestCase(288, 536)]
     [TestCase(680, 469)]
     [TestCase(680, 470)]
@@ -117,10 +118,35 @@ public sealed class HubLayoutTests
     public void DashboardShowsTheFixtureAndAllDestinationsWithoutScrolling(int width, int height)
     {
         var panel = new Rect(47, 19, width, height);
+        CheckDashboard(panel, 0);
+        CheckDashboard(panel, 3);
+        CheckDashboard(panel, CareerMatchReport.MaxReports);
+    }
+
+    private static void CheckDashboard(Rect panel, int reportCount)
+    {
         var header = new HubHeaderLayout(panel, true, true);
-        var view = new DashboardLayout(panel, header.BodyTop, true);
+        var view = new DashboardLayout(panel, header.BodyTop, true, reportCount);
         var regions = new List<Rect> { view.Notice, view.Fixture };
         Assert.That(view.Fixture.height, Is.GreaterThanOrEqualTo(40f));
+        Assert.That(view.Form.Count, Is.EqualTo(Mathf.Min(5, reportCount)));
+        if (reportCount == 0)
+            Assert.That(view.Form.Bounds, Is.EqualTo(Rect.zero));
+        else
+        {
+            regions.Add(view.Form.Bounds);
+            var badges = new List<Rect> { view.Form.Label };
+            for (int i = 0; i < view.Form.Count; i++)
+            {
+                var badge = view.Form.Badge(i);
+                Assert.That(badge.width, Is.GreaterThanOrEqualTo(26f));
+                Assert.That(badge.height, Is.GreaterThanOrEqualTo(24f));
+                if (i > 0)
+                    Assert.That(badge.xMax, Is.LessThan(view.Form.Badge(i - 1).x));
+                badges.Add(badge);
+            }
+            LayoutAssert.Separate(view.Form.Bounds, badges);
+        }
         if (!view.Compact)
         {
             header = new HubHeaderLayout(panel, true, true, panel.xMax - view.Budget.x);
@@ -128,7 +154,7 @@ public sealed class HubLayoutTests
             regions.Add(view.Record);
             regions.Add(view.Season);
             Assert.That(view.Fixture.height, Is.GreaterThanOrEqualTo(140f));
-            if (height >= 600)
+            if (panel.height >= 600)
                 regions.Add(view.Transfer);
         }
         regions.AddRange(new[] { header.Back, header.Title, header.Subtitle, header.Divider });

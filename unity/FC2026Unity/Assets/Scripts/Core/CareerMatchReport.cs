@@ -24,6 +24,18 @@ namespace FC2026.Core
         public int userTackles, opponentTackles;
         public SavedGoal[] goals = Array.Empty<SavedGoal>();
 
+        internal string ResultLetter
+        {
+            get
+            {
+                // A shootout decides the result without changing the score shown in Match Reports.
+                int margin = userGoals - opponentGoals;
+                if (margin == 0)
+                    margin = userPenalties - opponentPenalties;
+                return margin > 0 ? "W" : margin < 0 ? "L" : "D";
+            }
+        }
+
         // Unity serializes fields. Snapshot the player's match-day appearance
         // and shirt so transfers and future squad selections cannot change it.
         [Serializable]
