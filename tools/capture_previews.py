@@ -67,10 +67,9 @@ def capture_phone(page, folder):
             capture(page, folder, "match", "ui-match-landscape.png")
 
 
-def capture_results(page, folder):
-    page.goto(DEMO)
-    # Replay the same chances on each capture. The game still plays the
-    # fixtures, updates the standings and writes the reports through the UI.
+def seed_chances(page):
+    # Replay the same chances for screenshot refreshes. Results are still
+    # generated and saved by the actual game.
     page.evaluate("""() => {
         let seed = 27;
         Math.random = () => {
@@ -78,6 +77,41 @@ def capture_results(page, folder):
             return seed / 4294967296;
         };
     }""")
+
+
+def capture_desktop(page, folder):
+    # Keep the live clock still while taking the screenshots so the controls
+    # cannot change from Pass to Switch between the check and the capture.
+    page.clock.install(time="2026-01-01T12:00:00Z")
+    page.clock.pause_at("2026-01-01T12:01:00Z")
+    page.goto(DEMO)
+    page.locator(".player-art").evaluate("image => image.decode()")
+    capture(page, folder, "home", "ui-home-desktop.jpg")
+    page.locator(".hero-actions .primary").click()
+    expect(page.locator("#opponentStyle")).to_contain_text("AWAY")
+    capture(page, folder, "prematch", "ui-match-preview-desktop.jpg")
+
+    seed_chances(page)
+    page.locator("#simulate").click()
+    page.locator("#confirmSimulate").click()
+    expect(page.locator("#reportStats")).to_contain_text("PASS ACCURACY")
+    capture(page, folder, "report", "ui-report-desktop.jpg")
+
+    page.locator('.nav[data-page="home"]').click()
+    page.locator(".hero-actions .primary").click()
+    page.locator("#kickoff").click()
+    page.evaluate("Math.random = () => .99")
+    page.locator("#shoot").click()  # A missed shot transfers the ball to the away keeper.
+    expect(page.locator("#pass")).to_have_text("SWITCH")
+    expect(page.locator("#shoot")).to_be_disabled()
+    for control in ("#pauseBtn", "#moveJoystick", "#pass", "#sprint", "#tackle", "#shoot"):
+        expect(page.locator(control)).to_be_in_viewport(ratio=1)
+    capture(page, folder, "match", "ui-defending-desktop.jpg")
+
+
+def capture_results(page, folder):
+    page.goto(DEMO)
+    seed_chances(page)
     page.locator('.mobile-nav [data-page="career"]').click()
     for index in range(5):
         page.locator("[data-fixture-index]").first.click()
@@ -102,15 +136,14 @@ def main():
     with TemporaryDirectory(dir=PREVIEWS) as tmp, sync_playwright() as playwright:
         folder = Path(tmp)
         browser = playwright.chromium.launch(executable_path=args.chromium)
-        desktop = browser.new_page(viewport={"width": 1366, "height": 810})
-        desktop.goto(DEMO)
-        desktop.locator(".player-art").evaluate("image => image.decode()")
-        capture(desktop, folder, "home", "ui-home-desktop.jpg")
+        errors = []
+        desktop = browser.new_page(viewport={"width": 1363, "height": 936}, reduced_motion="reduce")
+        desktop.on("pageerror", lambda error: errors.append(str(error)))
+        capture_desktop(desktop, folder)
         desktop.close()
 
         # Give each route its own save. The live match stays in progress at
         # the end of capture_phone and would otherwise block simulation.
-        errors = []
         for route in (capture_phone, capture_results):
             phone = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
             phone.on("pageerror", lambda error: errors.append(str(error)))

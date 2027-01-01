@@ -39,7 +39,7 @@ These are layout previews rendered from the [Unity menu code](unity/FC2026Unity/
 
 ## Browser screenshots
 
-The match preview, live-match and report screenshots are from an earlier build. Use the live demo for the latest opponent styles, passing controls and two-team statistics.
+The current desktop screenshots below were captured from the deployed game. The mobile gallery still shows the earlier layout; use the live demo for the latest controls on a phone.
 
 [Open Soccer 27](https://fc2026-ten.vercel.app/) and select **Play Match → Kick Off**. On a phone, use the joystick and action buttons. On a keyboard, move with **WASD** or the arrow keys, pass (or switch defenders) with **Space**, shoot with **J** and tackle with **K**. **Shift** sprints toward goal in attack or toward the ball in defence.
 
@@ -48,6 +48,22 @@ Live matches start at halfway. The opponent presses with an outfielder and attac
 The match preview shows each opponent's game-defined playing style: possession teams seek forward passes, high-press teams close down faster, and counter-attack teams carry the ball forward more quickly. Both live and simulated fixtures use these opponent profiles. These styles and ratings are gameplay settings, not real-world club statistics.
 
 For a quick result, choose **Play Match → Simulate → Confirm Simulation**. The game uses your starting eleven, fitness, formation and tactics. Each starter spends up to eight fitness points. You can cancel before confirming. Drawn cup ties go to penalties. The standalone Penalty Shootout stays manual.
+
+### Latest desktop gameplay
+
+**Match preview with opponent playing style**
+
+[![Match preview showing the opponent's playing style and the starting XI's fitness](ui-previews/ui-match-preview-desktop.jpg)](ui-previews/ui-match-preview-desktop.jpg)
+
+**Live match in defence**
+
+[![The opponent carries the ball, Switch and Tackle are available and Shoot is disabled](ui-previews/ui-defending-desktop.jpg)](ui-previews/ui-defending-desktop.jpg)
+
+**Full-time match report**
+
+[![Actual simulated result with both teams' possession, shots, passing accuracy and tackles](ui-previews/ui-report-desktop.jpg)](ui-previews/ui-report-desktop.jpg)
+
+### Mobile gallery
 
 | Club hub | Match preview | Live match |
 | --- | --- | --- |
