@@ -279,7 +279,11 @@ class MatchControlsTests(BrowserGame):
         # Concede on the last tick of the half to exercise the unnamed scorer
         # in both the saved event and the in-memory timeline.
         page.evaluate("""() => {
-            Object.assign(game.match, {minute: 44, second: 45, nextOpponentAttack: 45});
+            Object.assign(game.match, {minute: 44, second: 45});
+            const carrier = opponentsOnPitch()[9];
+            setPosition(carrier, 50, 79);
+            givePossession('away', carrier);
+            game.match.possessionTicks = 2;
             Math.random = () => 0;
         }""")
         page.clock.run_for(1000)
@@ -300,12 +304,81 @@ class MatchControlsTests(BrowserGame):
         page.clock.run_for(2000)  # Give the nearest opponent time to press.
         page.locator("#pauseBtn").tap()
         pitch = self.saved()["match"]["pitch"]
-        self.assertEqual(pitch["home"][9], {"x": 47, "y": 23})
-        self.assertEqual(pitch["ball"], {"x": 49, "y": 20})
+        self.assertEqual(pitch["home"][9], {"x": 47, "y": 53})
+        self.assertEqual(pitch["ball"], {"x": 49, "y": 50})
         page.reload()
         page.set_viewport_size({"width": 667, "height": 375})
         page.locator(".hero-actions .primary").tap()
         self.assertEqual(self.saved()["match"]["pitch"], pitch)
+
+
+    def test_shot_hands_over_possession_and_switches_the_controls(self):
+        page = self.page
+        page.evaluate("Math.random = () => .99")
+        page.locator("#shoot").tap()
+        expect(page.locator("#shoot")).to_be_disabled()
+        expect(page.locator("#pass")).to_have_text("SWITCH")
+        expect(page.locator("#tackle")).to_be_enabled()
+        self.assertEqual(self.saved()["match"]["awayCarrier"], 0)
+        page.keyboard.press("j")
+        self.assertEqual(self.saved()["match"]["shots"], 1)
+        before = self.saved()["match"]["controlledIndex"]
+        page.locator("#pass").tap()
+        self.assertNotEqual(self.saved()["match"]["controlledIndex"], before)
+        self.assertEqual(self.saved()["match"]["possessionTeam"], "away")
+
+    def test_away_carrier_moves_and_survives_reload(self):
+        page = self.page
+        page.evaluate("""() => {
+            givePossession('away', opponentsOnPitch()[9]);
+            saveGame();
+            updateMatch();
+        }""")
+        before = self.saved()["match"]["pitch"]["ball"]
+        page.clock.run_for(1000)
+        match = self.saved()["match"]
+        self.assertGreater(match["pitch"]["ball"]["y"], before["y"])
+        self.assertEqual(match["opponentShots"], 0)
+        self.assertEqual(match["awayCarrier"], 9)
+        page.locator("#pauseBtn").tap()
+        page.reload()
+        page.locator(".hero-actions .primary").tap()
+        expect(page.locator("#pass")).to_have_text("SWITCH")
+        self.assertEqual(self.saved()["match"]["pitch"], match["pitch"])
+        expect(page.locator(".opponent.carrier")).to_have_count(1)
+
+    def test_keeper_stays_in_goal_and_no_shot_without_possession(self):
+        page = self.page
+        page.evaluate("""() => {
+            Math.random = () => .99;
+            game.match.minute = 30;
+        }""")
+        page.clock.run_for(10000)
+        match = self.saved()["match"]
+        self.assertEqual(match["opponentShots"], 0)
+        self.assertEqual(match["possessionTeam"], "home")
+        self.assertEqual(match["possessions"], 100)
+        self.assertEqual(match["pitch"]["away"][0]["y"], 12)
+
+    def test_tackle_returns_home_possession_to_the_selected_defender(self):
+        page = self.page
+        page.evaluate("""() => {
+            const carrier = opponentsOnPitch()[9];
+            const defender = homePlayersOnPitch()[2];
+            setPosition(carrier, 50, 65);
+            setPosition(defender, 50, 65);
+            givePossession('away', carrier);
+            switchDefender(defender);
+            Math.random = () => 0;
+        }""")
+        page.locator("#tackle").tap()
+        match = self.saved()["match"]
+        self.assertEqual(match["possessionTeam"], "home")
+        self.assertIsNone(match["awayCarrier"])
+        self.assertEqual(match["controlledIndex"], 2)
+        self.assertEqual(match["tackles"], 1)
+        expect(page.locator("#pass")).to_have_text("PASS")
+        expect(page.locator("#shoot")).to_be_enabled()
 
 
 class MatchResultsTests(BrowserGame):
@@ -374,7 +447,9 @@ class MatchResultsTests(BrowserGame):
         page.locator("#kickoff").tap()
         # Force one successful shot just before full time, then let the clock finish.
         page.evaluate("""() => {
-            Object.assign(game.match, {minute: 89, secondHalf: true, nextOpponentAttack: 99});
+            Object.assign(game.match, {minute: 89, secondHalf: true});
+            setPosition(getControlledPlayer(), 50, 20);
+            placeBall(getControlledPlayer());
             Math.random = () => 0;
         }""")
         page.locator("#shoot").tap()

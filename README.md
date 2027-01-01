@@ -39,7 +39,11 @@ These are layout previews rendered from the [Unity menu code](unity/FC2026Unity/
 
 ## Browser screenshots
 
-[Open Soccer 27](https://fc2026-ten.vercel.app/) and select **Play Match → Kick Off**. On a phone, use the joystick and action buttons. On a keyboard, move with **WASD** or the arrow keys, pass with **Space**, shoot with **J** and tackle with **K**.
+The live-match screenshots show the previous kickoff positions; use the live demo for the current match and defensive controls.
+
+[Open Soccer 27](https://fc2026-ten.vercel.app/) and select **Play Match → Kick Off**. On a phone, use the joystick and action buttons. On a keyboard, move with **WASD** or the arrow keys, pass (or switch defenders) with **Space**, shoot with **J** and tackle with **K**. **Shift** sprints toward goal in attack or toward the ball in defence.
+
+Live matches start at halfway. The opponent presses with an outfielder and attacks only when it wins the ball. Gold outlines identify the ball carrier or selected player. When defending, **PASS** becomes **SWITCH**; tap it (or tap a blue player) to select a defender. Move close and tackle to recover possession. Passing favours open lanes and shooting favours close, central chances. Goals restart at halfway, and saved or missed shots change possession.
 
 For a quick result, choose **Play Match → Simulate → Confirm Simulation**. The game uses your starting eleven, fitness, formation and tactics. Each starter spends up to eight fitness points. You can cancel before confirming. Drawn cup ties go to penalties. The standalone Penalty Shootout stays manual.
 
@@ -402,11 +406,14 @@ From the repository root, run the following commands.
 
 ```sh
 python3 -B -m unittest discover -s tests -v
+node --test tools/test_match_engine.mjs
 python3 unity_app/Tools/validate_football_world.py
 dotnet test tests/WorldDeterminism.Tests/WorldDeterminism.Tests.csproj --configuration Release
 ```
 
 The Python suite checks the project links, both web pages, Flutter image paths and catalogue validation. The catalogue command also checks the actual league, club, player and competition records in `unity_app`.
+
+The Node match-engine tests exercise the live browser game's possession, shooting, passing, recovery and kickoff rules with lightweight pitch markers. Run the Playwright suite above for the full UI and input checks.
 
 The .NET 8 tests compile the engine-independent code in [Soccer.Rules](tests/Soccer.Rules/Soccer.Rules.csproj). Add a compile entry there when you split a rule across files. The suite covers world generation, scoring, pitch boundaries, transfers, player development and career progression. The simulation tests cover lineups, tactics, fatigue, shootouts, repeatability and stale previews.
 

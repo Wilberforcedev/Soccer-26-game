@@ -922,6 +922,9 @@
     }
     .match-player.blue { background: #04b6d1; color: #06121a; }
     .match-player.opponent { transition: left .45s ease,top .45s ease; }
+    .match-player.opponent.carrier { border-color: #ffe079; box-shadow: 0 0 0 4px #f5cb5b55,0 2px 8px #0008; z-index: 1; }
+    .matchfield.defending .ball { transition: left .45s ease,top .45s ease; }
+    .matchfield.defending .match-player.blue { cursor: pointer; }
     .match-player.controlled { z-index: 1; cursor: grab; border-color: #ffe079; box-shadow: 0 0 0 4px #f5cb5b55,0 2px 8px #0008; }
     .match-player.controlled:active { cursor: grabbing; }
     .ball {
@@ -1621,7 +1624,7 @@
         <div class="bench-player">
           <b>Move player</b><span class="grow"></span><span class="tiny-rating">WASD / ARROWS · DRAG</span></div>
         <div class="bench-player">
-          <b>Pass / sprint / shoot / tackle</b><span class="grow"></span><span class="tiny-rating">SPACE · SHIFT · J · K</span>
+          <b>Pass or switch / sprint / shoot / tackle</b><span class="grow"></span><span class="tiny-rating">SPACE · SHIFT · J · K</span>
         </div>
         <div class="bench-player"><b>Pause</b><span class="grow"></span><span class="tiny-rating">ESC</span></div>
       </div>
@@ -2922,6 +2925,17 @@
       const ball = byId('matchBall');
       ball.style.left = `${saved?.ball?.x ?? active.x + 2}%`;
       ball.style.top = `${saved?.ball?.y ?? active.y - 3}%`;
+      if (game.match.shootoutOnly) return;
+      // Approximate the elapsed samples for a match saved by the older engine.
+      // Once the match resumes, every new sample is measured by the live clock.
+      const match = game.match;
+      if (!Number.isFinite(match.possessionSamples)) {
+        match.possessionSamples = Math.max(0, match.minute * 4 + Math.floor(match.second / 15));
+        match.homePossessionSamples = Math.round(match.possessionSamples * match.possessions / 100);
+      }
+      if (!saved) restartKickoff('home');
+      // Older saves only stored the loose ball's position, not its owner.
+      else if (game.match.possessionTeam === 'away') placeBall(awayBallCarrier());
     }
 
     function createMatch() {
@@ -2958,8 +2972,12 @@
         onTarget: 0,
         opponentShots: 0,
         opponentOnTarget: 0,
-        nextOpponentAttack: 14 + Math.floor(Math.random() * 13) + (game.tactic === 'High press' ? 4 : 0),
-        lastOpponentAttackMinute: -1,
+        awayCarrier: null,
+        possessionTicks: 0,
+        pressureTicks: 0,
+        tackleCooldown: 0,
+        possessionSamples: 0,
+        homePossessionSamples: 0,
         passes: 0,
         interceptions: 0,
         tackles: 0,
@@ -3080,9 +3098,16 @@
       const fill = byId('staminaFill');
       fill.style.width = `${game.match.stamina}%`;
       fill.style.background = fitnessColor(game.match.stamina);
+      const defending = game.match.possessionTeam === 'away' && !game.match.shootoutOnly;
+      document.querySelector('.matchfield').classList.toggle('defending', defending);
+      const carrier = defending ? awayBallCarrier() : null;
+      opponentsOnPitch().forEach(marker => marker.classList.toggle('carrier', marker === carrier));
+      const pass = byId('pass');
+      pass.textContent = defending ? 'SWITCH' : 'PASS';
+      pass.setAttribute('aria-label', defending ? 'Switch controlled defender' : 'Pass the ball');
       const tackleButton = byId('tackle');
       if (tackleButton) {
-        tackleButton.disabled = game.match.possessionTeam !== 'away';
+        tackleButton.disabled = !defending;
         tackleButton.title = tackleButton.disabled
           ? 'Available when the opponent has the ball'
           : 'Tackle to recover possession';
@@ -3094,7 +3119,11 @@
           banner.innerHTML = `PENALTY SHOOTOUT · ${game.match.homeKicks < 5 ? 'ROUND ' + (game.match.homeKicks + 1) : 'SUDDEN DEATH'}<small>YOU ${game.match.homePens} · ${opponent.opponent.toUpperCase()} ${game.match.awayPens} · Tap TAKE PENALTY</small>`;
       }
       const shoot = byId('shoot');
-      if (shoot) shoot.textContent = game.match.shootoutOnly ? 'TAKE PENALTY' : 'SHOOT';
+      if (shoot) {
+        shoot.textContent = game.match.shootoutOnly ? 'TAKE PENALTY' : 'SHOOT';
+        shoot.disabled = defending;
+        shoot.title = defending ? 'Recover possession before shooting' : '';
+      }
     }
 
     function matchIsOpen() {
@@ -3127,7 +3156,6 @@
           game.match.second -= 60;
         }
         updateOpponentAI();
-        simulateOpponentAttack();
         if (game.match.minute >= 45 && !game.match.secondHalf) {
           game.match.minute = 45;
           game.match.second = 0;
@@ -3497,24 +3525,137 @@
       return document.querySelectorAll('.match-player.opponent');
     }
 
-    function updateOpponentAI() {
+    function homePlayersOnPitch() {
+      return Array.from(document.querySelectorAll('.match-player.blue'));
+    }
+
+    function setPosition(marker, x, y) {
+      marker.style.left = `${clamp(x, 7, 93)}%`;
+      marker.style.top = `${clamp(y, 9, 91)}%`;
+    }
+
+    function placeBall(marker) {
+      if (!marker) return;
+      const { x, y } = positionOf(marker);
       const ball = byId('matchBall');
-      const ballX = parseFloat(ball.style.left) || 52;
-      const ballY = parseFloat(ball.style.top) || 50;
+      ball.style.left = `${x + 2}%`;
+      ball.style.top = `${y + (game.match.possessionTeam === 'away' ? 3 : -3)}%`;
+    }
+
+    function awayBallCarrier() {
+      const opponents = Array.from(opponentsOnPitch());
+      const match = game.match;
+      const saved = Number.isInteger(match.awayCarrier) ? opponents[match.awayCarrier] : null;
+      if (saved) return saved;
+      const carrier = nearestPlayer(opponents, positionOf(byId('matchBall'))).player;
+      match.awayCarrier = opponents.indexOf(carrier);
+      return carrier;
+    }
+
+    // Reset pressure on a change of owner, not on every movement of the ball.
+    function givePossession(side, marker) {
+      const match = game.match;
+      match.possessionTeam = side;
+      match.awayCarrier = side === 'away' ? Array.from(opponentsOnPitch()).indexOf(marker) : null;
+      match.possessionTicks = 0;
+      match.pressureTicks = 0;
+      match.tackleCooldown = 0;
+      if (side === 'home') switchControlledPlayer(marker);
+      placeBall(marker);
+    }
+
+    function restartKickoff(side) {
+      const teammates = homePlayersOnPitch();
       const opponents = opponentsOnPitch();
-      const { player: pressing } = nearestPlayer(opponents, { x: ballX, y: ballY });
-      opponents.forEach(player => {
-        const left = parseFloat(player.style.left) || 50,
-          top = parseFloat(player.style.top) || 50,
-          startX = Number(player.dataset.startLeft) || 50,
-          startY = Number(player.dataset.startTop) || 50,
-          isPressing = player === pressing,
-          targetX = isPressing ? ballX : startX + (ballX - 50) * 0.12,
-          targetY = isPressing ? ballY : startY + (ballY - 50) * 0.12,
-          speed = isPressing ? 0.2 : 0.07;
-        player.style.left = `${left + (targetX - left) * speed}%`;
-        player.style.top = `${top + (targetY - top) * speed}%`;
+      // Both sides start in their own half, with the receiving striker at centre.
+      positions[game.formation].forEach(([x, y], index) => setPosition(teammates[index], x, Math.max(55, y)));
+      opponents.forEach(marker => setPosition(marker, Number(marker.dataset.startLeft), Math.min(45, Number(marker.dataset.startTop))));
+      const starter = side === 'home' ? teammates[defaultPlayerIndex] : opponents[defaultPlayerIndex];
+      setPosition(starter, 50, 50);
+      givePossession(side, starter);
+    }
+
+    function moveTowards(marker, target, speed) {
+      const start = positionOf(marker);
+      const distance = Math.hypot(target.x - start.x, target.y - start.y);
+      if (!distance) return;
+      const step = Math.min(1, speed / distance);
+      setPosition(marker, start.x + (target.x - start.x) * step, start.y + (target.y - start.y) * step);
+    }
+
+    function updateOpponentAI() {
+      const match = game.match;
+      const opponents = Array.from(opponentsOnPitch());
+      const keeper = opponents[0];
+      const outfield = opponents.slice(1);
+      const ball = positionOf(byId('matchBall'));
+      const defending = match.possessionTeam === 'away';
+      const carrier = defending ? awayBallCarrier() : null;
+      // Measure possession from played clock ticks, not repeated pass button taps.
+      match.possessionSamples = (match.possessionSamples || 0) + 1;
+      match.homePossessionSamples = (match.homePossessionSamples || 0) + (defending ? 0 : 1);
+      match.possessions = Math.round(100 * match.homePossessionSamples / match.possessionSamples);
+      match.possessionTicks = (match.possessionTicks || 0) + 1;
+      match.tackleCooldown = Math.max(0, (match.tackleCooldown || 0) - 1);
+
+      // The keeper stays in goal; only an outfielder pursues the home carrier.
+      const pressing = defending ? null : nearestPlayer(outfield, ball).player;
+      if (keeper !== carrier) moveTowards(keeper, { x: clamp(ball.x, 38, 62), y: 12 }, 3);
+      outfield.forEach(marker => {
+        if (marker === carrier) return;
+        if (marker === pressing) return moveTowards(marker, ball, 5);
+        const startX = Number(marker.dataset.startLeft);
+        const startY = Number(marker.dataset.startTop);
+        const target = {
+          x: startX + (ball.x - 50) * .18,
+          y: clamp(startY + (ball.y - 50) * .24, 15, 85),
+        };
+        moveTowards(marker, target, 2);
       });
+
+      // Uncontrolled teammates recover their shape without moving the player
+      // the user is steering. Keep the home keeper in the goal unless selected.
+      const active = getControlledPlayer();
+      homePlayersOnPitch().forEach((marker, index) => {
+        if (marker === active) return;
+        const [x, y] = positions[game.formation][index];
+        if (index === 0) return moveTowards(marker, { x: clamp(ball.x, 38, 62), y: 88 }, 3);
+        const shift = game.tactic === 'High press' ? -5 : game.tactic === 'Counter attack' && defending ? 6 : 0;
+        moveTowards(marker, {
+          x: x + (ball.x - 50) * .12,
+          y: clamp(y + (ball.y - 50) * .32 + shift, 15, 85),
+        }, 2.5);
+      });
+
+      if (!defending) {
+        // A defender must stay close for two ticks before attempting a steal.
+        const nearby = nearestPlayer(outfield, ball);
+        match.pressureTicks = nearby.distance <= 5 ? (match.pressureTicks || 0) + 1 : 0;
+        if (match.pressureTicks >= 2 && match.possessionTicks >= 3) {
+          const dribble = game.players[controlledPlayerIndex()].dribble || 70;
+          if (Math.random() < clamp(.75 - dribble / 220, .25, .65)) {
+            givePossession('away', nearby.player);
+            toast('Possession lost · switch and tackle');
+          }
+          match.pressureTicks = 0;
+        }
+        return;
+      }
+
+      // The away keeper distributes rather than attempting a shot from his goal.
+      if (carrier === keeper) {
+        if (match.possessionTicks >= 2) {
+          const receiver = nearestPlayer(outfield, positionOf(keeper)).player;
+          givePossession('away', receiver);
+        }
+        return;
+      }
+      const point = positionOf(carrier);
+      const pressure = nearestPlayer(homePlayersOnPitch(), point).distance;
+      if (point.y >= 72 && match.possessionTicks >= 2) return attemptOpponentShot(carrier, pressure);
+      // Attacks now have to travel up the pitch before creating a chance.
+      moveTowards(carrier, { x: 50, y: 86 }, pressure < 6 ? 2.5 : 4);
+      placeBall(carrier);
     }
 
     // Opponents have no named roster. Keep an explicit null in the save so
@@ -3525,37 +3666,39 @@
       match.events.push({ minute, side, scorer, home: match.home, away: match.away });
     }
 
-    function simulateOpponentAttack() {
+    // A central, close-range attempt is more dangerous than a wide or long shot.
+    // Return probabilities separately so a goal always counts as a shot on target.
+    function shotChances(point, goalY, skill, fitness, pressure, keeperRating) {
+      const distance = Math.hypot((point.x - 50) * .75, point.y - goalY);
+      const angle = clamp(1 - Math.abs(point.x - 50) / 85, .45, 1);
+      const space = clamp(pressure / 15, .45, 1);
+      const condition = .65 + fitness / 285;
+      return {
+        onTarget: clamp((.86 - distance * .008) * angle * space * condition * (.65 + skill / 250), .04, .92),
+        goal: clamp((.64 - distance * .008) * angle * space * condition * (.85 + skill / 500)
+          - (keeperRating - 75) * .004, .025, .68),
+      };
+    }
+
+    function attemptOpponentShot(carrier, pressure) {
       const match = game.match;
-      if (
-        !match.inProgress ||
-        match.minute < match.nextOpponentAttack ||
-        match.lastOpponentAttackMinute === match.minute
-      )
-        return;
-      match.lastOpponentAttackMinute = match.minute;
+      if (match.possessionTeam !== 'away' || carrier !== awayBallCarrier()) return;
+      const keeper = game.players[0];
+      const chances = shotChances(positionOf(carrier), 95, 82, 95, pressure, keeper.rating);
       match.opponentShots++;
-      const pressBonus = game.tactic === 'High press' ? 0.08 : 0,
-        onTarget = Math.random() < Math.max(0.2, Math.min(0.58, 0.43 - (match.possessions - 50) * 0.004 - pressBonus));
+      const onTarget = Math.random() < chances.onTarget;
       if (onTarget) match.opponentOnTarget++;
-      match.possessions = Math.max(22, match.possessions - 3);
-      match.possessionTeam = 'home';
-      if (onTarget && Math.random() < 0.23) {
+      if (onTarget && Math.random() < chances.goal) {
         recordGoal(match, 'away');
-        match.possessions = Math.max(22, match.possessions - 4);
+        restartKickoff('home');
         playEffect('goal');
         buzz(90);
         toast(`${currentMatchInfo().opponent} scores!`);
       } else {
+        givePossession('home', homePlayersOnPitch()[0]);
         playEffect('shoot');
-        toast(
-          onTarget ? `${currentMatchInfo().opponent} shot saved` : `${currentMatchInfo().opponent} attack blocked`,
-        );
+        toast(onTarget ? 'Shot saved · your keeper has the ball' : 'Shot wide · your goal kick');
       }
-      match.nextOpponentAttack =
-        match.minute + 12 + Math.floor(Math.random() * 12) + (game.tactic === 'High press' ? 4 : 0);
-      saveGame();
-      updateMatch();
     }
 
     function controlledPlayerIndex() {
@@ -3576,6 +3719,7 @@
       if (oldPlayer) oldPlayer.fitness = Math.round(Math.min(oldPlayer.fitness, game.match.stamina));
       current?.classList.remove('controlled');
       current?.removeAttribute('id');
+      if (oldPlayer) current?.setAttribute('aria-label', `${oldPlayer.name}, ${oldPlayer.role}`);
       target.classList.add('controlled');
       target.id = 'controlledPlayer';
       const nextIndex = Number(target.dataset.playerIndex ?? defaultPlayerIndex),
@@ -3583,8 +3727,18 @@
       game.match.controlledIndex = nextIndex;
       game.match.playerName = nextPlayer?.name || game.match.playerName;
       game.match.stamina = nextPlayer?.fitness ?? game.match.stamina;
-      updateMatch();
+      if (nextPlayer) target.setAttribute('aria-label', `${nextPlayer.name}, ${nextPlayer.role}, controlled`);
+      // The caller saves after completing the entire possession change.
+    }
+
+    function switchDefender(target = null) {
+      if (!canPlayOnPitch() || game.match.possessionTeam !== 'away') return;
+      const current = getControlledPlayer();
+      const next = target || nearestPlayer(homePlayersOnPitch().slice(1),
+        positionOf(byId('matchBall')), current).player;
+      switchControlledPlayer(next);
       saveGame();
+      updateMatch();
     }
 
     function moveControlled(dx, dy) {
@@ -3597,54 +3751,67 @@
         y = Math.max(9, Math.min(91, top + dy));
       player.style.left = `${x}%`;
       player.style.top = `${y}%`;
-      if (game.match.possessionTeam !== 'away') {
-        const ball = byId('matchBall');
-        ball.style.left = `${Math.min(96, x + 2)}%`;
-        ball.style.top = `${Math.max(4, y - 3)}%`;
+      if (game.match.possessionTeam !== 'away') placeBall(player);
+    }
+
+    // Distance to the entire passing segment, not just the midpoint.
+    function passLane(start, end) {
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const lengthSquared = dx * dx + dy * dy;
+      let blocker = null;
+      let clearance = Infinity;
+      for (const marker of opponentsOnPitch()) {
+        const point = positionOf(marker);
+        const fraction = lengthSquared ? clamp(((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared, 0, 1) : 0;
+        const gap = Math.hypot(point.x - start.x - fraction * dx, point.y - start.y - fraction * dy);
+        if (gap < clearance) {
+          blocker = marker;
+          clearance = gap;
+        }
       }
+      return { blocker, clearance };
     }
 
     function passBall() {
       if (!canPlayOnPitch()) return;
-      if (game.match.possessionTeam === 'away') return toast('Win the ball back before passing');
+      if (game.match.possessionTeam === 'away') return switchDefender();
       const current = getControlledPlayer();
       const start = positionOf(current);
-      const teammates = document.querySelectorAll('.match-player.blue');
-      const { player: target } = nearestPlayer(teammates, start, current);
-      if (!target) return;
-      game.match.passes++;
-
-      const end = positionOf(target);
-      const halfway = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
-      const { player: interceptor, distance } = nearestPlayer(opponentsOnPitch(), halfway);
+      let best = null;
+      // Favour short, forward, open passes and fall back to a safe back pass.
+      for (const teammate of homePlayersOnPitch()) {
+        if (teammate === current) continue;
+        const end = positionOf(teammate);
+        const lane = passLane(start, end);
+        const length = Math.hypot(start.x - end.x, start.y - end.y);
+        const score = Math.min(14, lane.clearance) * 2 - length * .65 + (start.y - end.y) * .35;
+        if (!best || score > best.score) best = { teammate, lane, score };
+      }
+      if (!best) return;
+      const match = game.match;
+      match.passes++;
       const passer = game.players[controlledPlayerIndex()];
-      const passSkill = Number(passer?.pass) || 70;
-      const interceptionChance = clamp((10 - distance) * 0.045 + (70 - passSkill) * 0.002, 0.03, 0.46);
+      const skill = Number(passer.pass) || 70;
+      const interceptionChance = clamp((9 - best.lane.clearance) * .065 + (75 - skill) * .003, 0, .72);
       playEffect();
       buzz();
-      const ball = byId('matchBall');
-      if (Math.random() < interceptionChance && interceptor) {
-        game.match.interceptions = (game.match.interceptions || 0) + 1;
-        game.match.possessionTeam = 'away';
-        game.match.possessions = Math.max(22, game.match.possessions - 7);
-        ball.style.left = interceptor.style.left;
-        ball.style.top = interceptor.style.top;
-        saveGame();
-        updateMatch();
-        toast('Pass intercepted · move close and tackle');
-        return;
+      if (Math.random() < interceptionChance && best.lane.blocker) {
+        match.interceptions = (match.interceptions || 0) + 1;
+        givePossession('away', best.lane.blocker);
+        toast('Pass intercepted · switch and tackle');
+      } else {
+        givePossession('home', best.teammate);
+        toast(`Pass complete · ${match.playerName} on the ball`);
       }
-      const gain = game.tactic === 'Possession' ? 3 : game.tactic === 'High press' ? 2 : 1;
-      game.match.possessions = Math.min(78, game.match.possessions + gain);
-      ball.style.left = target.style.left;
-      ball.style.top = target.style.top;
-      switchControlledPlayer(target);
-      toast(`Pass complete · ${game.match.playerName} on the ball`);
+      saveGame();
+      updateMatch();
     }
 
     function tackle() {
       if (!canPlayOnPitch()) return;
       if (game.match.possessionTeam !== 'away') return toast('Move close to an opponent to press');
+      if (game.match.tackleCooldown > 0) return;
       const player = getControlledPlayer(),
         ball = byId('matchBall'),
         x = parseFloat(player?.style.left) || 50,
@@ -3653,6 +3820,7 @@
         by = parseFloat(ball.style.top) || 50,
         distance = Math.hypot(x - bx, y - by);
       if (distance > 13) return toast('Move closer to the ball to tackle');
+      game.match.tackleCooldown = 1;
       const defender = game.players[controlledPlayerIndex()],
         skill = Number(defender?.defend) || 65,
         chance = Math.max(
@@ -3661,10 +3829,7 @@
         );
       if (Math.random() < chance) {
         game.match.tackles = (game.match.tackles || 0) + 1;
-        game.match.possessionTeam = 'home';
-        game.match.possessions = Math.min(78, game.match.possessions + 5);
-        ball.style.left = `${x + 2}%`;
-        ball.style.top = `${Math.max(4, y - 3)}%`;
+        givePossession('home', player);
         playEffect();
         buzz(45);
         toast('Tackle won · possession recovered');
@@ -3719,41 +3884,31 @@
     }
 
     function shootBall() {
-      if (game.match.shootoutOnly) return takePenaltyKick();
-      if (!canPlay()) return;
-      if (game.match.possessionTeam === 'away') return toast('Win the ball back before shooting');
-      game.match.shots++;
-      game.match.stamina = Math.max(0, game.match.stamina - 1.2);
-      const player = getControlledPlayer(),
-        y = parseFloat(player.style.top) || 54,
-        x = parseFloat(player.style.left) || 50,
-        shooter = game.players[controlledPlayerIndex()] || game.players[defaultPlayerIndex],
-        skill = Math.max(0.7, Math.min(1.1, 0.7 + (Number(shooter.shoot) || shooter.rating || 70) / 250)),
-        pressure = clamp(nearestPlayer(opponentsOnPitch(), { x, y }).distance / 16, 0.5, 1),
-        counterBonus = game.tactic === 'Counter attack' && game.match.possessions < 65 ? 0.1 : 0,
-        onTarget =
-          Math.random() <
-          Math.min(0.92, (y < 35 ? 0.72 : 0.38) * (0.65 + game.match.stamina / 285) * pressure * skill + counterBonus),
-        scored =
-          onTarget &&
-          Math.random() <
-            Math.min(
-              0.62,
-              (y < 27 ? 0.42 : 0.18) * (0.65 + game.match.stamina / 285) * (0.85 + skill * 0.15) + counterBonus / 2,
-            );
-      if (onTarget) game.match.onTarget++;
+      const match = game.match;
+      if (match.shootoutOnly) return takePenaltyKick();
+      if (!canPlayOnPitch() || match.possessionTeam === 'away') return;
+      match.shots++;
+      match.stamina = Math.max(0, match.stamina - 1.2);
+      const point = positionOf(getControlledPlayer());
+      const shooter = game.players[controlledPlayerIndex()];
+      const pressure = nearestPlayer(opponentsOnPitch(), point).distance;
+      const chances = shotChances(point, 5, shooter.shoot || shooter.rating, match.stamina, pressure, 84);
+      const onTarget = Math.random() < chances.onTarget;
+      const scored = onTarget && Math.random() < chances.goal;
+      if (onTarget) match.onTarget++;
       if (scored) {
-        recordGoal(game.match, 'home', shooter.name);
+        recordGoal(match, 'home', shooter.name);
+        restartKickoff('away');
         playEffect('goal');
         buzz(90);
         toast('GOAL! Real Madrid scores');
       } else {
+        givePossession('away', opponentsOnPitch()[0]);
         playEffect('shoot');
         buzz(24);
-        toast(onTarget ? 'Shot saved by the keeper' : 'Shot blocked · Move closer to goal');
+        toast(onTarget ? 'Shot saved by the keeper' : 'Shot wide · opponent goal kick');
       }
-      game.match.minute = Math.min(game.match.secondHalf ? 89 : 44, game.match.minute + 1);
-      game.match.second = 0;
+      // The running clock owns match time. A shot does not skip a minute.
       saveGame();
       updateMatch();
     }
@@ -3849,7 +4004,12 @@
       if (!canPlayOnPitch() || game.match.stamina < 4) return false;
       game.match.stamina = Math.max(0, game.match.stamina - 4);
       game.match.sprints++;
-      moveControlled(0, -Math.max(3, (distance * game.match.stamina) / 100));
+      const speed = Math.max(3, (distance * game.match.stamina) / 100);
+      if (game.match.possessionTeam === 'away') {
+        moveTowards(getControlledPlayer(), positionOf(byId('matchBall')), speed);
+      } else {
+        moveControlled(0, -speed);
+      }
       saveGame();
       updateMatch();
       return true;
@@ -3866,8 +4026,10 @@
       dragPointer = null;
     matchfield.addEventListener('pointerdown', event => {
       if (!canPlayOnPitch() || dragPointer !== null) return;
-      const player = event.target.closest('.match-player.blue.controlled');
+      const player = event.target.closest('.match-player.blue');
       if (!player) return;
+      if (game.match.possessionTeam === 'away') switchDefender(player);
+      if (player !== getControlledPlayer()) return;
       dragPointer = event.pointerId;
       dragPoint = { x: event.clientX, y: event.clientY };
       matchfield.setPointerCapture(event.pointerId);
@@ -3955,7 +4117,7 @@
       if (!canPlay()) return;
       const key = event.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
-      if (event.repeat && (!heldKeys.has(key) || game.match.shootoutOnly)) {
+      if (event.repeat && (!heldKeys.has(key) || game.match.shootoutOnly || [' ', 'j', 'k', 'shift'].includes(key))) {
         event.preventDefault();
         return;
       }
